@@ -25,7 +25,12 @@ def render(c: nav.Ctx) -> None:
             ui.h2("자동 결과 보류 기록")
             st.markdown(
                 "<p class='wb-kpi-note'>"
-                + ui.esc("; ".join(tx.plain_words(x) for x in st_["headline"].get("reasons") or []))
+                + ui.esc(
+                    "; ".join(
+                        tx.public_reason(tx.public_mask(tx.plain_words(x))) if c.mode == "public" else tx.plain_words(x)
+                        for x in st_["headline"].get("reasons") or []
+                    )
+                )
                 + (
                     " — 확정 버전의 값이 대표값(보류 사유는 기록으로 남김)"
                     if st_["label"] == "확정"

@@ -1,5 +1,9 @@
 # KVI 밸류에이션 워크벤치
 
+> 처음 열 때 로딩 화면에서 1분 넘게 멈추면 새로고침(F5)해 주세요. 무료 공개 서버라 첫 접속이 늦을 수 있고, 한 번 열리면 보통 몇 초 안에 열립니다.
+
+> If the first load hangs on the spinner for over a minute, please refresh — the free server can be slow on a first visit.
+
 **공시 데이터 기반 상장사 가치평가 초안 자동화 도구** — 반복 업무를 자동화해 실무자가 핵심 가정 판단에 집중하도록 지원하고, 수식이 연결된 엑셀 모델과 보고서 초안을 제공합니다.
 
 **[공개 앱 열기](https://korea-valuation-insights-nadjarrtmvgmg7kxs9ujyy.streamlit.app/)** · **[1쪽 요약 (PDF)](docs/KVI_onepage.pdf)**

@@ -31,7 +31,8 @@ KEEP_HOURS = 6.0
 def _hook():
     from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-    if get_script_run_ctx() is None:  # not a screen thread (worker threads use their own context)
+    # not a screen thread (worker threads use their own context); KVI2 R1-3: asked without the context warning
+    if get_script_run_ctx(suppress_warning=True) is None:
         return None
     return st.session_state.get("kvi_ws_path")
 

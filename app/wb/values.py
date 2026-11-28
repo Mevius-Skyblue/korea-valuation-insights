@@ -420,9 +420,13 @@ _WARMED: set = set()
 
 def warm_deltas(o, s, mode: str) -> None:
     """P7-U2 speed: compute the assumption tables' one-step Δ (the same deltas() and cache) in a thread while another tab
-    is open, so the first visit of the 가정·판단 tab does not wait for them. Once per session version and mode."""
+    is open, so the first visit of the 가정·판단 tab does not wait for them. Once per session version and mode.
+    KVI2 R1-3: off in the public deployment - there the thread has no screen context (empty browser workspace), so its
+    results land under other cache keys and are never used (reports/p7u6_check.md 1.2 A); the tab computes its Δ itself."""
     import threading
 
+    if M.public_deploy():
+        return
     k = (s["session_id"], M.version(s)["v"], mode, M.ukey(s) if mode == "public" else "")
     if k in _WARMED:
         return

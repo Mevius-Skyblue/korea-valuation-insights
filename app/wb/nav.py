@@ -37,6 +37,7 @@ REFS = [
 LEGACY = {"data": "fin", "result": "summary", "select": "start"}
 TITLES = dict(TABS + OVERLAYS + REFS + [("start", "시작")])
 TAB_IDS = [t for t, _ in TABS]
+SESSION_GONE = "이전 세션은 서버 재시작으로 지워졌습니다. 회사를 다시 고르세요."
 
 
 @dataclass
@@ -104,6 +105,16 @@ def open_session(c: Ctx) -> None:
     try:
         c.s = M.load(c.sid)
     except FileNotFoundError:
+        if c.mode == "public":
+            # KVI2 R1-4: the public server keeps sessions in a temporary workspace that a restart removes - drop the sid
+            # from the address and go to the first screen, so the notice shows once (the next run has no sid)
+            st.query_params.pop("sid", None)
+            if not c.page.startswith("ref_"):  # reference pages need no session: stay there
+                st.query_params["p"] = "start"
+                c.page = "start"
+            c.sid = None
+            st.info(SESSION_GONE)
+            return
         st.warning("세션을 찾을 수 없습니다(삭제됨). 검색창에서 다시 고르세요.")
         c.sid = None
         return

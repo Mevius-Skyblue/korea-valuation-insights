@@ -33,5 +33,6 @@ gatherUsageStats = false
 
 [server]
 maxUploadSize = 5
+fileWatcherType = "none"
 headless = true
 enableStaticServing = true

@@ -21,7 +21,7 @@ def render(c: nav.Ctx, st_: dict) -> None:
     reasons = [tx.plain_words(x) for x in hl.get("reasons") or []]
     top = {k: tx.plain_words(v) if isinstance(v, str) else v for k, v in (hl.get("top_judgement") or {}).items()}
     if c.mode == "public":
-        reasons = [tx.public_mask(x) for x in reasons]
+        reasons = [tx.public_reason(tx.public_mask(x)) for x in reasons]
         top = {k: tx.public_mask(v) if isinstance(v, str) else v for k, v in top.items()}
     rc = (M.rcepts(str((o.summ.get("facts") or {}).get("structure_source", ""))) or [""])[0]
     st.markdown(

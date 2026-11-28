@@ -144,6 +144,18 @@ def public_mask(s: str) -> str:
     return MARKET_AMOUNT.sub(lambda m: f"{m.group(1)}{m.group(2)}(공개 모드 비표시)", str(s or ""))
 
 
+PRICE_JUDGED = "(기준일 실제 종가로 PC에서 판정 · 예시 주가와 무관)"
+
+
+def public_reason(s: str) -> str:
+    """KVI2 R1-5 (U6-3): in public mode a hold reason that uses the market price says that the PC decided it with the
+    as-of close (the public screen's example price plays no part); the decision itself is unchanged."""
+    s = str(s or "")
+    if ("시장가" in s or "종가" in s) and PRICE_JUDGED not in s:
+        return f"{s} {PRICE_JUDGED}"
+    return s
+
+
 def mrp_source_label(s: str) -> str:
     """Practice source classes on screen: brand names of data terminals -> a generic label."""
     return {"Bloomberg": "정보 단말 과거 평균"}.get(s, s)

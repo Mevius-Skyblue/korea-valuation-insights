@@ -261,8 +261,36 @@ def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
     return n_all, ask, btn
 
 
-@st.fragment(run_every=0.5)
+def _alive(j: dict | None) -> bool:
+    """A job of this session that is still queued or running (its process has not ended)."""
+    return bool(j and j.get("alive"))
+
+
+def _refresh(mode: str) -> None:
+    """KVI2 R1-2: no timer once the job has ended - the status is drawn once, a button draws it again."""
+    st.button("새로 고침", key=f"live_refresh_{mode}", help="확정 작업 상태를 다시 읽습니다")
+
+
 def _live(c: nav.Ctx) -> None:
+    """KVI2 R1-2: poll every 0.5 s only while the PC job is alive (an open export tab cost about 12% of a core after
+    the job had ended, reports/p7u6_check.md 1.2 C); otherwise the same status once with [새로 고침]."""
+    j = JB.job(c.sid, "pc")
+    if _alive(j):
+        _live_poll(c)
+    else:
+        _live_body(c)
+        if j:  # a job of this server run has ended
+            _refresh("pc")
+
+
+@st.fragment(run_every=0.5)
+def _live_poll(c: nav.Ctx) -> None:
+    if not _alive(JB.job(c.sid, "pc")):
+        st.rerun(scope="app")  # the job has ended: redraw the page once, without the timer
+    _live_body(c)
+
+
+def _live_body(c: nav.Ctx) -> None:
     """Live status of the latest PC confirmation: the Excel download as soon as the model exists, then the reconciliation
     status and the report (polled from the job's output folder; afterwards from the session record)."""
     j = JB.job(c.sid, "pc")
@@ -364,8 +392,25 @@ def _public(c: nav.Ctx) -> None:
     _public_live(c)
 
 
-@st.fragment(run_every=0.5)
 def _public_live(c: nav.Ctx) -> None:
+    """KVI2 R1-2: the public status, polled only while the job is alive (as _live)."""
+    j = JB.job(c.sid, "public")
+    if _alive(j):
+        _public_poll(c)
+    else:
+        _public_body(c)
+        if j:
+            _refresh("public")
+
+
+@st.fragment(run_every=0.5)
+def _public_poll(c: nav.Ctx) -> None:
+    if not _alive(JB.job(c.sid, "public")):
+        st.rerun(scope="app")
+    _public_body(c)
+
+
+def _public_body(c: nav.Ctx) -> None:
     j = JB.job(c.sid, "public")
     s = M.load(c.sid)
     oc = JB.outcome(j, s)
