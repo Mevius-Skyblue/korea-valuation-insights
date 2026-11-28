@@ -18,6 +18,8 @@ from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import nav
 from app.wb import text as tx
+from app.wb.i18n import t
+from app.wb.tokens import logo
 
 STAGE = {
     "draft": "자동 초안(수집·Peer·적재 전체)",
@@ -317,7 +319,7 @@ def menu(c: nav.Ctx) -> None:
     with st.popover("더보기", icon=":material/more_horiz:", help="참고 자료 · 간이 DCF 계산기 · 세션 저장·불러오기 · 즐겨찾기"):
         st.markdown(f"<p class='wb-kpi-note'>프로젝트 · {tx.project_links()}</p>", unsafe_allow_html=True)  # P7-U3 U3-4a
         st.markdown("<p class='wb-kpi-note'>참고</p>", unsafe_allow_html=True)
-        for pid, label in nav.REFS:
+        for pid, label in nav.REFS + nav.DOCS:  # KVI2 R2: the changelog at the end of the documents
             st.button(label, key=f"menu_{pid}", on_click=nav.go, args=(pid,), width="stretch")
         st.markdown("<p class='wb-kpi-note'>도구</p>", unsafe_allow_html=True)
         if c.s:  # P7-U2: history also here (the only place on a phone), the Summary PDF
@@ -342,13 +344,22 @@ def menu(c: nav.Ctx) -> None:
         st.markdown(f"<p class='wb-kpi-note'>단축키 (?): {ui.esc(client.keys_text())}</p>", unsafe_allow_html=True)
 
 
+def brand_html() -> str:
+    """KVI2 R2 (spec 2절): the logo + 'Korea Valuation Insights'; the subtitle is the hover text (the top bar keeps the old
+    name's height)."""
+    return (
+        f"<div class='wb-brand' title='{ui.attr(t('app.name') + ' — ' + t('app.subtitle'))}'>{logo(22)}"
+        f"<b>{ui.esc(t('app.name'))}</b></div>"
+    )
+
+
 def top(c: nav.Ctx) -> None:
     with st.container(key="topbar"):
         if c.s and c.o:
             a, b, v_, h, m, e = st.columns([2.0, 5.2, 1.7, 0.75, 0.55, 1.55], vertical_alignment="top")
         else:
             a, b, m = st.columns([2.0, 7.4, 0.55], vertical_alignment="top")
-        a.markdown("<div class='wb-brand'><b>KVI</b><span>밸류에이션 워크벤치</span></div>", unsafe_allow_html=True)
+        a.markdown(brand_html(), unsafe_allow_html=True)
         with b:
             search(c)
         if c.s and c.o:
@@ -886,7 +897,7 @@ def intro(c: nav.Ctx) -> None:
     n = intro_numbers()
     with ui.card("intro"):
         st.markdown(
-            "<p class='wb-h2'>KVI 밸류에이션 워크벤치</p>"
+            f"<p class='wb-h2'>{t('app.name')}</p>"
             "<p style='font-size:15px;margin:0 0 8px'>공시 데이터로 상장사 가치평가 초안을 만들고, 판단 항목을 검토해 엑셀·보고서로 내보내는 도구</p>"
             "<div class='wb-cells'>"
             f"<div><span class='k'>검증 표본</span><span class='v'>{n['denominator']}곳 전체 초안 생성</span>"

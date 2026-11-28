@@ -1,48 +1,22 @@
-"""Design tokens and the one shared stylesheet of the work screen (P7-U1 config/p7u.yaml fonts; earlier config/p7c2.yaml).
+"""The one shared stylesheet of the work screen (P7-U1 config/p7u.yaml fonts; earlier config/p7c2.yaml).
 
-Tokens follow the design reference data/design_ref/p7u/Main.dc.html (git-ignored): warm grey page, white cards, orange
-accent #C2410C, Pretendard (served by the theme config from app/static, .streamlit/config.toml). Three weights only:
+The colours are named in app/wb/tokens.py (KVI2 R2: COLOR = the current screens' values, unchanged; V4 = the next design).
+They follow the design reference data/design_ref/p7u/Main.dc.html (git-ignored): warm grey page, white cards, the orange
+accent, Pretendard (served by the theme config from app/static, .streamlit/config.toml). Three weights only:
 400 body and table numbers, 500 labels and item names, 600 section titles, KPI numbers and total rows.
-`inject(kind)` writes the CSS once per run: kind 'work' (work screen) or 'ref' (reference pages).
+`inject(kind)` writes the CSS once per run: kind 'work' (work screen) or 'ref' (reference pages), then the brand rules
+(_brand_css, KVI2 R2) after it, so the current rules stay byte for byte as they were (tests/test_r2.py).
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
-T = {
-    "page": "#F4F4F2",
-    "card": "#FFFFFF",
-    "line": "#E4E4E0",
-    "line_soft": "#F0F0EC",
-    "line_strong": "#C9CBCF",
-    "text": "#15171B",
-    "text_sub": "#5A5E66",
-    "text_faint": "#A0A3A8",
-    "accent": "#C2410C",
-    "accent_dark": "#9A3412",
-    "warn_text": "#9A3412",
-    "accent_bg": "#FFF1E6",
-    "accent_line": "#F7C9A6",
-    "shade": "#F7F7F5",
-    "ok_text": "#1E6B3A",
-    "ok_bg": "#E8F3EC",
-    "yellow_text": "#7A5600",
-    "yellow_bg": "#FFF4D6",
-    "red_text": "#B42318",
-    "red_bg": "#FDE8E7",
-    "blue_line": "#2F5D8A",
-    "prem_bg": "#FBF6EC",
-    "bar_dark": "#4A4F59",
-    "band": "#D9DAD6",
-    "track": "#F4F4F2",
-    "block_bar": "#F2E3C4",
-    "block_mark": "#8A5A00",
-    "dcf_bar": "#F7C9A6",
-    "tag_bg": "#EEF2F7",
-    "tag_text": "#334155",
-}
-FONT_WORK = "Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif"
+from app.wb.tokens import COLOR, SHADOW
+from app.wb.tokens import FONT as _FONT
+
+T = COLOR  # the current screens' colours (app/wb/tokens.py; KVI2 R2 moved them there, values unchanged)
+FONT_WORK = _FONT
 FONT_SERIF = FONT_WORK  # P7-U1: one family (no web font from another host)
 
 # text / background pairs used on the screen (checked for WCAG AA in tests/test_p7c2.py)
@@ -80,20 +54,20 @@ header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 .block-container {{ padding: 16px 28px 40px 28px; max-width: 1280px; }}
 h1, h2, h3 {{ color: {t["text"]}; font-weight: 600; letter-spacing: -0.01em; }}
 a {{ color: {t["accent_dark"]}; }}
-a:hover {{ color: #7C2D12; }}
+a:hover {{ color: {t["link_hover"]}; }}
 [data-testid="stVerticalBlock"] {{ gap: 16px; }}
 /* buttons: primary = orange with white text (AA), others white with a grey line */
 .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button, [data-testid="stPopover"] > div > button {{
   border-radius: 8px; min-height: 40px; font-weight: 500; font-size: 15px; }}
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {{
-  background: {t["accent"]}; border-color: {t["accent"]}; color: #FFFFFF; font-weight: 500; }}
-.stButton > button[kind="primary"] *, .stDownloadButton > button[kind="primary"] * {{ color: #FFFFFF !important; }}
+  background: {t["accent"]}; border-color: {t["accent"]}; color: {t["white"]}; font-weight: 500; }}
+.stButton > button[kind="primary"] *, .stDownloadButton > button[kind="primary"] * {{ color: {t["white"]} !important; }}
 .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {{ background: {t["accent_dark"]}; border-color: {t["accent_dark"]}; }}
-.stButton > button[kind="secondary"], .stDownloadButton > button[kind="secondary"] {{ background: #FFFFFF; border: 1px solid {t["line"]}; color: {t["text"]}; }}
+.stButton > button[kind="secondary"], .stDownloadButton > button[kind="secondary"] {{ background: {t["white"]}; border: 1px solid {t["line"]}; color: {t["text"]}; }}
 .stButton > button[kind="tertiary"] {{ color: {t["accent_dark"]}; font-weight: 500; min-height: 32px; padding: 0 4px; }}
 .stButton > button:focus-visible, .stDownloadButton > button:focus-visible {{ outline: 3px solid {t["text"]}; outline-offset: 2px; }}
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {{ border-radius: 8px !important; }}
-.stMain [data-testid="stTextInputRootElement"] {{ background: #FFFFFF !important; border: 1px solid {t["line"]} !important; border-radius: 8px !important; }}
+.stMain [data-testid="stTextInputRootElement"] {{ background: {t["white"]} !important; border: 1px solid {t["line"]} !important; border-radius: 8px !important; }}
 .stMain [data-testid="stTextInputRootElement"]:focus-within {{ border-color: {t["accent"]} !important; }}
 .stMain [data-testid="stTextInputRootElement"] input {{ font-size: 14px; }}
 .stMain [class*="st-key-in_"] input, .stMain .st-key-prem_stake input {{ text-align: right; }}
@@ -113,7 +87,7 @@ label[data-testid="stWidgetLabel"] p {{ font-size: 13px !important; color: {t["t
 .wb-badge.ok {{ background: {t["ok_bg"]}; color: {t["ok_text"]}; }}
 .wb-badge.yellow {{ background: {t["yellow_bg"]}; color: {t["yellow_text"]}; }}
 .wb-badge.red {{ background: {t["red_bg"]}; color: {t["red_text"]}; }}
-.wb-badge.dark {{ background: {t["text"]}; color: #FFFFFF; }}
+.wb-badge.dark {{ background: {t["text"]}; color: {t["white"]}; }}
 .wb-badge.tag {{ background: {t["tag_bg"]}; color: {t["tag_text"]}; }}
 abbr.wb-term, .wb-term {{ text-decoration: underline dotted {t["line_strong"]}; text-underline-offset: 3px; cursor: help; }}
 .wb-help {{ font-size: 13px; color: {t["accent_dark"]}; font-weight: 500; cursor: help; }}
@@ -129,7 +103,7 @@ abbr.wb-term, .wb-term {{ text-decoration: underline dotted {t["line_strong"]}; 
 .wb-band-top {{ background: {t["accent_bg"]}; border: 1px solid {t["accent_line"]}; color: {t["warn_text"]}; border-radius: 8px;
   padding: 8px 14px; font-size: 14px; font-weight: 500; }}
 [class*="st-key-search"] [data-baseweb="select"] > div, [class*="st-key-search"] .react-aria-ComboBox > div {{ min-height: 46px; border: 1.5px solid {t["line_strong"]} !important;
-  border-radius: 10px !important; font-size: 17px; font-weight: 500; background: #FFFFFF; }}
+  border-radius: 10px !important; font-size: 17px; font-weight: 500; background: {t["white"]}; }}
 .st-key-units button, .st-key-modeseg button {{ min-height: 28px !important; padding: 0 8px !important; font-size: 13px !important; }}
 /* work tabs = segmented control styled as underline tabs */
 .st-key-wbtabs [data-testid="stButtonGroup"], .st-key-wbtabs div:has(> button) {{ border-bottom: 1px solid {t["line"]}; overflow-x: auto;
@@ -142,7 +116,7 @@ abbr.wb-term, .wb-term {{ text-decoration: underline dotted {t["line_strong"]}; 
   box-shadow: inset 0 -3px 0 {t["accent"]} !important; }}
 .st-key-wbtabs button[data-selected="true"] *, .st-key-wbtabs button[aria-checked="true"] * {{ color: {t["text"]} !important; font-weight: 500 !important; }}
 /* KPI band */
-.st-key-kpiband {{ background: {t["card"]}; border: 1px solid {t["line"]}; border-radius: 10px; box-shadow: 0 2px 6px rgba(21,23,27,0.06); padding: 0; gap: 0; }}
+.st-key-kpiband {{ background: {t["card"]}; border: 1px solid {t["line"]}; border-radius: 10px; box-shadow: {SHADOW["kpiband"]}; padding: 0; gap: 0; }}
 .st-key-kpiband [data-testid="stHorizontalBlock"] {{ gap: 0; flex-wrap: wrap; }}
 .st-key-kpiband [data-testid="stColumn"] {{ flex: 1 1 0 !important; min-width: 0 !important; padding: 12px 16px; border-left: 1px solid {t["line_soft"]}; }}
 .st-key-kpiband [data-testid="stColumn"]:first-child {{ border-left: none; }}
@@ -234,7 +208,7 @@ button[data-variant="segmented_control"][data-selected="true"], button[data-vari
 .st-key-minibar {{ display: none !important; }}
 body.kvi-mini .st-key-minibar {{ display: flex !important; position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
   height: 44px; padding: 0 28px; background: {t["card"]}; border-bottom: 1px solid {t["line"]};
-  box-shadow: 0 2px 8px rgba(21, 23, 27, 0.06); align-items: center; }}
+  box-shadow: {SHADOW["minibar"]}; align-items: center; }}
 .st-key-minibar [data-testid="stHorizontalBlock"] {{ align-items: center; flex-wrap: nowrap; gap: 12px; }}
 .st-key-minibar button {{ min-height: 30px !important; height: 30px; font-size: 13px !important; }}
 .kvi-mini-items {{ display: flex; gap: 20px; align-items: baseline; overflow-x: auto; white-space: nowrap; font-size: 14px; }}
@@ -248,10 +222,10 @@ body.kvi-exp .kvi-mini-items {{ visibility: hidden; }}
 .kvi-exp-btn .x, body.kvi-exp .kvi-exp-btn .o {{ display: none; }}
 body.kvi-exp .kvi-exp-btn .x {{ display: inline; }}
 .kvi-overlay {{ position: fixed; top: 44px; z-index: 999; background: {t["card"]}; padding: 10px 14px; border: 1px solid {t["line"]};
-  border-top: 0; border-radius: 0 0 10px 10px; box-shadow: 0 8px 20px rgba(21, 23, 27, 0.12); }}
+  border-top: 0; border-radius: 0 0 10px 10px; box-shadow: {SHADOW["overlay"]}; }}
 body.kvi-mini [data-testid="stToastContainer"] {{ top: 52px !important; bottom: auto !important; }}
 #kvi-help {{ position: fixed; right: 24px; bottom: 24px; z-index: 1001; width: 280px; padding: 14px 16px; background: {t["card"]};
-  border: 1px solid {t["line"]}; border-radius: 10px; box-shadow: 0 8px 24px rgba(21, 23, 27, 0.14); font-size: 14px;
+  border: 1px solid {t["line"]}; border-radius: 10px; box-shadow: {SHADOW["help"]}; font-size: 14px;
   font-family: {FONT_WORK}; color: {t["text"]}; display: flex; flex-direction: column; gap: 6px; }}
 #kvi-help .h {{ display: flex; justify-content: space-between; align-items: center; }}
 #kvi-help .h b {{ font-weight: 600; }}
@@ -315,18 +289,18 @@ body.kvi-mini [data-testid="stToastContainer"] {{ top: 52px !important; bottom: 
 """
     if kind == "ref":
         base += f"""
-.stApp, [data-testid="stAppViewContainer"] {{ background: #FFFFFF; }}
+.stApp, [data-testid="stAppViewContainer"] {{ background: {t["white"]}; }}
 .block-container {{ max-width: 1080px; }}
 .wb-ref-title {{ font-size: 30px; font-weight: 600; margin: 4px 0 10px 0; color: {t["text"]}; line-height: 1.3; }}
 .wb-ref-h2 {{ font-size: 20px; font-weight: 600; margin: 24px 0 8px 0; color: {t["text"]}; }}
-.wb-ref-lead {{ font-size: 16px; line-height: 1.75; color: #33363C; max-width: 760px; }}
+.wb-ref-lead {{ font-size: 16px; line-height: 1.75; color: {t["ref_text"]}; max-width: 760px; }}
 .wb-find {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin: 18px 0; }}
 .wb-find div {{ border-top: 3px solid {t["text"]}; padding-top: 10px; }}
 .wb-find b {{ font-size: 28px; font-weight: 600; display: block; color: {t["text"]}; }}
-.wb-find span {{ font-size: 14px; line-height: 1.6; color: #33363C; }}
+.wb-find span {{ font-size: 14px; line-height: 1.6; color: {t["ref_text"]}; }}
 .wb-refnav {{ border-bottom: 1px solid {t["line"]}; padding-bottom: 10px; margin-bottom: 18px; }}
 .wb-refnav b {{ font-weight: 500; letter-spacing: 0.04em; font-size: 18px; margin-right: 8px; }}
-.wb-method p, .wb-method li {{ font-size: 15px; line-height: 1.75; color: #33363C; }}
+.wb-method p, .wb-method li {{ font-size: 15px; line-height: 1.75; color: {t["ref_text"]}; }}
 .wb-kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 4px 0 8px 0; }}
 .wb-card {{ background: {t["card"]}; border: 1px solid {t["line"]}; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }}
 .wb-kpi-label {{ font-size: 13px; color: {t["text_sub"]}; }}
@@ -350,8 +324,25 @@ table.wb-table td.num, table.wb-table th.num {{ text-align: right; white-space: 
     return base
 
 
+def _brand_css() -> str:
+    """KVI2 R2 name and logo (spec 2절) in the top bar: logo 22 px + 'Korea Valuation Insights' on up to two lines in the
+    same height as the old one-word name (the bar and everything below keep their place); 768~1023 px: three short lines
+    (the column is about 100 px there); the phone shows the logo only.
+    Appended after _css so the current rules stay byte-identical (tests/test_r2.py)."""
+    t = T
+    return f"""
+.wb-brand {{ align-items: center; gap: 8px; padding-top: 4px; min-width: 0; height: 40px; overflow: hidden; }}
+.wb-brand svg {{ flex: 0 0 auto; }}
+.wb-brand b {{ font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.2; white-space: normal; color: {t["text"]};
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
+.wb-refnav .wb-brand {{ display: inline-flex; height: auto; padding-top: 0; margin-right: 8px; vertical-align: middle; }}
+@media (min-width: 768px) and (max-width: 1023px) {{ .wb-brand b {{ font-size: 12px; line-height: 1.1; -webkit-line-clamp: 3; }} }}
+@media (max-width: 767px) {{ .wb-brand {{ height: 32px; }} .wb-brand b {{ display: none; }} }}
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

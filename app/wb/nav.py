@@ -34,8 +34,10 @@ REFS = [
     ("ref_valid", "검증 결과"),
     ("ref_guide", "이용 안내"),
 ]
+DOCS = [("changelog", "업데이트 내역")]  # KVI2 R2: after the reference pages in the ⋯ menu
+HIDDEN = [("kit", "부품 견본")]  # KVI2 R2: the parts sample page, by address only (no menu)
 LEGACY = {"data": "fin", "result": "summary", "select": "start"}
-TITLES = dict(TABS + OVERLAYS + REFS + [("start", "시작")])
+TITLES = dict(TABS + OVERLAYS + REFS + DOCS + HIDDEN + [("start", "시작")])
 TAB_IDS = [t for t, _ in TABS]
 SESSION_GONE = "이전 세션은 서버 재시작으로 지워졌습니다. 회사를 다시 고르세요."
 
@@ -76,6 +78,8 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
     cur_sid = qp.get("sid")
     page = LEGACY.get(page, page)
     new = {"p": page, "m": "public" if M.public_deploy() else (mode or qp.get("m", "pc"))}
+    if qp.get("lang") in ("en",):  # KVI2 R2: the language stays (?lang=en)
+        new["lang"] = qp["lang"]
     s_ = sid if sid is not None else (cur_sid if keep_sid else None)
     if s_:
         new["sid"] = s_
@@ -89,7 +93,7 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
 
 def link(page: str, label: str, c: Ctx, anchor: str = "") -> str:
     """HTML link to another page of the app (full reload keeps the address state)."""
-    q = f"?p={page}&m={c.mode}" + (f"&sid={c.sid}" if c.sid else "")
+    q = f"?p={page}&m={c.mode}" + (f"&sid={c.sid}" if c.sid else "") + ("&lang=en" if st.query_params.get("lang") == "en" else "")
     return f'<a href="{q}{anchor}" target="_self">{ui.esc(label)}</a>'
 
 

@@ -177,7 +177,7 @@ def evaluation(c: nav.Ctx) -> None:
         },
     ]
     st.markdown(
-        "<div style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px;background:#F7F7F5;border-radius:8px'>"
+        f"<div style='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:12px;background:{T['shade']};border-radius:8px'>"
         + "".join(
             f"<div title='{ui.attr(x.get('tip', ''))}' style='display:flex;flex-direction:column;gap:1px'><span class='wb-kpi-note' style='font-size:12px'>{ui.esc(x['k'])}</span>"
             f"<span style='font-size:15px;font-weight:500'>{ui.esc(x['v'])}</span></div>"

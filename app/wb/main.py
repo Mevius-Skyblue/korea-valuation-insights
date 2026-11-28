@@ -58,6 +58,11 @@ def run(public: bool = False) -> None:
     st.session_state["_run_no"] = st.session_state.get("_run_no", 0) + 1  # P7-U2F: one-per-run notices
     st.session_state["_copy_n"] = 0  # P7-U3: copy-button keys count from 0 in every run (stable keys)
     c = nav.state(public)
+    if c.page in ("kit", "changelog"):  # KVI2 R2: pages of the v4 parts only (no session, no top bar)
+        from app.wb.pages import changelog, kit
+
+        {"kit": kit.render, "changelog": changelog.render}[c.page](c)
+        return
     is_ref = c.page.startswith("ref_")
     style.inject("ref" if is_ref else "work")
     if not is_ref:

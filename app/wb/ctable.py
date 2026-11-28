@@ -1,0 +1,190 @@
+"""Company table of the home screen, A안 = st.dataframe with row selection (KVI2 R2, config/r2.yaml R2-3; spec 5.3).
+
+    order(rows, sort)                    rows in one of SORTS: 'ps_desc' (default), 'ps_asc', 'name'
+    frame(rows, lang)                    -> (DataFrame shown, DataFrame of details) in the spec's column order
+    render(rows, total, key, lang, ...)  -> the selected row's code (or None): the sort control, the table, 'N / 190곳
+                                            표시' and the selected row's detail line
+
+rows: dicts {name, code, market ('KOSPI'|'KOSDAQ'), path ('general'|'sotp'|'loss'|'nci'), status ('pass'|'hold'|'out'
+|'fail'), ps (DCF per share in 원 or None), ps_reason (why <= 0), need_price (SOTP: the value needs the price), check
+(the first judgement, may be long)}.
+
+Rules of the spec kept here (tests/test_r2.py, browser check scripts/audit/r2_table_sort.py):
+- values <= 0 show '0 이하' and stay at the bottom whatever the sort direction (decided 2026-11-28). The browser's own
+  header sort cannot keep that rule (Streamlit 1.66 compares an empty cell like 0, so it moves to the top when
+  ascending), so the table turns it off - selection_mode has a column mode, and Streamlit disables column sorting when
+  column selection is on - and the sort control above the table orders the rows in Python. The DCF column is therefore
+  right-aligned text ('53,817', '0 이하', '주가 입력 필요', '' for excluded), never Streamlit's 'None'.
+- after the positive values come SOTP rows (the value needs the prices), then values <= 0, then excluded rows; the same
+  in both DCF directions
+- no exact market multiple next to the DCF value (the close price could be worked back): the table has no multiple column
+- the company column is pinned (narrow screens scroll the rest sideways), the header stays while the body scrolls
+- Streamlit 1.66 st.dataframe has no per-cell tooltip: '0 이하' and a long '확인할 것' explain themselves by the column
+  header help and the selected row's detail line (the HTML parts keep the real tooltip)
+- pass rows bold, hold rows grey (Styler CSS)
+"""
+
+from __future__ import annotations
+
+import html
+import math
+
+import pandas as pd
+
+from app.wb import fmt
+from app.wb import tokens as K
+from app.wb.i18n import t
+
+COLS = ["company", "code", "market", "path", "status", "ps", "check"]
+SORTS = ("ps_desc", "ps_asc", "name")
+ROW_H = K.V4_SIZE["row_h"]
+HEAD_H = K.V4_SIZE["head_h"]
+
+
+def _num(v) -> float | None:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _group(r: dict) -> int:
+    """0 = a positive DCF value, 1 = SOTP (price needed), 2 = value <= 0 or missing, 3 = excluded."""
+    if r.get("status") == "out":
+        return 3
+    if r.get("need_price"):
+        return 1
+    x = _num(r.get("ps"))
+    return 0 if x is not None and x > 0 else 2
+
+
+def order(rows: list[dict], sort: str = "ps_desc") -> list[dict]:
+    """Rows in the chosen order. DCF orders: positive values high-to-low ('ps_desc') or low-to-high ('ps_asc'), then SOTP,
+    then values <= 0 (by value, high to low), then excluded - in both directions. 'name': by company name."""
+    if sort not in SORTS:
+        raise ValueError(sort)
+    if sort == "name":
+        return sorted(rows, key=lambda r: str(r.get("name", "")))
+    sign = -1 if sort == "ps_desc" else 1
+
+    def k(r):
+        g = _group(r)
+        x = _num(r.get("ps"))
+        if g == 0:
+            return (0, sign * x)
+        if g == 2:
+            return (2, -(x if x is not None else -math.inf))
+        return (g, 0)
+
+    return sorted(rows, key=k)
+
+
+def ps_cell(r: dict, lang: str | None = None) -> tuple[str, str]:
+    """(text shown, detail for the selection line) of one DCF per-share cell."""
+    g = _group(r)
+    if g == 3:
+        return "", ""
+    if g == 1:
+        return t("num.need_price", lang), t("num.need_price", lang)
+    x = _num(r.get("ps"))
+    if x is None:
+        return t("num.na", lang), ""
+    if x <= 0:
+        return fmt.per_share_l(x, lang, reason=r.get("ps_reason") or t("num.nonpos_reason", lang))
+    return fmt.won_l(x, lang, unit=False), ""
+
+
+def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    lab = {c: t(f"home.col.{c}", lang) for c in COLS}
+    data, det = [], []
+    for r in rows:
+        txt, detail = ps_cell(r, lang)
+        st_ = r.get("status", "out")
+        data.append(
+            {
+                lab["company"]: r.get("name", ""),
+                lab["code"]: r.get("code", ""),
+                lab["market"]: r.get("market", ""),
+                lab["path"]: t(f"path.{r['path']}", lang) if r.get("path") else "",
+                lab["status"]: t(f"status.{st_}", lang),
+                lab["ps"]: txt,
+                lab["check"]: r.get("check", "") or "",
+            }
+        )
+        det.append(
+            {
+                "code": r.get("code", ""),
+                "name": r.get("name", ""),
+                "status": st_,
+                "ps_text": txt,
+                "ps_detail": detail,
+                "check": r.get("check", "") or "",
+            }
+        )
+    return pd.DataFrame(data, columns=[lab[c] for c in COLS]), pd.DataFrame(det)
+
+
+def styled(df: pd.DataFrame, meta: pd.DataFrame):
+    """Styler: pass rows bold, hold rows grey (status is never colour alone: the 상태 column says it in words)."""
+    status = list(meta["status"])
+    bold = f"font-weight: {K.V4_TYPE['card_title'][1]}"
+    grey = f"color: {K.V4['text_3']}"
+    pos = {idx: n for n, idx in enumerate(df.index)}
+
+    def _row(r):
+        s = status[pos[r.name]]
+        return [bold if s == "pass" else (grey if s == "hold" else "")] * len(r)
+
+    return df.style.apply(_row, axis=1)
+
+
+def column_config(lang: str | None = None) -> dict:
+    import streamlit as st
+
+    c = {k: t(f"home.col.{k}", lang) for k in COLS}
+    return {
+        c["company"]: st.column_config.TextColumn(c["company"], pinned=True, width="medium"),
+        c["code"]: st.column_config.TextColumn(c["code"], width="small"),
+        c["market"]: st.column_config.TextColumn(c["market"], width="small"),
+        c["path"]: st.column_config.TextColumn(c["path"], help=t("home.col.path_tip", lang), width="small"),
+        c["status"]: st.column_config.TextColumn(c["status"], help=t("home.col.status_tip", lang), width="small"),
+        c["ps"]: st.column_config.TextColumn(c["ps"], help=t("home.col.ps_tip", lang), width=130, alignment="right"),
+        c["check"]: st.column_config.TextColumn(c["check"], help=t("home.col.check_tip", lang), width="large"),
+    }
+
+
+def render(rows: list[dict], total: int, key: str, lang: str | None = None, max_rows: int = 12) -> str | None:
+    """Draw the sort control, the table, the count line and the selected row's detail. Returns the selected code."""
+    import streamlit as st
+
+    from app.wb import kit
+
+    labels = {s: t(f"home.sort.{s}", lang) for s in SORTS}
+    pick = kit.segment(list(labels.values()), f"sort_{key}", default=labels["ps_desc"], label=t("home.sort.label", lang))
+    sort = next((s for s, lb in labels.items() if lb == pick), "ps_desc")
+    rows = order(rows, sort)
+    df, meta = frame(rows, lang)
+    h = HEAD_H + ROW_H * max(1, min(len(df), max_rows)) + 3
+    ev = st.dataframe(
+        styled(df, meta),
+        column_config=column_config(lang),
+        hide_index=True,
+        height=h,
+        row_height=ROW_H,
+        on_select="rerun",
+        selection_mode=["single-row", "single-column"],  # a column mode turns off the browser's header sort
+        key=f"kvtable_{key}_{sort}",
+        width="stretch",
+    )
+    st.markdown(f'<div class="kv-check-h">{t("home.count", lang, n=len(df), total=total)}</div>', unsafe_allow_html=True)
+    sel = list(getattr(getattr(ev, "selection", None), "rows", []) or [])
+    if not sel:
+        return None
+    m = meta.iloc[sel[0]]
+    detail = " · ".join(x for x in (m["ps_detail"], m["check"]) if x)
+    st.markdown(
+        f'<div class="kv-check-h">{html.escape(t("home.selected", lang, name=m["name"], code=m["code"], detail=detail))}</div>',
+        unsafe_allow_html=True,
+    )
+    return m["code"]

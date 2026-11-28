@@ -15,6 +15,7 @@ from app.wb import fmt as F
 from app.wb import jobs as JB
 from app.wb import model as M
 from app.wb import nav
+from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 
 MIME = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -118,7 +119,7 @@ def preflight(c: nav.Ctx) -> None:
     st.markdown(
         "<div class='wb-lines'>"
         + "".join(
-            f"<div><span>{ui.esc(k)}</span><span style='color:{'#9A3412' if w else '#1E6B3A'}'>{ui.esc(v)}</span></div>"
+            f"<div><span>{ui.esc(k)}</span><span style='color:{T['warn_text'] if w else T['ok_text']}'>{ui.esc(v)}</span></div>"
             for k, v, w in rows
         )
         + "</div>",

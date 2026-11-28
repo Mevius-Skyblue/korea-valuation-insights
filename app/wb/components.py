@@ -17,6 +17,7 @@ from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, Stop
 
 from app.wb import text as tx
 from app.wb.model import NeedInput, PublicDataUnavailable
+from app.wb.tokens import COLOR as _C
 from src.collect.core import ROOT
 
 LOG = ROOT / "logs" / "wb_errors.log"
@@ -277,18 +278,18 @@ def tsv(head: list[str], rows: list) -> str:
     return "\n".join(out)
 
 
-COPY_HTML = """<html><body style="margin:0;font-family:Pretendard,'Malgun Gothic',sans-serif">
+COPY_HTML = f"""<html><body style="margin:0;font-family:Pretendard,'Malgun Gothic',sans-serif">
 <button id="b" title="표 복사 → 엑셀·PPT에 붙여넣기" aria-label="표 복사"
- style="height:30px;padding:0 8px;border:1px solid #E4E4E0;border-radius:6px;background:#FFFFFF;color:#5A5E66;font-size:13px;cursor:pointer;white-space:nowrap">복사</button>
+ style="height:30px;padding:0 8px;border:1px solid {_C["line"]};border-radius:6px;background:{_C["white"]};color:{_C["text_sub"]};font-size:13px;cursor:pointer;white-space:nowrap">복사</button>
 <script>
 const t = __TEXT__;
 const b = document.getElementById('b');
-b.onclick = async () => {
-  try { await navigator.clipboard.writeText(t); }
-  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
-    document.execCommand('copy'); a.remove(); }
-  b.textContent = '복사됨'; setTimeout(() => { b.textContent = '복사'; }, 1200);
-};
+b.onclick = async () => {{
+  try {{ await navigator.clipboard.writeText(t); }}
+  catch (e) {{ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    document.execCommand('copy'); a.remove(); }}
+  b.textContent = '복사됨'; setTimeout(() => {{ b.textContent = '복사'; }}, 1200);
+}};
 </script></body></html>"""
 
 

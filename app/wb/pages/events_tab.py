@@ -11,6 +11,7 @@ import streamlit as st
 from app.wb import components as ui
 from app.wb import model as M
 from app.wb import nav
+from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 from src.workbench import events as E
 
 MARK_BTN = [("adj", "반영"), ("note", "주석"), ("na", "해당 없음")]
@@ -71,12 +72,12 @@ def body(c: nav.Ctx) -> None:
             {"k": "재무기준일 → 평가기준일", "v": f"{st_['bs_to_asof']}건"},
             {
                 "k": "가치 영향 태그",
-                "v": f"<span style='color:{'#9A3412' if st_['tagged'] else '#1E6B3A'}'>{st_['tagged']}건</span>",
+                "v": f"<span style='color:{T['warn_text'] if st_['tagged'] else T['ok_text']}'>{st_['tagged']}건</span>",
                 "html": True,
             },
             {
                 "k": "검토 전",
-                "v": f"<span style='color:{'#9A3412' if st_['to_review'] else '#1E6B3A'}'>{st_['to_review']}건</span>",
+                "v": f"<span style='color:{T['warn_text'] if st_['to_review'] else T['ok_text']}'>{st_['to_review']}건</span>",
                 "html": True,
             },
             {"k": "후속 사건 (기준일 뒤)", "v": after_txt},
@@ -152,7 +153,7 @@ def _row(c: nav.Ctx, r: dict) -> None:
         elif r["periodic"]:
             st.markdown(f"{ui.badge('재무 기준', 'tag')}", unsafe_allow_html=True)
         else:
-            st.markdown("<span style='color:#A0A3A8'>—</span>", unsafe_allow_html=True)
+            st.markdown(f"<span style='color:{T['text_faint']}'>—</span>", unsafe_allow_html=True)
     with cols[4]:
         if r["review"]:
             bc = st.columns(3)

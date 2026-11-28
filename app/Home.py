@@ -19,7 +19,14 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-st.set_page_config(page_title="KVI 밸류에이션 워크벤치 — 공개(예시)", page_icon="📐", layout="wide", initial_sidebar_state="auto")
+from app.wb.i18n import t  # noqa: E402
+
+st.set_page_config(  # KVI2 R2: name and logo (spec 2절)
+    page_title=t("app.page_title.public"),
+    page_icon=str(ROOT / "app" / "static" / "logo.svg"),
+    layout="wide",
+    initial_sidebar_state="auto",
+)
 
 from src.workbench.public_deploy import boot  # noqa: E402
 

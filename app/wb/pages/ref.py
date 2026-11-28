@@ -10,14 +10,18 @@ from app.wb import charts as ch
 from app.wb import components as ui
 from app.wb import fmt as F
 from app.wb import model as M
-from app.wb import nav
+from app.wb import nav, shell
 from app.wb import text as tx
+from app.wb.i18n import t
+from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 
 LAB = {"mrp": "MRP", "srp": "SRP", "wacc": "WACC", "g": "영구성장률", "tv_share": "영구가치 비중", "rf": "Rf"}
 
 
 def _nav(c: nav.Ctx) -> None:
-    st.markdown("<div class='wb-refnav'><b>KVI</b><span class='wb-kpi-note'>참고 자료</span></div>", unsafe_allow_html=True)
+    st.markdown(
+        f"<div class='wb-refnav'>{shell.brand_html()}<span class='wb-kpi-note'>참고 자료</span></div>", unsafe_allow_html=True
+    )
     cols = st.columns(len(nav.REFS) + 1)
     for i, (pid, label) in enumerate(nav.REFS):
         cols[i].button(
@@ -232,7 +236,7 @@ def _premium(c: nav.Ctx) -> None:
 def _guide(c: nav.Ctx) -> None:
     """이용 안내 (config/p7c3.yaml public_app.notice)."""
     st.markdown(
-        "<p class='wb-eyebrow'>KVI 밸류에이션 워크벤치</p><h1 class='wb-ref-title'>이용 안내</h1>"
+        f"<p class='wb-eyebrow'>{t('app.name')}</p><h1 class='wb-ref-title'>이용 안내</h1>"
         "<p class='wb-ref-lead'>공개 자료와 정한 규칙으로 상장사 주식가치 초안을 만들고, 사람이 판단할 곳을 주당 영향이 큰 순서로 "
         "보여 주는 작업 도구입니다. 결과는 가정 하의 추정 내재가치(예시)이며 투자 권유가 아닙니다.</p>",
         unsafe_allow_html=True,
@@ -309,7 +313,7 @@ REPO_URL = tx.REPO_URL
 
 def _method(c: nav.Ctx) -> None:
     st.markdown(
-        "<p class='wb-eyebrow'>KVI 밸류에이션 워크벤치</p><h1 class='wb-ref-title'>방법론</h1>"
+        f"<p class='wb-eyebrow'>{t('app.name')}</p><h1 class='wb-ref-title'>방법론</h1>"
         "<p class='wb-ref-lead'>이 도구는 정답 주가를 자동으로 내는 기계가 아니라, 공개 자료로 초안을 빠르게 만들고 "
         "사람이 판단할 곳을 주당 영향이 큰 순서로 보여 주는 작업 도구입니다.</p>",
         unsafe_allow_html=True,
@@ -457,12 +461,12 @@ def _valid(c: nav.Ctx) -> None:
     st.markdown("<h2 class='wb-ref-h2'>검증 방식</h2>", unsafe_allow_html=True)
     with ui.card("valid_flow", None, plain=True):
         box = (
-            "flex:1 1 150px;border:1px solid #D9D9D5;border-top:3px solid #F07224;border-radius:6px;padding:10px 12px;"
-            "background:#FFFFFF"
+            f"flex:1 1 150px;border:1px solid {T['ref_line']};border-top:3px solid {T['ref_flow']};border-radius:6px;padding:10px 12px;"
+            f"background:{T['white']}"
         )
         st.markdown(
             "<div style='display:flex;flex-wrap:wrap;gap:10px;align-items:stretch'>"
-            + "<span style='align-self:center;color:#8A8D93'>→</span>".join(
+            + f"<span style='align-self:center;color:{T['ref_arrow']}'>→</span>".join(
                 f"<div style='{box}'><b style='font-size:14px'>{i}. {ui.esc(x['step'])}</b>"
                 f"<div class='wb-kpi-note' style='margin-top:4px'>{ui.esc(x['detail'])}</div></div>"
                 for i, x in enumerate(v["flow"], start=1)

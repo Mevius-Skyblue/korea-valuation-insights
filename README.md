@@ -1,8 +1,10 @@
-# KVI 밸류에이션 워크벤치
+# <img src="app/static/logo.svg" width="28" height="28" alt=""> Korea Valuation Insights
 
 > 처음 열 때 로딩 화면에서 1분 넘게 멈추면 새로고침(F5)해 주세요. 무료 공개 서버라 첫 접속이 늦을 수 있고, 한 번 열리면 보통 몇 초 안에 열립니다.
 
 > If the first load hangs on the spinner for over a minute, please refresh — the free server can be slow on a first visit.
+
+상장사 가치평가 워크벤치 · Listed-company valuation workbench
 
 **공시 데이터 기반 상장사 가치평가 초안 자동화 도구** — 반복 업무를 자동화해 실무자가 핵심 가정 판단에 집중하도록 지원하고, 수식이 연결된 엑셀 모델과 보고서 초안을 제공합니다.
 
@@ -21,7 +23,7 @@
 
 ---
 
-> **English summary.** KVI Valuation Workbench drafts an equity valuation of a Korean listed company from public filings (DART) and Bank of Korea rates, ranks the judgement calls by their per-share impact, and turns the analyst's decisions into a live-formula Excel model and a draft report.
+> **English summary.** Korea Valuation Insights drafts an equity valuation of a Korean listed company from public filings (DART) and Bank of Korea rates, ranks the judgement calls by their per-share impact, and turns the analyst's decisions into a live-formula Excel model and a draft report.
 > Run once, without changes, on 50 companies it had never seen: a draft for 44/44 eligible companies, 0 crashes and 0 unsourced numbers — 8 of 13 quality metrics passed, 4 missed (reasons below, published as measured; one check-cell formula error was fixed afterwards without re-measuring) and 1 is not measured yet.
 > Exchange price data is not included (data terms): users type the prices. Results are illustrative estimates under stated assumptions, not investment advice.
 

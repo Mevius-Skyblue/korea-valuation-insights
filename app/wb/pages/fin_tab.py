@@ -10,6 +10,7 @@ from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import nav
 from app.wb import values as V
+from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 
 
 def render(c: nav.Ctx) -> None:
@@ -69,7 +70,7 @@ def table(c: nav.Ctx) -> None:
         )
     if warns:
         st.markdown(
-            "<div style='font-size:14px;color:#7C2D12;padding:10px 12px;background:#FFF1E6;border-radius:8px'><span style='font-weight:500'>데이터 검증</span> "
+            f"<div style='font-size:14px;color:{T['link_hover']};padding:10px 12px;background:{T['accent_bg']};border-radius:8px'><span style='font-weight:500'>데이터 검증</span> "
             + " · ".join(ui.esc(w) for w in warns)
             + "</div>",
             unsafe_allow_html=True,

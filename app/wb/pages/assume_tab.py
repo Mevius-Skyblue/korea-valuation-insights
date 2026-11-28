@@ -20,6 +20,7 @@ from app.wb import model as M
 from app.wb import nav, shell
 from app.wb import text as tx
 from app.wb import values as V
+from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 from src.workbench import events as E
 
 STATUS_CLS = {"미처리": "", "채택": "ok", "수정": "ok", "그대로 유지": ""}
@@ -538,7 +539,7 @@ def table(c: nav.Ctx, g: str) -> None:
     hc = st.columns(WIDTHS)
     for col, h in zip(hc, ["항목", "적용값", "자동값", "실무 관행", "Δ 주당 (1단위)"]):
         col.markdown(
-            f"<div class='wb-kpi-note' style='font-weight:500;border-bottom:1px solid #15171B;padding-bottom:6px'>{h}</div>",
+            f"<div class='wb-kpi-note' style='font-weight:500;border-bottom:1px solid {T['text']};padding-bottom:6px'>{h}</div>",
             unsafe_allow_html=True,
         )
     for f in fields:
@@ -593,7 +594,7 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
         at = (M.spec.fmt(f, auto).replace("배", "x")) if auto is not None else "자동"
     atip = _auto_tip(c, f)
     cols[2].markdown(
-        f"<div style='text-align:right;color:#5A5E66' title='{ui.attr(atip)}'>{ui.esc(at)}</div>", unsafe_allow_html=True
+        f"<div style='text-align:right;color:{T['text_sub']}' title='{ui.attr(atip)}'>{ui.esc(at)}</div>", unsafe_allow_html=True
     )
     ptxt, gap = _practice(c, f, cur if cur is not None else auto, M.result(o, s, c.mode))
     with cols[3]:
