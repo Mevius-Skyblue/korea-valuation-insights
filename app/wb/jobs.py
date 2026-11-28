@@ -384,8 +384,11 @@ STEP_WORDS = {
 
 def failure(rec: dict | None) -> str | None:
     """KVI2 R1-F: a confirmation record without an Excel model is a failure -> one line of reason (else None). Old
-    records (before R1-F) have no 'failure' entry: no Excel model is enough."""
+    records (before R1-F) have no 'failure' entry: a pipeline result without an Excel model is enough (fix F2: a record
+    with no result at all is not judged here)."""
     if not rec or (rec.get("outputs") or {}).get("xlsx"):
+        return None
+    if "failure" not in rec and "result" not in rec:
         return None
     f = rec.get("failure") or {}
     step = STEP_WORDS.get(f.get("step", ""), "")
