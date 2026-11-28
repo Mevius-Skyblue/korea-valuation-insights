@@ -20,6 +20,7 @@ from app.wb import model as M
 from app.wb import nav, shell
 from app.wb import text as tx
 from app.wb import values as V
+from app.wb.i18n import t as tr
 from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 from src.workbench import events as E
 
@@ -290,7 +291,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
                 unit = " (%)" if fld in FD.PCT_FIELDS else (" (백만원)" if fld.endswith("_mn") else "")
                 b.text_input(f"직접 입력{unit}", value=FD.to_text(fld, M.current_value(c.o, c.s, fld)), key=f"jv_f_{jid}")
             d.button(
-                "적용",
+                tr("judge.apply"),
                 key=f"jd_f_{jid}",
                 on_click=_do,
                 args=(c.sid, jid, "direct"),
@@ -322,7 +323,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
         a, b = st.columns([4, 1.4], vertical_alignment="bottom")
         a.text_input("변경 이유 (기록)", key=f"jr_f_{jid}", placeholder="예: 주석 확인 결과 일회성 손익")
         b.button(
-            "그대로 유지",
+            tr("judge.keep"),
             key=f"jk_f_{jid}",
             on_click=_do,
             args=(c.sid, jid, "keep"),

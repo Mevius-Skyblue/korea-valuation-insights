@@ -19,6 +19,7 @@ from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import nav
 from app.wb import text as tx
+from app.wb.i18n import t
 
 STAGE = {
     "draft": "자동 초안(수집·Peer·적재 전체)",
@@ -276,7 +277,13 @@ def sub(c: nav.Ctx) -> None:
         + "</div>",
         unsafe_allow_html=True,
     )
-    w = o.snapshot_warnings()
+    snapshot_band(c)
+
+
+def snapshot_band(c: nav.Ctx) -> None:
+    """The warning when the draft's data changed after the session was made (old sub row; KVI2 R3-2 also under the v4
+    summary head)."""
+    w = c.o.snapshot_warnings()
     if w:
         st.markdown(
             f"<div class='wb-band-top' role='alert'>자료가 바뀌었습니다 — 다시 확인 후 확정 ({ui.esc('; '.join(w))})</div>",
@@ -446,11 +453,11 @@ def scen_switch(key: str) -> None:
 def mini_bar(c: nav.Ctx) -> None:
     """The 44px bar (shown by client.py when the KPI band is out of view): tab menu · scenario · numbers · expand."""
     mini = st.session_state.get("_mini") or MINI_EMPTY
-    lab = dict(nav.TABS)
+    lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (EN)
     with st.container(key="minibar"):
         a, b, m, d = st.columns([1.5, 2.1, 7.6, 1.2], vertical_alignment="center")
-        with a, st.popover(lab.get(c.page, "탭"), width="stretch"):
-            for t_id, t_lab in nav.TABS:
+        with a, st.popover(lab.get(c.page, t("bar.tab")), width="stretch"):
+            for t_id, t_lab in lab.items():
                 st.button(t_lab, key=f"mb_tab_{t_id}", on_click=nav.go, args=(t_id,), width="stretch", disabled=t_id == c.page)
         with b:
             scen_switch("scen_bar")
@@ -462,8 +469,8 @@ def mini_bar(c: nav.Ctx) -> None:
         )
         m.markdown(f"<div class='kvi-mini-items'>{items}</div>", unsafe_allow_html=True)
         d.markdown(
-            "<button type='button' class='kvi-exp-btn' title='이 위치에서 지표 6칸 펼치기·접기'>"
-            "<span class='o'>▾ 펼치기</span><span class='x'>▴ 접기</span></button>",
+            f"<button type='button' class='kvi-exp-btn' title='{ui.attr(t('bar.expand_tip'))}'>"
+            f"<span class='o'>▾ {ui.esc(t('bar.expand'))}</span><span class='x'>▴ {ui.esc(t('bar.collapse'))}</span></button>",
             unsafe_allow_html=True,
         )
 
@@ -521,9 +528,9 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
     u = s.get("public_inputs") or {}
     ex = M.example_prices()
     if u.get("example"):
-        st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(ex['short_label'])}</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(t('pub.example_label'))}</p>", unsafe_allow_html=True)
     elif st.button(
-        "예시 값으로 채우기",
+        t("pub.example_fill"),
         key=f"pub_example_{key}",
         help=f"대상 종가 {ex['target_close']:,}원, 20일 VWAP {ex['target_vwap20']:,}원, 상장 종속회사·관계기업·우선주 종가 {ex['other_close']:,}원(둥근 예시 값, 실제 종가 아님)",
     ):
@@ -539,9 +546,9 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
         close = vw = None
         subs, prefs = dict(u.get("sub_close") or {}), {k_: dict(v_) for k_, v_ in (u.get("pref") or {}).items()}
         if target_only:
-            close = st.text_input("대상 종가(원)", value=f"{u['close']:.0f}" if u.get("close") else "", key=f"pub_close_{key}")
+            close = st.text_input(t("pub.close"), value=f"{u['close']:.0f}" if u.get("close") else "", key=f"pub_close_{key}")
             vw = st.text_input(
-                "대상 20일 VWAP(원)",
+                t("pub.vwap"),
                 value=f"{u['vwap20']:.0f}" if u.get("vwap20") else "",
                 key=f"pub_vwap_{key}",
                 help=tx.GLOSSARY["VWAP"],
@@ -574,7 +581,7 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                         f"상장 우선주 {p} 상장주식수", value=str(cur.get("listed") or ""), key=f"pub_pl_{p}_{key}"
                     ),
                 }
-        ok = st.form_submit_button("입력 저장", type="primary")
+        ok = st.form_submit_button(t("pub.save"), type="primary")
     if ok:
 
         def num(x):
@@ -654,9 +661,11 @@ def _tab_counts(c: nav.Ctx) -> dict:
     return {"assume": n_j, "events": n_e}
 
 
-def tabs(c: nav.Ctx) -> None:
+def tabs(c: nav.Ctx, scen_row: bool = True) -> None:
+    """The hidden old tab row (the 1~7 keys) and, on the bar tabs, the scenario row (scen_row=False: the v4 summary draws
+    the scenario switch in its own top row, KVI2 R3-2)."""
     n = tab_counts(c)
-    lab = dict(nav.TABS)
+    lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (the same Korean names)
 
     def fmt(t):
         return f"{lab[t]} {n[t]}" if n.get(t) else lab[t]
@@ -676,6 +685,6 @@ def tabs(c: nav.Ctx) -> None:
             on_change=_pick,
             label_visibility="collapsed",
         )
-    if c.page in BAR_TABS:
+    if c.page in BAR_TABS and scen_row:
         with st.container(key="scenrow"):
             scen_switch("scen_band")

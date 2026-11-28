@@ -66,7 +66,7 @@ MOVED = {
     "도구: 간이 DCF 계산기": "calc",
     "도구: 모든 세션 · 세션 저장·불러오기": "sessions",
     "도구: 즐겨찾기 추가·해제": "favourite",
-    "단축키 목록": "ref_guide (단축키 section)",
+    "단축키 목록": "bottom 「? 단축키」 dialog + ref_guide (단축키 section)",
 }
 
 
@@ -123,10 +123,11 @@ def brand_html() -> str:
     from app.wb import version
 
     v = version.version() or ""
+    l1, _, l2 = t("app.name").rpartition(" ")  # KVI2 R3-2 step 0: two lines as in the mockup (Korea Valuation / Insights)
+    name = f"{kit.esc(l1)}<br>{kit.esc(l2)}" if l1 else kit.esc(l2)
     return (
         f'<div class="kv-rail-brand">{K.logo(K.V4_SIZE["logo_rail"], t("app.logo_label"))}'
-        f"<div><b>{kit.esc(t('app.name'))}</b><span>{kit.esc(t('app.subtitle'))}</span></div>"
-        f'<span class="kv-rail-v">{kit.tip(t("rail.version_tip", v=v))}</span></div>'
+        f"<div><b>{name}</b><span>{kit.esc(t('app.subtitle'))} {kit.tip(t('rail.version_tip', v=v))}</span></div></div>"
     )
 
 
@@ -188,9 +189,15 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
 
 
 def _bottom(c: nav.Ctx, d: _Dyn, pre: str) -> None:
+    """The bottom group, in a container pushed to the bottom of the menu (KVI2 R3-2 step 0, CSS margin-top: auto)."""
+    st.markdown('<div class="kv-rail-gap"></div>', unsafe_allow_html=True)
+    with st.container(key=f"{pre}_bottom"):
+        _bottom_items(c, d, pre)
+
+
+def _bottom_items(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     from app.wb import text as tx
 
-    st.markdown('<div class="kv-rail-gap"></div>', unsafe_allow_html=True)
     tip = t("rail.data_tip.public" if c.mode == "public" else "rail.data_tip.pc", asof=M.AS_OF)
     if c.public:
         st.markdown(
@@ -238,13 +245,44 @@ def _bottom(c: nav.Ctx, d: _Dyn, pre: str) -> None:
             on_change=lambda: set_lang(st.session_state.get(lkey) or "ko"), label_visibility="collapsed", required=True,
         )  # fmt: skip
     a, b = st.columns([1.8, 1], vertical_alignment="center")
-    with a:
-        _item(d, pre, "guide2", t("rail.guide_short"), ":material/help:", on_click=_go, args=("ref_guide",))
+    with a:  # KVI2 R3-2 step 0: 이용 안내 is in 문서; the bottom opens the existing key list (no new key)
+        _item(d, pre, "keys", t("rail.keys"), None, on_click=keys_dialog)
     b.markdown(  # the one-page PDF link is in every page's footer (ui.footer) and in this link's tooltip
         f'<div class="kv-rail-links"><a href="{tx.REPO_URL}" target="_blank" rel="noopener" '
         f'title="{kit.attr(t("rail.onepage") + " · " + tx.ONEPAGE_URL)}">{kit.esc(t("rail.github"))}</a></div>',
         unsafe_allow_html=True,
     )
+
+
+KEY_TEXT = {  # app/wb/client.py KEYS (the keys themselves) -> dictionary keys of their descriptions
+    "1 ~ 7": "keys.tabs",
+    "J / K": "keys.jk",
+    "Ctrl K 또는 /": "keys.search",
+    "Esc": "keys.esc",
+    "?": "keys.help",
+}
+
+
+def key_rows() -> list[tuple[str, str]]:
+    """(key, description) of every existing shortcut (app/wb/client.py KEYS), in the page's language."""
+    from app.wb import client
+
+    return [(k.replace("또는", t("keys.or")), t(KEY_TEXT[k])) for k, _ in client.KEYS]
+
+
+def keys_dialog() -> None:
+    st.session_state["_keys_dialog"] = True
+
+
+def _keys_body() -> None:
+    rows = "".join(f'<div class="kv-keys-r"><span>{kit.esc(d)}</span><kbd>{kit.esc(k)}</kbd></div>' for k, d in key_rows())
+    st.markdown(f'<div class="kv-keys kv-root">{rows}<p>{kit.esc(t("keys.note"))}</p></div>', unsafe_allow_html=True)
+
+
+def show_keys_dialog() -> None:
+    """The 「? 단축키」 dialog (opened once by the bottom item; st.dialog closes with Esc or ✕)."""
+    if st.session_state.pop("_keys_dialog", False):
+        st.dialog(t("rail.keys_title"))(_keys_body)()
 
 
 def items(c: nav.Ctx, pre: str) -> None:
@@ -308,6 +346,7 @@ def fill(c: nav.Ctx, slot) -> None:
     while the drawer is open (fix F4: a second copy on every page cost the browser time on wide screens too)."""
     with st.sidebar:
         items(c, "rail")
+    show_keys_dialog()
     with slot:
         a, b = st.columns([5, 1.3], vertical_alignment="center")
         a.markdown(
@@ -370,8 +409,8 @@ def rail_css() -> str:
 .kv-rail-brand {{ display: flex; align-items: flex-start; gap: 10px; padding: 0 4px 14px; }}
 .kv-rail-brand svg {{ flex: 0 0 auto; margin-top: 2px; }}
 .kv-rail-brand > div {{ flex: 1 1 auto; min-width: 0; }}
-.kv-rail-brand b {{ display: block; font-size: 14px; font-weight: 700; line-height: 1.25; color: {v["rail_text"]}; }}
-.kv-rail-brand > div span {{ display: block; font-size: 11px; line-height: 1.35; color: {v["rail_text_2"]}; margin-top: 3px; }}
+.kv-rail-brand b {{ display: block; font-size: 14px; font-weight: 700; line-height: 1.25; color: {v["rail_text"]}; white-space: nowrap; }}
+.kv-rail-brand > div > span {{ display: block; font-size: 11px; line-height: 1.35; color: {v["rail_text_2"]}; margin-top: 3px; white-space: nowrap; }}
 .kv-rail-brand .kv-rail-v {{ margin-left: auto; }}
 {sb} .kv-tip-i {{ color: {v["rail_text_2"]}; border-color: {v["rail_text_3"]}; }}
 .kv-rail-h {{ font-size: 11px; color: {v["rail_text_3"]} !important; padding: 14px 10px 4px; font-weight: 500; line-height: 1.3; }}
@@ -385,11 +424,22 @@ def rail_css() -> str:
 [class*="st-key-rail_fav"], [class*="st-key-drawer_fav"] {{ position: absolute !important; top: 16px; right: 6px; width: 28px !important; }}
 .kv-rail-co b {{ padding-right: 26px; }}
 .kv-rail-gap {{ height: 18px; }}
+{sb} [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
+{sb} [data-testid="stSidebarUserContent"] > [data-testid="stVerticalBlock"] {{ min-height: calc(100dvh - 32px); }}
+.st-key-rail_bottom {{ margin-top: auto; }}
+{sb} [data-testid="stLayoutWrapper"]:has(> .st-key-rail_bottom) {{ margin-top: auto; }}
+.kv-keys {{ display: flex; flex-direction: column; gap: 2px; }}
+.kv-keys-r {{ display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 0;
+  border-top: 1px solid {v["card_line_in"]}; font-size: 13px; color: {v["text"]}; }}
+.kv-keys-r:first-child {{ border-top: none; }}
+.kv-keys kbd {{ font-family: inherit; font-size: 12px; font-weight: 700; background: {v["segment_bg"]}; border: 1px solid {v["input_border"]};
+  border-radius: {K.V4_RADIUS["badge"]}px; padding: 1px 7px; white-space: nowrap; }}
+.kv-keys p {{ font-size: 12px; color: {v["text_2"]}; margin: 8px 0 0; }}
 .kv-rail-row {{ display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 6px; gap: 8px; }}
 .kv-rail-pub {{ background: {v["rail_public_badge"]}; color: {v["rail_public_badge_text"]} !important; font-size: 11px; font-weight: 700;
   padding: 1px 7px; border-radius: {K.V4_RADIUS["badge"]}px; }}
 .kv-rail-data, .kv-rail-lab {{ font-size: 12px; color: {v["rail_text_2"]} !important; }}
-.kv-rail-lab {{ padding-left: 4px; }}
+.kv-rail-lab {{ padding-left: 4px; white-space: nowrap; }}
 {sb} [data-testid="stButtonGroup"] {{ background: {v["rail_block_bg"]}; border-radius: {K.V4_RADIUS["control"]}px; padding: 2px; }}
 {sb} [data-testid="stButtonGroup"] button {{ min-height: 26px; height: 26px; padding: 0 8px; border: none; background: transparent; }}
 {sb} [data-testid="stButtonGroup"] button p {{ font-size: 12px; color: {v["rail_text_2"]}; }}
@@ -399,7 +449,7 @@ def rail_css() -> str:
 .kv-rail-links a {{ font-size: 11px; color: {v["rail_text_2"]} !important; text-decoration: none; white-space: nowrap; }}
 .kv-rail-links a:hover {{ color: {v["rail_text"]} !important; }}
 .st-key-railtop {{ display: none !important; }}
-/* Streamlit's empty header toolbar lies over the top-right corner (the 메뉴 button) and took its clicks */
+/* Streamlit's empty header toolbar lies over the top-right corner (the menu button) and took its clicks */
 .stApp header[data-testid="stHeader"], .stApp [data-testid="stToolbar"] {{ pointer-events: none !important; }}
 .st-key-wbtabs {{ display: none !important; }}  /* the old tab row: the menu moves between tabs; kept for the 1~7 keys */
 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > style:only-child) {{ display: none; }}

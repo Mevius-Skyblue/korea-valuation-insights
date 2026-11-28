@@ -21,7 +21,9 @@ Rules of the spec kept here (tests/test_r2.py, browser check scripts/audit/r2_ta
 - the company column is pinned (narrow screens scroll the rest sideways), the header stays while the body scrolls
 - Streamlit 1.66 st.dataframe has no per-cell tooltip: '0 이하' and a long '확인할 것' explain themselves by the column
   header help and the selected row's detail line (the HTML parts keep the real tooltip)
-- pass rows bold, hold rows grey (Styler CSS)
+- only the DCF cell is bold (pass) / grey (hold), the 상태 cell has its state colour (Styler CSS, KVI2 R3-2)
+- fill=True: every row is in the grid and CSS caps its height at the viewport's end (the page has no empty space
+  below the table, spec 5.6; the grid scrolls inside with the header fixed)
 """
 
 from __future__ import annotations
@@ -125,16 +127,32 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
     return pd.DataFrame(data, columns=[lab[c] for c in COLS]), pd.DataFrame(det)
 
 
+STATUS_COLOUR = {"pass": "pass", "hold": "hold", "out": "out", "fail": "fail"}  # V4 token per status (spec 1.1)
+
+
+def cell_styles(status: str, ncols: int, ps_col: int, st_col: int) -> list[str]:
+    """CSS of one row's cells (KVI2 R3-2 step 0, Cowork preview check): only the DCF cell is bold (pass) or grey (hold) -
+    the other cells keep the normal weight and colour - and the 상태 cell has its state colour (pass green, hold dark
+    yellow, out grey). The word in the 상태 cell still says the state (never colour alone)."""
+    out = [""] * ncols
+    if status == "pass":
+        out[ps_col] = f"font-weight: {K.V4_TYPE['card_title'][1]}"
+    elif status == "hold":
+        out[ps_col] = f"color: {K.V4['text_3']}"
+    tok = STATUS_COLOUR.get(status)
+    if tok:
+        out[st_col] = f"color: {K.V4[tok]}"
+    return out
+
+
 def styled(df: pd.DataFrame, meta: pd.DataFrame):
-    """Styler: pass rows bold, hold rows grey (status is never colour alone: the 상태 column says it in words)."""
+    """Styler: the DCF cell bold (pass) / grey (hold), the 상태 cell in its state colour (cell_styles)."""
     status = list(meta["status"])
-    bold = f"font-weight: {K.V4_TYPE['card_title'][1]}"
-    grey = f"color: {K.V4['text_3']}"
     pos = {idx: n for n, idx in enumerate(df.index)}
+    ps_col, st_col = COLS.index("ps"), COLS.index("status")
 
     def _row(r):
-        s = status[pos[r.name]]
-        return [bold if s == "pass" else (grey if s == "hold" else "")] * len(r)
+        return cell_styles(status[pos[r.name]], len(r), ps_col, st_col)
 
     return df.style.apply(_row, axis=1)
 
@@ -162,6 +180,7 @@ def render(
     max_rows: int = 12,
     sort: str | None = None,
     detail: bool = True,
+    fill: bool = False,
 ) -> str | None:
     """Draw the sort control (unless the page passes `sort` - the home draws it in its filter row, KVI2 R3-1), the table,
     the count line and (detail=True) the selected row's detail. Returns the selected code."""
@@ -175,18 +194,10 @@ def render(
         sort = next((s for s, lb in labels.items() if lb == pick), "ps_desc")
     rows = order(rows, sort)
     df, meta = frame(rows, lang)
-    h = HEAD_H + ROW_H * max(1, min(len(df), max_rows)) + 3
-    ev = st.dataframe(
-        styled(df, meta),
-        column_config=column_config(lang),
-        hide_index=True,
-        height=h,
-        row_height=ROW_H,
-        on_select="rerun",
-        selection_mode=["single-row", "single-column"],  # a column mode turns off the browser's header sort
-        key=f"kvtable_{key}_{sort}",
-        width="stretch",
-    )
+    h = HEAD_H + ROW_H * max(1, min(len(df), FILL_MAX if fill else max_rows)) + 3
+    box = st.container(key="kvtablefill") if fill else st.container()
+    with box:
+        ev = _grid(df, meta, lang, h, key, sort)
     st.markdown(f'<div class="kv-check-h">{t("home.count", lang, n=len(df), total=total)}</div>', unsafe_allow_html=True)
     sel = list(getattr(getattr(ev, "selection", None), "rows", []) or [])
     if not sel:
@@ -200,3 +211,22 @@ def render(
         unsafe_allow_html=True,
     )
     return m["code"]
+
+
+FILL_MAX = 400  # rows drawn into the grid when it fills the screen (the public list has 190)
+
+
+def _grid(df, meta, lang, h, key, sort):
+    import streamlit as st
+
+    return st.dataframe(
+        styled(df, meta),
+        column_config=column_config(lang),
+        hide_index=True,
+        height=h,
+        row_height=ROW_H,
+        on_select="rerun",
+        selection_mode=["single-row", "single-column"],  # a column mode turns off the browser's header sort
+        key=f"kvtable_{key}_{sort}",
+        width="stretch",
+    )

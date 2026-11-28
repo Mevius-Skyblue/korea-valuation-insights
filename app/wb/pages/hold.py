@@ -1,7 +1,22 @@
-"""평가 보류 (Hold, P7-U1 Hold.dc.html): shown in the summary tab when the auto draft held its headline value and the
-current version is not confirmed. One reason sentence, the checks to do first, a value input -> recalculation (the top
-judgement's own fields / candidates), and the pre-hold values folded. The hold rule is unchanged: the value becomes the
-representative value when the person confirms."""
+"""평가 보류, v4 (KVI2 R3-2, config/r3_2.yaml R3-2-2; spec 3 보류 배너, 5.1; mockups hold_top.jpg / hold_bottom.jpg).
+
+Shown in the summary's body when the auto draft held its headline value and the current version is not confirmed:
+
+    banner          「자동 결과 보류」 + a chip per reason (today's reason text; in public mode the R1 sentence 「기준일 실제 종가로
+                    PC에서 판정」 is the chip's tooltip, not part of the label) + 「1순위 판단 보기 →」 (가정·판단)
+    key figures     five; the DCF per share grey + 「보류」 (the pre-hold value, never the headline)
+    cause breakdown diagnostics.composition as a waterfall: explicit FCF, terminal value, = EV, + cash-like, − debt,
+                    + non-operating, − NCI, = equity (the engine's own numbers; 억원 / 백만원 by the unit switch)
+    Peer record     summary.peer_screen: relax steps (KSIC digits, market-cap band, candidates, passed), the chosen peers,
+                    the companies dropped by the profit and holding rules. 「Peer 직접 지정」 only when the session has a
+                    judgement with the peers field (the existing 가정·판단 function)
+    먼저 볼 판단     top 6, with the data warnings the engine already gives (estimated D&A rows, peer-range validity reasons,
+                    a missing key metric) - no new warning
+    확인할 일        the old hold cards 1 · 2 · value input, and the folded 「참고: 보류 전 계산값」
+
+The hold rule is unchanged: the value becomes the representative value when the person confirms. No exact market
+multiple is shown (only the reason's own '3배 이상' range, spec 5.3).
+"""
 
 from __future__ import annotations
 
@@ -9,93 +24,370 @@ import streamlit as st
 
 from app.wb import components as ui
 from app.wb import fmt as F
+from app.wb import kit, nav
 from app.wb import model as M
-from app.wb import nav
 from app.wb import text as tx
+from app.wb import tokens as K
+from app.wb import workhead as W
+from app.wb.i18n import t
 from app.wb.pages import assume_tab as AT
 
+V4 = K.V4
+COMP = [  # (key, label key, sign shown, kind) - the waterfall rows (diagnostics.composition keys)
+    ("explicit", "hold.c.explicit", "", "add"),
+    ("tv", "hold.c.tv", "", "add"),
+    ("ev", "hold.c.ev", "=", "total"),
+    ("cash_like", "hold.c.cash", "+", "add"),
+    ("debt", "hold.c.debt", "−", "sub"),
+    ("non_operating", "hold.c.nonop", "+", "add"),
+    ("nci", "hold.c.nci", "−", "sub"),
+    ("equity", "hold.c.equity", "=", "total"),
+]
 
-def render(c: nav.Ctx, st_: dict) -> None:
-    o, s = c.o, c.s
+
+def reasons(c: nav.Ctx, st_: dict) -> list[tuple[str, str]]:
+    """(chip label, tooltip) per hold reason. Today's reason sentences are split at ' + ' / '; ' into chips; in public mode
+    a reason that uses the market price gets the R1 sentence (text.PRICE_JUDGED) as its tooltip."""
     hl = dict(st_["headline"])
-    reasons = [tx.plain_words(x) for x in hl.get("reasons") or []]
-    top = {k: tx.plain_words(v) if isinstance(v, str) else v for k, v in (hl.get("top_judgement") or {}).items()}
+    out = []
+    for x in hl.get("reasons") or []:
+        x = tx.plain_words(x)
+        if c.mode == "public":
+            x = tx.public_mask(x)
+        for part in [p.strip() for p in x.replace("; ", " + ").split(" + ") if p.strip()]:
+            uses_price = "시장가" in part or "종가" in part
+            if uses_price:
+                tip = (t("hold.tip.price_public") if c.mode == "public" else t("hold.tip.price_pc"), t("hold.tip.no_multiple"))
+            else:
+                tip = (t("hold.tip.other"),)
+            out.append((part, " ".join(tip)))
+    return out or [(t("hold.banner"), t("hold.tip.other"))]
+
+
+def _top1() -> None:
+    from app.wb import shell
+
+    rows = st.session_state.get("_hold_top1")
+    if rows:
+        st.session_state["judge_open"] = rows
+    shell.drop_pick()
+    nav.go("assume")
+
+
+def banner(c: nav.Ctx, d: dict) -> None:
+    st_ = d["status"]
+    top = {k: tx.plain_words(v) if isinstance(v, str) else v for k, v in (st_["headline"].get("top_judgement") or {}).items()}
     if c.mode == "public":
-        reasons = [tx.public_reason(tx.public_mask(x)) for x in reasons]
         top = {k: tx.public_mask(v) if isinstance(v, str) else v for k, v in top.items()}
-    rc = (M.rcepts(str((o.summ.get("facts") or {}).get("structure_source", ""))) or [""])[0]
-    st.markdown(
-        "<div class='wb-hold'>"
-        f"{ui.badge('평가 보류 (Hold)', 'warn')} <span class='wb-kpi-note'>확인 전까지 대표값 미표시</span>"
-        f"<h1>{ui.esc('; '.join(reasons) or '자동 결과 보류')}</h1>"
-        f"<p class='wb-kpi-note'>{ui.esc(str(top.get('category') or ''))} · {ui.esc(str(top.get('item') or ''))}</p>"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-    a, b, d = st.columns(3, gap="medium")
-    with a, ui.card("hold_do1"):
-        st.markdown("<span class='wb-kpi-note'>먼저 할 일 1</span>", unsafe_allow_html=True)
+    row1 = next((r for r in AT.visible_rows(c.s) if r.get("rank") == 1), None)
+    st.session_state["_hold_top1"] = row1["id"] if row1 else None
+    chips = "".join(kit.tip_wrap(f'<span class="kv-pill">‖ {kit.esc(lb)}</span>', tp) for lb, tp in reasons(c, st_))
+    with st.container(key="kvholdbar", horizontal=True, vertical_alignment="center", gap="small"):
         st.markdown(
-            f"<p style='font-weight:500'>{ui.esc(str(top.get('alternative') or top.get('item') or '원문 확인'))}</p>",
+            f'<div class="kv-hb kv-root"><span class="ic" aria-hidden="true">‖</span><div><b class="kv-ht">{kit.esc(t("hold.banner"))}</b>'
+            f"<span>{kit.esc(t('hold.sub'))}</span></div></div>",
             unsafe_allow_html=True,
         )
-        if rc:
-            st.markdown(tx.dart_link(rc, "공시 원문 열기"), unsafe_allow_html=True)
-    with b, ui.card("hold_do2"):
-        st.markdown("<span class='wb-kpi-note'>먼저 할 일 2</span>", unsafe_allow_html=True)
-        st.markdown("<p style='font-weight:500'>기준일 전 주식 수 변동(병합·분할·증자) 공시 확인</p>", unsafe_allow_html=True)
-        st.button("공시·이벤트 탭 →", key="hold_events", type="tertiary", on_click=nav.go, args=("events",))
-    with d, ui.card("hold_do3"):
-        st.markdown("<span class='wb-kpi-note'>확인한 값 입력 → 다시 계산</span>", unsafe_allow_html=True)
-        row = next((r for r in AT.visible_rows(s) if r.get("rank") == 1), None)
-        if row and (row.get("candidates") or row.get("direct_fields")):
-            AT._item(c, row)
+        st.markdown(f'<div class="kv-hb-chips kv-root">{chips}</div>', unsafe_allow_html=True)
+        tip = t("hold.top1_tip", cat=str(top.get("category") or "—"), item=str(top.get("item") or "—"))
+        st.button(t("hold.link"), key="hold_top1", on_click=_top1, help=tip)
+
+
+def render(c: nav.Ctx, d: dict) -> None:
+    banner(c, d)
+    W.kpis(c, d, hold=True)
+    with st.container(key="wsrow1"):
+        left, right = st.columns([1, 1], gap="medium")
+        with left, ui.card("hold_comp"):
+            composition(c)
+        with right, ui.card("hold_peer"):
+            peer_record(c)
+    with ui.card("hold_top"):
+        from app.wb.pages import summary
+
+        summary.top_judgements(c, 6, title_key="hold.top.title", warn_html=data_warnings(c, d))
+    todo(c)
+    pre_values(c)
+
+
+# ---------------------------------------------------------------- cause breakdown (waterfall)
+
+
+def waterfall_rows(comp: dict) -> list[dict]:
+    """Floating bars of the composition: each row's [start, end] on the value axis (totals start at 0). Values as given
+    (백만원, diagnostics.composition); debt and NCI are negative there."""
+    out, run = [], 0.0
+    for k, lab, sign, kind in COMP:
+        if comp.get(k) is None:
+            continue
+        x = float(comp[k])
+        if kind == "total":
+            a, b = 0.0, x
+            run = x
         else:
+            a, b = run, run + x
+            run = b
+        out.append({"key": k, "label": lab, "sign": sign, "kind": kind, "value": x, "a": min(a, b), "b": max(a, b)})
+    return out
+
+
+def composition(c: nav.Ctx) -> None:
+    diag = c.o.summ.get("diagnostics") or {}
+    comp = diag.get("composition") or {}
+    share = diag.get("composition_share") or {}
+    unit = F.unit_l(mn=c.mn)
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("hold.c.title"))}</b><span class="kv-h-sub">{kit.esc(unit)}</span>'
+        f"{kit.tip(t('hold.c.tip'))}</div>",
+        unsafe_allow_html=True,
+    )
+    rows = waterfall_rows(comp)
+    if not rows:
+        st.markdown(f"<p class='kv-note'>{kit.esc(t('num.na'))}</p>", unsafe_allow_html=True)
+        return
+    lo = min(0.0, min(r["a"] for r in rows))
+    hi = max(r["b"] for r in rows) or 1.0
+
+    def pc(x):
+        return (x - lo) / (hi - lo) * 100
+
+    col = {"add": V4["chart_peer"], "sub": V4["chart_neg"], "total": V4["chart_market"]}
+    html = ['<div class="kv-wf kv-root">']
+    for r in rows:
+        v = r["value"] / 100  # 백만원 -> 억원 (amt_l takes 억원)
+        sign = (r["sign"] + " ") if r["sign"] else ""
+        bold = " t" if r["kind"] == "total" else ""
+        html.append(
+            f'<div class="r{bold}"><span class="l">{kit.esc(sign + t(r["label"]))}</span>'
+            f'<div class="tr"><i style="left:{pc(r["a"]):.2f}%;width:{max(pc(r["b"]) - pc(r["a"]), 0.4):.2f}%;background:{col[r["kind"]]}"></i></div>'
+            f'<span class="v">{kit.esc(bare_amount(v, c.mn))}</span></div>'
+        )
+    html.append("</div>")
+    cash = share.get("cash_like")
+    if F.ok(cash):
+        html.append(f'<p class="kv-note">{kit.esc(t("hold.c.cash_share", p=F.pct_l(cash, d=0)))}</p>')
+    st.markdown("".join(html), unsafe_allow_html=True)
+
+
+def bare_amount(v: float, mn: bool) -> str:
+    """An amount in 억원 without its unit (the unit is in the card head): '34,229' / EN '3,422.9' (bn) / '3,422,900' (mn)."""
+    import re
+
+    return re.sub(r"^KRW |억원$|백만원$|bn$|mn$", "", F.amt_l(v, mn=mn))
+
+
+# ---------------------------------------------------------------- Peer selection record
+
+
+def _peers_row(c: nav.Ctx) -> dict | None:
+    """The judgement that already lets the person choose the peers (direct field 'peers'), or None."""
+    for r in AT.visible_rows(c.s):
+        if "peers" in (r.get("direct_fields") or []) or any(cd.get("field") == "peers" for cd in r.get("candidates") or []):
+            return r
+    return None
+
+
+def _open_peers(jid: str) -> None:
+    st.session_state["judge_open"] = jid
+    nav.go("assume")
+
+
+def peer_record(c: nav.Ctx) -> None:
+    summ = c.o.summ or {}
+    ps = summ.get("peer_screen") or {}
+    levels = ps.get("levels") or []
+    ksic = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("hold.p.title"))}</b><span class="kv-h-sub">{kit.esc(t("hold.p.ksic", k=ksic))}</span>'
+        f"{kit.tip(t('hold.p.tip'))}</div>",
+        unsafe_allow_html=True,
+    )
+    if not levels:
+        st.markdown(f"<p class='kv-note'>{kit.esc(t('hold.p.none'))}</p>", unsafe_allow_html=True)
+    else:
+        last = len(levels) - 1
+        body = "".join(
+            f'<tr class="{"on" if i == last else ""}"><td>{lv.get("step", "")}</td><td>{kit.esc(lv.get("ksic", ""))}'
+            f" <span>({kit.esc(t('hold.p.digits', n=lv.get('ksic_digits', '')))})</span></td>"
+            f"<td>{kit.esc(t('hold.p.band', a=_band(lv, 0), b=_band(lv, 1)))}</td><td>{lv.get('candidates', 0)}</td><td>{lv.get('pass', 0)}</td></tr>"
+            for i, lv in enumerate(levels)
+        )
+        head = "".join(
+            f"<th>{kit.esc(t(k))}</th>" for k in ("hold.p.step", "hold.p.code", "hold.p.cap", "hold.p.cand", "hold.p.pass")
+        )
+        st.markdown(
+            f'<table class="kv-pr kv-root"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>', unsafe_allow_html=True
+        )
+        chosen = (summ.get("gate") or {}).get("usable_peers") or [p["name"] for p in c.o.cfg.get("peers", [])]
+        lines = [t("hold.p.chosen", n=len(chosen), names=" · ".join(chosen))]
+        lv = levels[-1]
+        if lv.get("dropped_profit"):
+            lines.append(t("hold.p.drop_profit", names=" · ".join(_name(x) for x in lv["dropped_profit"])))
+        if lv.get("dropped_holding"):
+            lines.append(t("hold.p.drop_holding", names=" · ".join(_name(x) for x in lv["dropped_holding"])))
+        st.markdown("".join(f'<p class="kv-note kv-pl">{kit.esc(x)}</p>' for x in lines), unsafe_allow_html=True)
+    pr = _peers_row(c)
+    with st.container(horizontal=True, key="hold_peer_btns", gap="small"):
+        if pr is not None:
+            st.button(
+                t("hold.p.direct"), key="hold_peer_direct", on_click=_open_peers, args=(pr["id"],), help=t("hold.p.direct_tip")
+            )
+        st.button(t("hold.p.table"), key="hold_peer_table", on_click=nav.go, args=("rel",))
+
+
+def _band(lv: dict, i: int) -> str:
+    b = lv.get("band") or [None, None]
+    x = b[i] if len(b) > i else None
+    return f"{x:g}" if isinstance(x, (int, float)) else "—"
+
+
+def _name(x: str) -> str:
+    """'GS건설(006360)' -> 'GS건설'; a holding-rule line keeps its reason in the tooltip only (shown name first)."""
+    return str(x).split("(")[0].strip() or str(x)
+
+
+# ---------------------------------------------------------------- data warnings the engine already gives
+
+
+def warnings(c: nav.Ctx, d: dict) -> list[str]:
+    """Data warnings already in the draft / signals: estimated D&A periods (diagnostics.dna estimated), peer-range validity
+    reasons (signals.peer_invalid), a missing key metric (diagnostics.guard key_metric_missing). Nothing new."""
+    diag = c.o.summ.get("diagnostics") or {}
+    out = [t("hold.w.dna_est", y=x.get("year"), p=x.get("period")) for x in diag.get("dna") or [] if x.get("estimated")]
+    for why in (d.get("sig") or {}).get("peer_invalid") or []:
+        out.append(t("hold.w.peer", why=str(why).replace("q25", t("sum.q1")).replace("q75", t("sum.q3"))))
+    for g in (diag.get("guard") or {}).get("reasons") or []:
+        if g.get("key") == "key_metric_missing":
+            out.append(t("hold.w.metric"))
+    return out
+
+
+def data_warnings(c: nav.Ctx, d: dict) -> str:
+    w = warnings(c, d)
+    if not w:
+        return ""
+    return f'<div class="kv-dw kv-root">{kit.tip_wrap(kit.esc(t("hold.w.n", n=len(w))) + " · " + kit.esc(w[0]), " / ".join(w))}</div>'
+
+
+# ---------------------------------------------------------------- the old hold cards (kept)
+
+
+def todo(c: nav.Ctx) -> None:
+    """확인할 일 1 · 2 · value input -> recalculation (the P7-U1 hold cards, unchanged in behaviour)."""
+    o, s = c.o, c.s
+    hl = dict(M.status(o, s)["headline"])
+    top = {k: tx.plain_words(v) if isinstance(v, str) else v for k, v in (hl.get("top_judgement") or {}).items()}
+    if c.mode == "public":
+        top = {k: tx.public_mask(v) if isinstance(v, str) else v for k, v in top.items()}
+    rc = (M.rcepts(str((o.summ.get("facts") or {}).get("structure_source", ""))) or [""])[0]
+    with st.container(key="wsrow2"):
+        a, b, d = st.columns(3, gap="medium")
+        with a, ui.card("hold_do1"):
+            st.markdown(f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("hold.do1"))}</b></div>', unsafe_allow_html=True)
             st.markdown(
-                "<p class='wb-kpi-note'>이 보류는 값 하나로 풀리지 않습니다(구조 확인). 확인 뒤 판단 목록에서 처리하고 확정하면 확정값이 대표값이 됩니다.</p>",
+                f"<p class='kv-do'>{kit.esc(str(top.get('alternative') or top.get('item') or t('hold.do1_default')))}</p>",
                 unsafe_allow_html=True,
             )
-            st.button("가정·판단 탭 →", key="hold_assume", type="tertiary", on_click=nav.go, args=("assume",))
+            if rc:
+                st.markdown(tx.dart_link(rc, t("hold.dart")), unsafe_allow_html=True)
+        with b, ui.card("hold_do2"):
+            st.markdown(f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("hold.do2"))}</b></div>', unsafe_allow_html=True)
+            st.markdown(f"<p class='kv-do'>{kit.esc(t('hold.do2_text'))}</p>", unsafe_allow_html=True)
+            st.button(t("hold.go_events"), key="hold_events", type="tertiary", on_click=nav.go, args=("events",))
+        with d, ui.card("hold_do3"):
+            st.markdown(f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("hold.do3"))}</b></div>', unsafe_allow_html=True)
+            row = next((r for r in AT.visible_rows(s) if r.get("rank") == 1), None)
+            if row and (row.get("candidates") or row.get("direct_fields")):
+                AT._item(c, row)  # noqa: SLF001 - the same item form as the 가정·판단 tab
+            else:
+                st.markdown(f"<p class='kv-note'>{kit.esc(t('hold.do3_none'))}</p>", unsafe_allow_html=True)
+                st.button(t("hold.go_assume"), key="hold_assume", type="tertiary", on_click=nav.go, args=("assume",))
+
+
+def pre_values(c: nav.Ctx) -> None:
+    """「참고: 보류 전 계산값」 (folded): per share, Bear ~ Bull, WACC · TV share, composition shares, reverse solve."""
+    o, s = c.o, c.s
     r = M.result(o, s, c.mode)
     d_ = o.summ.get("diagnostics") or {}
     comp = d_.get("composition_share") or {}
-    with ui.card("hold_pre"):
-        with st.expander("참고: 보류 전 계산값 (대표값·엑셀 표지에 미사용)"):
-            ui.lines(
-                [
-                    (
-                        "주당가치 (계산값)",
-                        F.won0(r.get("per_share")) + "원"
-                        if F.ok(r.get("per_share"))
-                        else tx.plain_words(r.get("error") or "계산 불가"),
-                    ),
-                    (
-                        "시나리오 Bear ~ Bull",
-                        f"{F.won0((r.get('scenarios') or {}).get('pessimistic'))} ~ {F.won0((r.get('scenarios') or {}).get('optimistic'))}",
-                    ),
-                    ("WACC · 영구가치 비중 (TV)", f"{F.p1(r.get('wacc'), 2)} · {F.p1(r.get('tv_share'))}"),
-                ]
-                + [
-                    (f"원인 분해 · {lab}", F.p1(comp[k]))
-                    for k, lab in (
-                        ("explicit", "예측 기간 가치"),
-                        ("tv", "영구가치"),
-                        ("cash_like", "현금성"),
-                        ("non_operating", "비영업자산"),
-                        ("debt", "차입금"),
-                        ("nci", "비지배지분"),
-                    )
-                    if comp.get(k) is not None
-                ]
-            )
-            rev = d_.get("reverse") or {}
-            if rev.get("target"):
-
-                def rv(x):
-                    return F.p1(x, 2) if F.ok(x) else "이 값만 바꿔서는 맞출 수 없음"
-
-                st.markdown(
-                    f"<p class='wb-kpi-note'>Peer 중앙값({ui.esc(tx.plain_words(rev.get('basis')))}) 주당 {F.won0(rev['target'])}원을 맞추려면: 정상 이익률 {rv(rev.get('margin'))}"
-                    f" · 출발 성장률 {rv(rev.get('start_growth'))} · WACC {rv(rev.get('wacc'))}</p>",
-                    unsafe_allow_html=True,
+    with ui.card("hold_pre"), st.expander(t("hold.pre")):
+        ui.lines(
+            [
+                (
+                    t("hold.pre.ps"),
+                    F.won_l(r.get("per_share")) if F.ok(r.get("per_share")) else tx.plain_words(r.get("error") or t("num.na")),
+                ),
+                (
+                    t("hold.pre.scen"),
+                    f"{F.won0((r.get('scenarios') or {}).get('pessimistic'))} ~ {F.won0((r.get('scenarios') or {}).get('optimistic'))}",
+                ),
+                (t("hold.pre.wacc_tv"), f"{F.p1(r.get('wacc'), 2)} · {F.p1(r.get('tv_share'))}"),
+            ]
+            + [
+                (t("hold.pre.comp", lab=t(lab)), F.p1(comp[k]))
+                for k, lab in (
+                    ("explicit", "hold.c.explicit"),
+                    ("tv", "hold.c.tv"),
+                    ("cash_like", "hold.c.cash"),
+                    ("non_operating", "hold.c.nonop"),
+                    ("debt", "hold.c.debt"),
+                    ("nci", "hold.c.nci"),
                 )
+                if comp.get(k) is not None
+            ]
+        )
+        rev = d_.get("reverse") or {}
+        if rev.get("target"):
+
+            def rv(x):
+                return F.p1(x, 2) if F.ok(x) else t("hold.pre.no_fit")
+
+            st.markdown(
+                f"<p class='kv-note'>{kit.esc(t('hold.pre.reverse', basis=tx.plain_words(rev.get('basis')), p=F.won0(rev['target']), m=rv(rev.get('margin')), g=rv(rev.get('start_growth')), w=rv(rev.get('wacc'))))}</p>",
+                unsafe_allow_html=True,
+            )
+
+
+# ---------------------------------------------------------------- stylesheet
+
+
+def css() -> str:
+    v, r = V4, K.V4_RADIUS
+    return f"""
+.st-key-kvholdbar {{ background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; border-radius: {r["card"]}px; padding: 10px 14px;
+  gap: 8px 12px !important; flex-wrap: wrap; }}
+.st-key-kvholdbar [data-testid="stElementContainer"] {{ width: auto !important; flex: 0 1 auto; }}
+.st-key-kvholdbar [data-testid="stElementContainer"]:last-child {{ margin-left: auto; }}
+.kv-hb {{ display: flex; align-items: center; gap: 10px; }}
+.kv-hb .ic {{ width: 30px; height: 30px; border-radius: 8px; background: {v["hold_chip"]}; color: {v["hold"]}; display: flex; align-items: center;
+  justify-content: center; font-weight: 700; flex: 0 0 auto; }}
+.kv-hb .kv-ht {{ display: block; font-size: 14px; font-weight: 700; color: {v["hold_title"]}; line-height: 1.35; }}
+.kv-hb div > span {{ font-size: 11px; color: {v["hold"]}; }}
+.kv-hb-chips .kv-tip-w {{ text-decoration: none; }}
+.kv-hb-chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+.kv-hb-chips .kv-pill {{ background: {v["card"]}; border: 1px solid {v["hold_line"]}; color: {v["text"]}; font-size: 12px; padding: 4px 10px; border-radius: {r["control"]}px; }}
+.st-key-hold_top1 button {{ background: {v["hold_title"]} !important; border-color: {v["hold_title"]} !important; min-height: 34px; }}
+.st-key-hold_top1 button p {{ color: {v["card"]} !important; font-weight: 700 !important; white-space: nowrap; }}
+.kv-wf {{ display: flex; flex-direction: column; gap: 5px; padding-top: 4px; }}
+.kv-wf .r {{ display: grid; grid-template-columns: 124px minmax(0, 1fr) 92px; gap: 10px; align-items: center; font-size: 13px; }}
+.kv-wf .r .l {{ color: {v["text"]}; white-space: nowrap; }}
+.kv-wf .r.t .l, .kv-wf .r.t .v {{ font-weight: 700; }}
+.kv-wf .tr {{ position: relative; height: 12px; }}
+.kv-wf .tr i {{ position: absolute; top: 0; height: 12px; border-radius: 2px; display: block; }}
+.kv-wf .v {{ text-align: right; color: {v["text"]}; }}
+.kv-pr {{ width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }}
+.kv-pr th {{ font-weight: 400; color: {v["text_2"]}; text-align: left; padding: 4px 6px 4px 0; border: none; border-bottom: 1px solid {v["card_line_in"]}; }}
+.kv-pr td {{ padding: 5px 6px 5px 0; border: none; border-bottom: 1px solid {v["card_line_in"]}; color: {v["text"]}; }}
+.kv-pr th:nth-child(n+4), .kv-pr td:nth-child(n+4) {{ text-align: right; }}
+.kv-pr td span {{ color: {v["text_3"]}; font-size: 11px; }}
+.kv-pr tr.on td {{ color: {v["hold"]}; font-weight: 700; }}
+.kv-pl {{ margin-top: 6px !important; }}
+.st-key-hold_peer_btns [data-testid="stElementContainer"] {{ width: auto !important; }}
+.st-key-hold_peer_btns button {{ min-height: 30px; padding: 0 12px; border-radius: {r["control"]}px; }}
+.st-key-hold_peer_btns button p {{ font-size: 12px; }}
+.st-key-hold_peer_direct button {{ background: {v["accent_bg"]}; border-color: {v["accent"]}; }}
+.st-key-hold_peer_direct button p {{ color: {v["accent_bg_text"]}; font-weight: 700; }}
+.kv-dw {{ display: inline-block; background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; color: {v["hold"]}; font-size: 12px;
+  padding: 3px 10px; border-radius: {r["control"]}px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+.kv-do {{ font-size: 13px; font-weight: 500; color: {v["text"]}; margin: 2px 0 4px; }}
+"""

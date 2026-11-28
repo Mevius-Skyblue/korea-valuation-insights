@@ -34,7 +34,7 @@ def _pages() -> dict:
     )
 
     return {
-        "summary": summary.render,
+        "summary": summary.page,
         "assume": assume_tab.render,
         "dcf": dcf_tab.render,
         "rel": rel_tab.render,
@@ -78,6 +78,12 @@ def run(public: bool = False) -> None:
         from app.wb import client
 
         client.inject()  # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document)
+    ph = None
+    if c.sid and c.page in ("summary", "result"):  # KVI2 R3-2: the summary's skeleton while the session opens
+        from app.wb.pages import summary
+
+        ph = st.empty()
+        ph.markdown(summary.skeleton(1), unsafe_allow_html=True)
     if c.sid:
         try:
             nav.open_session(c)
@@ -96,11 +102,11 @@ def run(public: bool = False) -> None:
     # sends elements in script order, so drawing the ~25 menu widgets first delayed the page itself (first screen
     # +0.26 s in the browser, config/r3_1.yaml fixes F1).
     slot = rail.head(c)
-    _body(c)
+    _body(c, ph)
     rail.fill(c, slot)
 
 
-def _body(c: nav.Ctx) -> None:
+def _body(c: nav.Ctx, ph=None) -> None:
     if c.page == "calc":
         from app.wb import public_ui
 
@@ -114,11 +120,21 @@ def _body(c: nav.Ctx) -> None:
         ui.footer(c.mode, M.AS_OF)
         return
     if c.o is None:
+        if ph is not None:
+            ph.empty()
         from app.wb.pages import home
 
         home.render(c)  # KVI2 R3-1: the home is the company list
         ui.footer(c.mode, M.AS_OF)
         return
+    if (c.page if c.page in _pages() else "summary") == "summary":  # KVI2 R3-2: the v4 summary / hold screen
+        from app.wb.pages import summary
+
+        shell.toast(c)
+        summary.page(c, ph)
+        ui.footer(c.mode, M.AS_OF)
+        return
+    st.session_state["_price_at"] = "kpi"
     shell.top(c)
     shell.toast(c)
     shell.kpi_band(c)
@@ -136,13 +152,8 @@ def _body(c: nav.Ctx) -> None:
             "<div class='wb-band-top'>평가 보류 — 아래 숫자는 보류 전 계산값(대표값 아님). 확인 뒤 확정하면 확정값이 대표값</div>",
             unsafe_allow_html=True,
         )
-    if page == "summary" and st_["hold"] and st_["label"] != "확정":
-        from app.wb.pages import hold
-
-        hold.render(c, st_)
-    else:
-        with ui.card(f"tab_{page}", plain=True):
-            _pages()[page](c)
+    with ui.card(f"tab_{page}", plain=True):
+        _pages()[page](c)
     if page != "assume":
         from app.wb import values as V
 

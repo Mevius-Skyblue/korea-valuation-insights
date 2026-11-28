@@ -180,7 +180,8 @@ def _header() -> str:
 
 
 def _excluded(code: str, name: str) -> None:
-    """Why an excluded company is out of scope (gate labels by key; the long Korean reason in Korean only)."""
+    """The out-of-scope card (KVI2 R3-2, spec 5.4 범위 밖 회사): why (gate labels by key; the long Korean reason in Korean
+    only), the method that fits instead, and what can still be seen (the reference pages; no session is made)."""
     from app.wb import shell
 
     ds = M.draft_state(code)
@@ -197,9 +198,18 @@ def _excluded(code: str, name: str) -> None:
         )
         or f"<li>{kit.esc(t('home.check.out'))}</li>"
     )
-    st.markdown(
-        kit.card(t("home.out.title", name=name, code=code), f"<ul class='kv-home-ul'>{items}</ul>"), unsafe_allow_html=True
-    )
+    methods = list(dict.fromkeys(t("out.method." + f["id"].lower()) for f in fails)) or [t("out.method.pub")]
+    with kit.card_box("home_out", t("home.out.title", name=name, code=code)):
+        st.markdown(
+            f'<div class="kv-out kv-root"><span class="h">{kit.esc(t("out.reason"))}</span><ul class="kv-home-ul">{items}</ul>'
+            f'<span class="h">{kit.esc(t("out.method"))}</span><ul class="kv-home-ul">'
+            + "".join(f"<li>{kit.esc(m)}</li>" for m in methods)
+            + f'</ul><span class="h">{kit.esc(t("out.see"))}</span></div>',
+            unsafe_allow_html=True,
+        )
+        with st.container(horizontal=True, key="home_out_see", gap="small"):
+            for pid, k in (("ref_rates", "out.see.rates"), ("ref_premium", "out.see.premium"), ("ref_method", "out.see.method")):
+                st.button(t(k), key=f"out_{pid}", on_click=nav.go, args=(pid,))
 
 
 def _picked(c: nav.Ctx, code: str, rmap: dict) -> None:
@@ -276,10 +286,13 @@ def render(c: nav.Ctx) -> None:
             st.button(t("state.empty.filter.action"), key="home_clear", on_click=_clear_filters)
         return
     code = ctable.render(
-        shown, total=len(allr), key=f"home{st.session_state.get('home_n', 0)}", sort=sort, max_rows=15, detail=False
+        shown, total=len(allr), key=f"home{st.session_state.get('home_n', 0)}", sort=sort, max_rows=15, detail=False, fill=True
     )
     if code:
         _picked(c, code, {r["code"]: r for r in allr})
+
+
+TABLE_TOP = 214  # px above the table on a 1440 screen (page padding, title row, filter row) + the count line below
 
 
 def css() -> str:
@@ -309,4 +322,19 @@ def css() -> str:
 .st-key-home_mkt [data-testid="stButtonGroup"] button[aria-checked="true"] p, .st-key-home_mkt [data-testid="stButtonGroup"] button[data-selected="true"] p {{
   color: {v["text"]} !important; font-weight: 700; }}
 .kv-home-ul {{ margin: 0; padding-left: 18px; font-size: 13px; }}
+.kv-out {{ display: flex; flex-direction: column; gap: 4px; }}
+.kv-out .h {{ font-size: 12px; color: {v["text_2"]}; margin-top: 6px; }}
+.st-key-kvcard_home_out [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.kv-out .kv-home-ul li {{ font-size: 13px; }}
+.st-key-home_out_see [data-testid="stElementContainer"] {{ width: auto !important; }}
+.st-key-home_out_see button {{ min-height: 30px; border-radius: {K.V4_RADIUS["control"]}px; }}
+.st-key-home_out_see button p {{ font-size: 12px; }}
+/* KVI2 R3-2 step 0: the table ends at the bottom of the screen (spec 5.6); the grid scrolls inside, header fixed */
+.st-key-kvtablefill [data-testid="stElementContainer"], .st-key-kvtablefill [data-testid="stFullScreenFrame"],
+.st-key-kvtablefill [data-testid="stDataFrame"], .st-key-kvtablefill [data-testid="stDataFrameResizable"] {{
+  max-height: calc(100dvh - {TABLE_TOP}px) !important; }}
+@media (max-width: 1099px) {{
+  .st-key-kvtablefill [data-testid="stElementContainer"], .st-key-kvtablefill [data-testid="stFullScreenFrame"],
+  .st-key-kvtablefill [data-testid="stDataFrame"], .st-key-kvtablefill [data-testid="stDataFrameResizable"] {{
+    max-height: calc(100dvh - {TABLE_TOP + 56}px) !important; }} }}
 """

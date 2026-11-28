@@ -83,8 +83,13 @@ def card(key: str, title: str | None = None, sub: str | None = None, right: str 
             msg = str(e).replace("공개 모드 시세 입력 필요: ", "")
             if st.session_state.get("_need_input_shown") != run:
                 st.session_state["_need_input_shown"] = run
+                where = (  # KVI2 R3-2: the v4 summary has the price input in its top row
+                    "위 <b>주가 입력</b>에서"
+                    if st.session_state.get("_price_at") == "top"
+                    else "위 KPI <b>주가 / 시가총액</b> 칸의 <b>입력</b>에서"
+                )
                 st.markdown(
-                    f'<p class="wb-kpi-note">시세 입력 필요({esc(msg)}) — 위 KPI <b>주가 / 시가총액</b> 칸의 <b>입력</b>에서 넣으면 계산합니다.</p>',
+                    f'<p class="wb-kpi-note">시세 입력 필요({esc(msg)}) — {where} 넣으면 계산합니다.</p>',
                     unsafe_allow_html=True,
                 )
             else:
@@ -304,13 +309,24 @@ b.onclick = async () => {{
 </script></body></html>"""
 
 
-def copy_btn(text: str) -> None:
+def copy_btn(text: str, label: str = "복사", done: str = "복사됨", title: str = "표 복사 → 엑셀·PPT에 붙여넣기") -> None:
     """Copy button (clipboard = tab-separated text of a table this app drew). st.iframe with the app's own HTML
-    (same origin), with the textarea fallback; '</' is escaped so a cell text cannot close the script."""
+    (same origin), with the textarea fallback; '</' is escaped so a cell text cannot close the script. KVI2 R3-2: the
+    labels can come from the dictionary (the v4 summary in English)."""
     import json as _json
 
     payload = _json.dumps(text, ensure_ascii=False).replace("</", "<\\/")
-    st.iframe(COPY_HTML.replace("__TEXT__", payload), height=32, width=56)
+    html = COPY_HTML.replace("__TEXT__", payload)
+    if (label, done, title) != ("복사", "복사됨", "표 복사 → 엑셀·PPT에 붙여넣기"):  # KVI2 R3-2: dictionary labels (EN)
+        html = (
+            html.replace(
+                'title="표 복사 → 엑셀·PPT에 붙여넣기" aria-label="표 복사"', f'title="{attr(title)}" aria-label="{attr(title)}"'
+            )
+            .replace(">복사</button>", f">{esc(label)}</button>")
+            .replace("'복사됨'", _json.dumps(done, ensure_ascii=False))
+            .replace("'복사'", _json.dumps(label, ensure_ascii=False))
+        )
+    st.iframe(html, height=32, width=56)
 
 
 def title_copy(title: str, sub: str = "", note: str = "", text: str | None = None) -> None:
