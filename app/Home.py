@@ -25,7 +25,7 @@ st.set_page_config(  # KVI2 R2: name and logo (spec 2절)
     page_title=t("app.page_title.public"),
     page_icon=str(ROOT / "app" / "static" / "logo.svg"),
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="expanded",  # KVI2 R3-1: the left menu (CSS hides it below 1100 px)
 )
 
 from src.workbench.public_deploy import boot  # noqa: E402

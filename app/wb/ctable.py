@@ -50,8 +50,8 @@ def _num(v) -> float | None:
 
 
 def _group(r: dict) -> int:
-    """0 = a positive DCF value, 1 = SOTP (price needed), 2 = value <= 0 or missing, 3 = excluded."""
-    if r.get("status") == "out":
+    """0 = a positive DCF value, 1 = SOTP (price needed), 2 = value <= 0 or missing, 3 = excluded (or, PC, no draft yet)."""
+    if r.get("status") in ("out", "nodraft"):
         return 3
     if r.get("need_price"):
         return 1
@@ -154,15 +154,25 @@ def column_config(lang: str | None = None) -> dict:
     }
 
 
-def render(rows: list[dict], total: int, key: str, lang: str | None = None, max_rows: int = 12) -> str | None:
-    """Draw the sort control, the table, the count line and the selected row's detail. Returns the selected code."""
+def render(
+    rows: list[dict],
+    total: int,
+    key: str,
+    lang: str | None = None,
+    max_rows: int = 12,
+    sort: str | None = None,
+    detail: bool = True,
+) -> str | None:
+    """Draw the sort control (unless the page passes `sort` - the home draws it in its filter row, KVI2 R3-1), the table,
+    the count line and (detail=True) the selected row's detail. Returns the selected code."""
     import streamlit as st
 
     from app.wb import kit
 
-    labels = {s: t(f"home.sort.{s}", lang) for s in SORTS}
-    pick = kit.segment(list(labels.values()), f"sort_{key}", default=labels["ps_desc"], label=t("home.sort.label", lang))
-    sort = next((s for s, lb in labels.items() if lb == pick), "ps_desc")
+    if sort is None:
+        labels = {s: t(f"home.sort.{s}", lang) for s in SORTS}
+        pick = kit.segment(list(labels.values()), f"sort_{key}", default=labels["ps_desc"], label=t("home.sort.label", lang))
+        sort = next((s for s, lb in labels.items() if lb == pick), "ps_desc")
     rows = order(rows, sort)
     df, meta = frame(rows, lang)
     h = HEAD_H + ROW_H * max(1, min(len(df), max_rows)) + 3
@@ -182,6 +192,8 @@ def render(rows: list[dict], total: int, key: str, lang: str | None = None, max_
     if not sel:
         return None
     m = meta.iloc[sel[0]]
+    if not detail:
+        return m["code"]
     detail = " · ".join(x for x in (m["ps_detail"], m["check"]) if x)
     st.markdown(
         f'<div class="kv-check-h">{html.escape(t("home.selected", lang, name=m["name"], code=m["code"], detail=detail))}</div>',

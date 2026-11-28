@@ -25,6 +25,12 @@ family = "Pretendard"
 url = "app/static/Pretendard-SemiBold.subset.woff"
 weight = 600
 
+# KVI2 R3-1 D2: Bold for the v4 weights 400 · 500 · 700 (config/r3_1.yaml)
+[[theme.fontFaces]]
+family = "Pretendard"
+url = "app/static/Pretendard-Bold.subset.woff"
+weight = 700
+
 [client]
 toolbarMode = "minimal"
 

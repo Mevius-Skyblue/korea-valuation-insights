@@ -1,8 +1,9 @@
 """The work screen body shared by the PC entry (app/Workbench.py) and the public deployment (app/Home.py, P7-C3).
 
-P7-U1 structure (config/p7u.yaml screen): top row (search, version, 이력, ⋯, 확정 · 내보내기) and sub row, the KPI band,
-seven work tabs (only the selected tab is drawn), the overlays 이력 / 확정 · 내보내기 / 세션 관리, the reference pages
-behind ⋯, and the first screen without a company.
+KVI2 R3-1 structure (config/r3_1.yaml): the left menu on every page but the hidden kit page (app/wb/rail.py: companies,
+sessions, the open company's seven tabs and 변경 이력, reference data, documents, unit / language / mode), the home =
+the company list (app/wb/pages/home.py), and for an open company the top row (version, 확정 · 내보내기) + sub row, the KPI
+band and the selected tab (only that tab is drawn), the overlays 이력 / 확정 · 내보내기 / 세션 관리.
 
 run(public=False)   PC: PC / public modes, DB market data (P7-C2)
 run(public=True)    public deployment: public mode only, the public snapshot (no DB), a workspace per browser session
@@ -58,10 +59,18 @@ def run(public: bool = False) -> None:
     st.session_state["_run_no"] = st.session_state.get("_run_no", 0) + 1  # P7-U2F: one-per-run notices
     st.session_state["_copy_n"] = 0  # P7-U3: copy-button keys count from 0 in every run (stable keys)
     c = nav.state(public)
-    if c.page in ("kit", "changelog"):  # KVI2 R2: pages of the v4 parts only (no session, no top bar)
-        from app.wb.pages import changelog, kit
+    if c.page == "kit":  # KVI2 R2: the hidden parts sample page (no session, no menu)
+        from app.wb.pages import kit
 
-        {"kit": kit.render, "changelog": changelog.render}[c.page](c)
+        kit.render(c)
+        return
+    if c.page == "changelog":  # KVI2 R2 page of the v4 parts; R3-1: with the left menu (문서)
+        from app.wb import rail
+        from app.wb.pages import changelog
+
+        slot = rail.head(c)
+        changelog.render(c)
+        rail.fill(c, slot)
         return
     is_ref = c.page.startswith("ref_")
     style.inject("ref" if is_ref else "work")
@@ -69,11 +78,6 @@ def run(public: bool = False) -> None:
         from app.wb import client
 
         client.inject()  # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document)
-    if c.page == "calc":
-        from app.wb import public_ui
-
-        public_ui.calculator(c.mode)
-        return
     if c.sid:
         try:
             nav.open_session(c)
@@ -86,22 +90,36 @@ def run(public: bool = False) -> None:
                 ui._log("open_session", e)
                 st.error(f"세션을 열지 못했습니다(실패). 사유: {type(e).__name__}: {e}")
             c.s, c.o = None, None
-    if is_ref:
+    from app.wb import rail
+
+    # KVI2 R3-1: the menu's CSS and the narrow-screen top bar's place first, the page, then the menu items. Streamlit
+    # sends elements in script order, so drawing the ~25 menu widgets first delayed the page itself (first screen
+    # +0.26 s in the browser, config/r3_1.yaml fixes F1).
+    slot = rail.head(c)
+    _body(c)
+    rail.fill(c, slot)
+
+
+def _body(c: nav.Ctx) -> None:
+    if c.page == "calc":
+        from app.wb import public_ui
+
+        public_ui.calculator(c.mode)
+        return
+    if c.page.startswith("ref_"):
         _pages()[c.page](c)
         return
-    shell.top(c)
     if c.page == "sessions":
         _pages()["sessions"](c)
         ui.footer(c.mode, M.AS_OF)
         return
     if c.o is None:
-        shell.first_screen(c)
+        from app.wb.pages import home
+
+        home.render(c)  # KVI2 R3-1: the home is the company list
         ui.footer(c.mode, M.AS_OF)
         return
-    if shell.switched(c):  # P7-U5 U5-4: another company picked -> no body of the current session
-        shell.switch_card(c)
-        ui.footer(c.mode, M.AS_OF)
-        return
+    shell.top(c)
     shell.toast(c)
     shell.kpi_band(c)
     shell.tabs(c)

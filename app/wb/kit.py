@@ -40,8 +40,16 @@ STATES = ("pass", "hold", "out", "fail")
 ICON = {"pass": "✓", "hold": "‖", "out": "⊘", "fail": "!"}
 DOTS = ("green", "yellow", "red", "empty")
 CAND = ("base", "current", "selected")
-STATE_KINDS = ("waking", "opening", "empty.filter", "out_of_scope", "session_gone", "calc_error")
-STATE_ICON = {"waking": "◐", "opening": "◔", "empty.filter": "∅", "out_of_scope": "⊘", "session_gone": "↺", "calc_error": "!"}
+STATE_KINDS = ("waking", "opening", "empty.filter", "out_of_scope", "not_listed", "session_gone", "calc_error")
+STATE_ICON = {
+    "waking": "◐",
+    "opening": "◔",
+    "empty.filter": "∅",
+    "out_of_scope": "⊘",
+    "not_listed": "⊘",
+    "session_gone": "↺",
+    "calc_error": "!",
+}
 
 
 def esc(x) -> str:
@@ -362,9 +370,10 @@ def hold_banner(reasons: list[tuple[str, object]], href: str = "", lang: str | N
     return f'<div class="kv-holdbar kv-root" role="status"><h3>{esc(t("hold.title", lang))}</h3>{chips}{link}</div>'
 
 
-def state_card(kind: str, href: str = "", error_no: str = "", lang: str | None = None) -> str:
+def state_card(kind: str, href: str = "", error_no: str = "", lang: str | None = None, with_action: bool = True) -> str:
     """State screen card (spec 5.4): icon 44 + short title (ends with a full stop) + one line + one action that pairs
-    with the title. 'calc_error' also shows the error number (the copy button is drawn next to it by the page)."""
+    with the title. 'calc_error' also shows the error number (the copy button is drawn next to it by the page).
+    with_action=False: no HTML action - the page draws the real button (st.button) right under the card (KVI2 R3-1)."""
     if kind not in STATE_KINDS:
         raise ValueError(kind)
     k = f"state.{kind}"
@@ -372,9 +381,10 @@ def state_card(kind: str, href: str = "", error_no: str = "", lang: str | None =
     act = t(k + ".action", lang)
     a = f'<a class="kv-btn kv-s" href="{attr(href)}" target="_self">{esc(act)}</a>' if href else button_html("s", act)
     err = f'<span class="err">{esc(t("state.error_no", lang))} {esc(error_no)}</span>' if error_no else ""
+    acts = f"<div class='acts'>{a}</div>" if with_action else ""
     return (
         f'<div class="kv-state{tone} kv-root" role="status"><div class="ic" aria-hidden="true">{STATE_ICON[kind]}</div>'
-        f"<h3>{esc(t(k + '.title', lang))}</h3><p>{esc(t(k + '.desc', lang))}</p>{err}<div class='acts'>{a}</div></div>"
+        f"<h3>{esc(t(k + '.title', lang))}</h3><p>{esc(t(k + '.desc', lang))}</p>{err}{acts}</div>"
     )
 
 

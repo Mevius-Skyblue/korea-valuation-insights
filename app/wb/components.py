@@ -145,7 +145,18 @@ def table(header: list[str], rows: list[list], num_cols: tuple[int, ...] = (), c
 
 
 def footer(mode: str, as_of: str) -> None:
-    """P7-U1: the disclaimer in one line (the full text and the sources in the tooltip)."""
+    """P7-U1: the disclaimer in one line (the full text and the sources in the tooltip). KVI2 R3-1: in English when the
+    screen language is English (the Korean line is the same text as before)."""
+    from app.wb.i18n import lang, t
+
+    if lang() == "en":
+        st.markdown(
+            f'<div class="wb-foot"><span title="{attr(t("foot.disclaimer"))}">{esc(t("foot.line." + ("pc" if mode == "pc" else "public")))}'
+            f' · {esc(t("foot.asof", d=as_of))}</span> · <a href="{tx.ONEPAGE_URL}" target="_blank" rel="noopener">'
+            f'{esc(t("foot.onepage"))}</a> · <a href="{tx.REPO_URL}" target="_blank" rel="noopener">{esc(t("foot.github"))}</a></div>',
+            unsafe_allow_html=True,
+        )
+        return
     src = tx.SOURCES_PC if mode == "pc" else tx.SOURCES_PUBLIC
     line = tx.FOOT_LINE_PC if mode == "pc" else tx.FOOT_LINE_PUBLIC
     st.markdown(

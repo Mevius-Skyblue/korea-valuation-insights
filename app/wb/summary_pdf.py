@@ -222,14 +222,16 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
     return buf.getvalue(), lines
 
 
-def button(c, where: str) -> None:
-    """[Summary PDF 만들기] -> download button for the current version (made on request; ~1 s)."""
+def button(c, where: str, labels: tuple[str, str] | None = None) -> None:
+    """[Summary PDF 만들기] -> download button for the current version (made on request; ~1 s). labels = (make, download)
+    texts in the screen language (KVI2 R3-1: the menu passes its t() keys)."""
+    mk, dl = labels or ("Summary PDF (1쪽) 만들기", "Summary PDF 내려받기 (.pdf)")
     if not c.s or not c.o:
         return
     key = ("summary_pdf", c.sid, M.version(c.s)["v"], c.mode, M.ukey(c.s) if c.mode == "public" else "")
     have = st.session_state.get("_pdf") if st.session_state.get("_pdf_key") == key else None
     if have is None:
-        if st.button("Summary PDF (1쪽) 만들기", key=f"pdf_make_{where}", width="stretch"):
+        if st.button(mk, key=f"pdf_make_{where}", width="stretch"):
             try:
                 data, _ = build(c.o, c.s, c.mode)
                 st.session_state["_pdf"], st.session_state["_pdf_key"] = data, key
@@ -240,7 +242,7 @@ def button(c, where: str) -> None:
                 st.error(f"Summary PDF를 만들지 못했습니다: {type(e).__name__}")
     if have is not None:
         st.download_button(
-            "Summary PDF 내려받기 (.pdf)",
+            dl,
             data=have,
             file_name=f"{c.s['code']}_summary_v{M.version(c.s)['v']}.pdf",
             mime="application/pdf",

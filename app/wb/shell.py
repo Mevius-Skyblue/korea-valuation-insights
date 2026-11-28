@@ -1,9 +1,10 @@
-"""The frame of the P7-U1 work screen (config/p7u.yaml screen): top row (search, version, 이력, ⋯, 확정 · 내보내기), sub row
-(valuation date, example badge, DART link, unit toggle, mode badge, snapshot warning), the KPI band, the change notice
-(st.toast), the work tabs and the first screen without a company.
+"""The frame of the work screen inside the main area: top row (version, 확정 · 내보내기), sub row (valuation date, example
+badge, DART link, snapshot warning), the KPI band, the change notice (st.toast), the scenario row, and the start of a new
+session (gate line, [평가 시작], progress).
 
-The search box holds recent sessions and favourites in its dropdown; the company facts are its tooltip. Picking a
-company shows one line 'can it be valued automatically' and [평가 시작]; picking a recent session opens it.
+KVI2 R3-1 (config/r3_1.yaml): the name, the search box, 이력, the ⋯ menu, the unit and mode switches and the tab row moved
+to the left menu (app/wb/rail.py); the first screen is the company list (app/wb/pages/home.py). The old tab row is still
+drawn but hidden, for the existing 1~7 keys (app/wb/client.py).
 """
 
 from __future__ import annotations
@@ -18,8 +19,6 @@ from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import nav
 from app.wb import text as tx
-from app.wb.i18n import t
-from app.wb.tokens import logo
 
 STAGE = {
     "draft": "자동 초안(수집·Peer·적재 전체)",
@@ -59,97 +58,9 @@ def toggle_favorite(code: str) -> None:
     p.write_text(json.dumps(f[:20]), encoding="utf-8")
 
 
-# ---------------------------------------------------------------- search box
-
-
-def _options(c: nav.Ctx) -> tuple[list[str], dict]:
-    uni = M.universe()
-    byc = {u["code"]: u for u in uni}
-    lab, opts = {}, []
-    sess = M.sessions()
-    if c.sid and all(r["sid"] != c.sid for r in sess) and c.s:
-        sess = [{"sid": c.sid, "code": c.s["code"], "name": c.s["name"]}, *sess]
-    for code in favorites():
-        if code in byc:
-            k = f"f:{code}"
-            opts.append(k)
-            lab[k] = f"★ {byc[code]['name']} · {code} · {byc[code]['market']}"
-    for r in sess[:6]:
-        k = f"s:{r['sid']}"
-        opts.append(k)
-        mk = byc.get(r["code"], {}).get("market", "")
-        lab[k] = f"최근 · {r['name']} · {r['code']} {mk} #{r['sid'][-3:]}"
-    if c.sid and f"s:{c.sid}" not in opts:
-        k = f"s:{c.sid}"
-        opts.append(k)
-        lab[k] = f"최근 · {c.s['name']} · {c.s['code']} #{c.sid[-3:]}"
-    stt = M.status_table()  # P7-U5 U5-6: status at the end, 통과·보류 first, then (PC) 초안 없음, then 제외 - by name
-    for u in sorted(uni, key=lambda x: (M.STATUS_ORDER[stt.get(x["code"], "초안 없음")], x["name"])):
-        k = f"c:{u['code']}"
-        opts.append(k)
-        lab[k] = f"{u['name']} · {u['code']} · {u['market']} — {stt.get(u['code'], '초안 없음')}"
-    return opts, lab
-
-
-def _meta_tip(c: nav.Ctx) -> str:
-    if not c.o:
-        return (
-            "회사명 또는 종목코드 · 공개 배포는 개발·검증에 쓴 회사만"
-            if c.public
-            else "회사명 또는 종목코드(KOSPI·KOSDAQ 보통주)"
-        )
-    cfg = c.o.cfg
-    sh = c.o.ctx.c.market["shares_out"]
-    return (
-        f"재무 {cfg['meta']['bs_date']} · {'연결' if cfg['meta']['fs_div'] == 'CFS' else '별도'} · "
-        f"KSIC {cfg['target'].get('induty_code', '')} · 유통주식 {sh / 1e4:,.0f}만주"
-    )
-
-
-def search_key() -> str:
-    """P7-U5 U5-F1: 'search', then 'search1', 'search2' … after a pick is dropped - a new widget, so the browser cannot
-    send the dropped pick back (which set it again: [돌아가기] stayed on the switch card)."""
-    n = st.session_state.get("search_n", 0)
-    return "search" if not n else f"search{n}"
-
-
 def drop_pick() -> None:
-    """Forget a company picked in the search box (back to the open session, or any navigation)."""
-    if st.session_state.pop("picked_code", None) is not None:
-        st.session_state["search_n"] = st.session_state.get("search_n", 0) + 1
-
-
-def _on_search(key: str = "search") -> None:
-    v = st.session_state.get(key)
-    if not v:
-        return
-    kind, val = v.split(":", 1)
-    if kind == "s":
-        drop_pick()
-        nav.go("summary", sid=val)
-    else:
-        st.session_state["picked_code"] = val
-
-
-def search(c: nav.Ctx) -> None:
-    opts, lab = _options(c)
-    cur = f"s:{c.sid}" if c.sid else None
-    if st.session_state.get("picked_code"):
-        k = f"c:{st.session_state['picked_code']}"
-        cur = k if k in opts else cur
-    if True:
-        st.selectbox(
-            "회사 검색",
-            opts,
-            index=opts.index(cur) if cur in opts else None,
-            format_func=lambda x: lab.get(x, x),
-            key=search_key(),
-            on_change=_on_search,
-            args=(search_key(),),
-            placeholder="회사명 또는 종목코드",
-            label_visibility="collapsed",
-            help=_meta_tip(c),
-        )
+    """Forget a company picked earlier (any navigation; KVI2 R3-1: the home table picks, the search box is gone)."""
+    st.session_state.pop("picked_code", None)
 
 
 # ---------------------------------------------------------------- gate line and start
@@ -314,115 +225,35 @@ def version_text(c: nav.Ctx) -> tuple[str, str]:
     return (f"v{v} · 확정 전 변경 {n}건" if n else "v0 · 자동 초안"), ""
 
 
-def menu(c: nav.Ctx) -> None:
-    """⋯ : reference pages, the simple DCF calculator, sessions, favourites."""
-    with st.popover("더보기", icon=":material/more_horiz:", help="참고 자료 · 간이 DCF 계산기 · 세션 저장·불러오기 · 즐겨찾기"):
-        st.markdown(f"<p class='wb-kpi-note'>프로젝트 · {tx.project_links()}</p>", unsafe_allow_html=True)  # P7-U3 U3-4a
-        st.markdown("<p class='wb-kpi-note'>참고</p>", unsafe_allow_html=True)
-        for pid, label in nav.REFS + nav.DOCS:  # KVI2 R2: the changelog at the end of the documents
-            st.button(label, key=f"menu_{pid}", on_click=nav.go, args=(pid,), width="stretch")
-        st.markdown("<p class='wb-kpi-note'>도구</p>", unsafe_allow_html=True)
-        if c.s:  # P7-U2: history also here (the only place on a phone), the Summary PDF
-            st.button("이력", key="menu_history", on_click=nav.go, args=("history",), width="stretch")
-            from app.wb import summary_pdf
-
-            summary_pdf.button(c, "menu")
-        st.button("간이 DCF 계산기", key="menu_calc", on_click=nav.go, args=("calc",), width="stretch")
-        st.button("모든 세션 · 세션 저장·불러오기", key="menu_sessions", on_click=nav.go, args=("sessions",), width="stretch")
-        if c.s:
-            code = c.s["code"]
-            on = code in favorites()
-            st.button(
-                "즐겨찾기 해제" if on else "즐겨찾기 추가",
-                key="menu_fav",
-                on_click=toggle_favorite,
-                args=(code,),
-                width="stretch",
-            )
-        from app.wb import client
-
-        st.markdown(f"<p class='wb-kpi-note'>단축키 (?): {ui.esc(client.keys_text())}</p>", unsafe_allow_html=True)
-
-
-def brand_html() -> str:
-    """KVI2 R2 (spec 2절): the logo + 'Korea Valuation Insights'; the subtitle is the hover text (the top bar keeps the old
-    name's height)."""
-    return (
-        f"<div class='wb-brand' title='{ui.attr(t('app.name') + ' — ' + t('app.subtitle'))}'>{logo(22)}"
-        f"<b>{ui.esc(t('app.name'))}</b></div>"
-    )
-
-
 def top(c: nav.Ctx) -> None:
+    """The work screen's top row (KVI2 R3-1): version + 확정 · 내보내기, then the sub row. The name, the search, 이력 and the
+    ⋯ menu moved to the left menu (app/wb/rail.py); R3-2 redesigns this row."""
+    if not (c.s and c.o):
+        return
     with st.container(key="topbar"):
-        if c.s and c.o:
-            a, b, v_, h, m, e = st.columns([2.0, 5.2, 1.7, 0.75, 0.55, 1.55], vertical_alignment="top")
-        else:
-            a, b, m = st.columns([2.0, 7.4, 0.55], vertical_alignment="top")
-        a.markdown(brand_html(), unsafe_allow_html=True)
-        with b:
-            search(c)
-        if c.s and c.o:
-            txt, cls = version_text(c)
-            note = (  # P7-U3 U3-3a: short (the column is narrow), the whole sentence in the tooltip
-                "<div class='wb-ver-note' title='이 브라우저의 작업 공간은 6시간 뒤 지워집니다 — 확정 · 내보내기에서 세션 파일을 "
-                "내려받아 두면 이어서 작업할 수 있습니다'>6시간 뒤 삭제 ⓘ</div>"
-                if c.mode == "public" and dirty(c.s)
-                else ""
-            )
-            v_.markdown(
-                f"<div class='wb-ver {cls}' data-testid='wb-version' title='{ui.attr(txt)}'><span class='n'>{ui.esc(txt)}</span>"
-                f"<span class='calc'>계산 중…</span></div>{note}",
-                unsafe_allow_html=True,
-            )
-            h.button("이력", key="top_history", on_click=nav.go, args=("history",), width="stretch")
-            with m:
-                menu(c)
-            e.button(
-                "확정 · 내보내기",
-                key="top_export",
-                type="primary",
-                icon=":material/ios_share:",
-                on_click=nav.go,
-                args=("export",),
-                width="stretch",
-            )
-        else:
-            with m:
-                menu(c)
-        if c.s and c.o:
-            sub(c)
-        if st.session_state.get("picked_code") and not (c.s and c.o):  # first screen: the gate line under the search
-            start_block(c, st.session_state["picked_code"])
-
-
-def switched(c: nav.Ctx) -> bool:
-    """P7-U5 U5-4: another company picked in the search while a session is open."""
-    p = st.session_state.get("picked_code")
-    return bool(p and c.s and c.o and p != c.s["code"])
-
-
-def _back() -> None:
-    drop_pick()  # the box comes back as a new widget showing the current session
-
-
-def switch_card(c: nav.Ctx) -> None:
-    """P7-U5 U5-4: instead of the open session's KPI band, tabs and panels - the picked company's gate line, [평가 시작] and
-    a way back to the current session."""
-    code = st.session_state["picked_code"]
-    u = next((x for x in M.universe() if x["code"] == code), {"name": code})
-    with ui.card("switch"):
-        st.markdown(
-            f"<p class='wb-h2'>{ui.esc(u['name'])} 선택됨<span class='wb-h2-sub'>[평가 시작]을 누르면 새 세션을 만듭니다</span></p>",
+        v_, e = st.columns([6.2, 1.55], vertical_alignment="top")
+        txt, cls = version_text(c)
+        note = (  # P7-U3 U3-3a: short, the whole sentence in the tooltip
+            "<div class='wb-ver-note' title='이 브라우저의 작업 공간은 6시간 뒤 지워집니다 — 확정 · 내보내기에서 세션 파일을 "
+            "내려받아 두면 이어서 작업할 수 있습니다'>6시간 뒤 삭제 ⓘ</div>"
+            if c.mode == "public" and dirty(c.s)
+            else ""
+        )
+        v_.markdown(
+            f"<div class='wb-ver {cls}' data-testid='wb-version' title='{ui.attr(txt)}'><span class='n'>{ui.esc(txt)}</span>"
+            f"<span class='calc'>계산 중…</span></div>{note}",
             unsafe_allow_html=True,
         )
-        start_block(c, code)
-        a, b = st.columns([5, 1.4], vertical_alignment="center")
-        a.markdown(
-            f"<div class='wb-subrow'>현재 세션: <b>{ui.esc(c.s['name'])}</b> {ui.esc(c.s['code'])} · v{M.version(c.s)['v']}</div>",
-            unsafe_allow_html=True,
+        e.button(
+            "확정 · 내보내기",
+            key="top_export",
+            type="primary",
+            icon=":material/ios_share:",
+            on_click=nav.go,
+            args=("export",),
+            width="stretch",
         )
-        b.button("돌아가기", key="switch_back", on_click=_back, width="stretch")
+        sub(c)
 
 
 def sub(c: nav.Ctx) -> None:
@@ -437,46 +268,14 @@ def sub(c: nav.Ctx) -> None:
     href = tx.DART_VIEW + rc[0] if rc else "https://dart.fss.or.kr/"
     rtip = " · ".join(("반기보고서 " if r[:8] > cfg["meta"]["bs_date"].replace("-", "") else "사업보고서 ") + r for r in rc[:2])
     ex = c.mode == "public" and (s.get("public_inputs") or {}).get("example")
-    left, mid, right = st.columns([6.6, 1.7, 1.7], vertical_alignment="center")
-    left.markdown(
+    st.markdown(  # KVI2 R3-1: the unit and the PC · 공개 switch moved to the left menu's bottom
         "<div class='wb-subrow'><b>평가기준일</b> "
         f"<span title='자동 초안은 이 기준일만 지원(다른 기준일은 시세·재무 기준 시점 규칙을 새로 고정한 뒤)'>{ui.esc(cfg['meta']['as_of'])}</span>"
         + (f" {ui.badge(M.example_prices()['short_label'], 'yellow')}" if ex else "")
         + f" <a href='{href}' target='_blank' rel='noopener' title='{ui.attr(rtip)}'>DART 공시 ↗</a>"
-        + (f" {ui.badge(tx.MODE_LABEL['deploy'][0], 'dark')}" if c.public else "")  # P7-U2F D6: on this line, not under ⋯
         + "</div>",
         unsafe_allow_html=True,
     )
-    with mid, st.container(key="units"):
-        st.segmented_control(
-            "단위",
-            [False, True],
-            default=bool(st.session_state.get("unit_mn", False)),
-            format_func=lambda x: "백만원" if x else "억원",
-            key="unit_seg",
-            on_change=lambda: st.session_state.__setitem__("unit_mn", bool(st.session_state.get("unit_seg"))),
-            label_visibility="collapsed",
-            required=True,
-        )
-    with right, st.container(key="modeseg"):
-        if not c.public:  # the public deployment's mode badge is on the left of this line (P7-U2F D6)
-
-            def _mode():
-                v = st.session_state.get("mode_seg")
-                if v and v != c.mode:
-                    nav.go(c.page, mode=v)
-
-            st.segmented_control(
-                "모드",
-                ["pc", "public"],
-                default=c.mode,
-                format_func=lambda x: "PC" if x == "pc" else "공개",
-                key="mode_seg",
-                on_change=_mode,
-                label_visibility="collapsed",
-                required=True,
-                help="공개 모드: 주가·VWAP 직접 입력, Peer별 시세 값 숨김",
-            )
     w = o.snapshot_warnings()
     if w:
         st.markdown(
@@ -831,6 +630,18 @@ def toast(c: nav.Ctx) -> None:
 
 
 def tab_counts(c: nav.Ctx) -> dict:
+    """Pending judgements and pending filings of the open session. KVI2 R3-1: the old tab row and both menu copies ask
+    for it in the same run - computed once per run and session version."""
+    key = (st.session_state.get("_run_no"), c.sid, M.version(c.s)["v"], len(c.s.get("audit") or []))
+    hit = st.session_state.get("_tab_counts")
+    if hit and hit[0] == key:
+        return hit[1]
+    out = _tab_counts(c)
+    st.session_state["_tab_counts"] = (key, out)
+    return out
+
+
+def _tab_counts(c: nav.Ctx) -> dict:
     from src.workbench import events as E
 
     n_j = sum(
@@ -855,8 +666,7 @@ def tabs(c: nav.Ctx) -> None:
         if v and v != c.page:
             nav.go(v)
 
-    a, b = st.columns([8.6, 1.9], vertical_alignment="center")
-    with a, st.container(key="wbtabs"):
+    with st.container(key="wbtabs"):  # KVI2 R3-1: hidden (the left menu moves between tabs); kept for the 1~7 keys
         st.segmented_control(
             "작업 탭",
             nav.TAB_IDS,
@@ -866,90 +676,6 @@ def tabs(c: nav.Ctx) -> None:
             on_change=_pick,
             label_visibility="collapsed",
         )
-    with b, st.container(key="scenrow"):
-        if c.page in BAR_TABS:
+    if c.page in BAR_TABS:
+        with st.container(key="scenrow"):
             scen_switch("scen_band")
-
-
-# ---------------------------------------------------------------- the first screen
-
-
-EXAMPLE_CODE = "036200"  # P7-U5 U5-7: the example company of README · docs/demo · examples (유니셈)
-
-
-def intro_numbers() -> dict:
-    """P7-U5 U5-7: the two validation numbers of the intro card, from app/data/validation.json (the README source)."""
-    import re
-
-    v = json.loads((M.APP_DATA / "validation.json").read_text(encoding="utf-8"))
-    rows = {r["no"]: r for r in v["rows"] if r.get("no")}
-    op = re.match(r"(\d+)/(\d+)", rows[5]["result"])
-    return {
-        "denominator": v["holdout"]["denominator"],
-        "drawn": v["holdout"]["drawn"],
-        "op_hit": int(op.group(1)),
-        "op_n": int(op.group(2)),
-    }
-
-
-def intro(c: nav.Ctx) -> None:
-    """P7-U5 U5-7: what the tool is, two validation results and a start on the example company (the notice stays)."""
-    n = intro_numbers()
-    with ui.card("intro"):
-        st.markdown(
-            f"<p class='wb-h2'>{t('app.name')}</p>"
-            "<p style='font-size:15px;margin:0 0 8px'>공시 데이터로 상장사 가치평가 초안을 만들고, 판단 항목을 검토해 엑셀·보고서로 내보내는 도구</p>"
-            "<div class='wb-cells'>"
-            f"<div><span class='k'>검증 표본</span><span class='v'>{n['denominator']}곳 전체 초안 생성</span>"
-            f"<span class='s'>처음 보는 회사 {n['drawn']}곳 중 평가 대상, 수정 없이 1회</span></div>"
-            f"<div><span class='k'>외부평가의견서 재현</span><span class='v'>{n['op_n']}건 중 {n['op_hit']}건 ±0.5% 이내</span>"
-            "<span class='s'>의견서 가정으로 다시 계산</span></div>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
-        u = next((x for x in M.universe() if x["code"] == EXAMPLE_CODE), None)
-        a, b = st.columns([1.6, 4], vertical_alignment="center")
-        go_ = a.button(
-            f"예시로 시작: {u['name'] if u else '유니셈'}",
-            key="intro_example",
-            type="primary",
-            disabled=u is None,
-            width="stretch",
-        )
-        b.markdown(
-            f"<p class='wb-kpi-note'>검증 결과 전체: ⋯ → 참고 · 검증 결과 · {tx.project_links()}</p>", unsafe_allow_html=True
-        )
-    if go_:
-        _start(EXAMPLE_CODE, c.mode)
-
-
-def first_screen(c: nav.Ctx) -> None:
-    if c.public:
-        st.markdown(f"<div class='wb-band-top' role='note'>{tx.PUBLIC_NOTICE}</div>", unsafe_allow_html=True)
-    if not st.session_state.get("picked_code"):
-        intro(c)
-        with ui.card("guide"):
-            ui.h2("처음 쓰는 경우")
-            st.markdown(
-                "<div class='wb-cells'>"
-                "<div><span class='k'>1</span><span class='v'>검색창에서 회사 고르기</span><span class='s'>자동 평가 가능 여부 한 줄</span></div>"
-                "<div><span class='k'>2</span><span class='v'>평가 시작</span><span class='s'>자동 초안 → 요약</span></div>"
-                "<div><span class='k'>3</span><span class='v'>가정·판단 탭</span><span class='s'>영향 큰 판단부터 처리</span></div>"
-                "<div><span class='k'>4</span><span class='v'>확정 · 내보내기</span><span class='s'>엑셀·보고서·세션 파일</span></div>"
-                "</div>",
-                unsafe_allow_html=True,
-            )
-    rows = M.sessions()[:5]
-    with ui.card("recent"):
-        ui.h2("최근 세션", f"{len(M.sessions())}개")
-        if not rows:
-            st.markdown("<p class='wb-kpi-note'>아직 세션이 없습니다.</p>", unsafe_allow_html=True)
-        for r in rows:
-            a, b = st.columns([6, 1.2], vertical_alignment="center")
-            a.markdown(
-                f"<div class='wb-subrow'><b>{ui.esc(r['name'])}</b> {r['code']} · v{r['version']} · "
-                f"{ui.badge(r['status'], 'ok' if r['status'] == '확정' else '')} {ui.badge(f'미처리 {r["pending"]}', 'warn' if r['pending'] else 'ok')} · {r['modified']}</div>",
-                unsafe_allow_html=True,
-            )
-            b.button("열기", key=f"open_{r['sid']}", on_click=nav.go, args=("summary", r["sid"], c.mode), width="stretch")
-        st.button("모든 세션 →", key="all_sessions", type="tertiary", on_click=nav.go, args=("sessions",))

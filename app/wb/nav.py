@@ -32,12 +32,14 @@ REFS = [
     ("ref_premium", "경영권 프리미엄 참고"),
     ("ref_method", "방법론"),
     ("ref_valid", "검증 결과"),
+    ("ref_limits", "알려진 한계"),  # KVI2 R3-1: the 알려진 한계 part of 검증 결과 as its own page (menu 문서)
     ("ref_guide", "이용 안내"),
 ]
-DOCS = [("changelog", "업데이트 내역")]  # KVI2 R2: after the reference pages in the ⋯ menu
+DOCS = [("changelog", "업데이트 내역")]  # KVI2 R2 (R3-1: in the menu's 문서 group)
+TOOLS = [("calc", "간이 DCF 계산기")]  # KVI2 R3-1: was missing here, so the ⋯ menu's calculator button opened the first screen
 HIDDEN = [("kit", "부품 견본")]  # KVI2 R2: the parts sample page, by address only (no menu)
 LEGACY = {"data": "fin", "result": "summary", "select": "start"}
-TITLES = dict(TABS + OVERLAYS + REFS + DOCS + HIDDEN + [("start", "시작")])
+TITLES = dict(TABS + OVERLAYS + REFS + DOCS + TOOLS + HIDDEN + [("start", "시작")])
 TAB_IDS = [t for t, _ in TABS]
 SESSION_GONE = "이전 세션은 서버 재시작으로 지워졌습니다. 회사를 다시 고르세요."
 
@@ -117,12 +119,14 @@ def open_session(c: Ctx) -> None:
                 st.query_params["p"] = "start"
                 c.page = "start"
             c.sid = None
-            st.info(SESSION_GONE)
+            st.session_state["_session_gone"] = True  # KVI2 R3-1: the home shows it once as a v4 state card
+            if c.page.startswith("ref_"):
+                st.info(SESSION_GONE)
             return
         st.warning("세션을 찾을 수 없습니다(삭제됨). 검색창에서 다시 고르세요.")
         c.sid = None
         return
-    if c.page in ("start", "sessions") or c.page.startswith("ref_"):
+    if c.page in ("start", "sessions", "calc", "changelog") or c.page.startswith("ref_"):
         return
     c.o = _opened(c.sid, M.open_key(c.s), M.no_db(), str(M.S.workspace() or ""))  # P7-C3: per workspace
     if c.mode == "public" and not c.s.get("public_inputs"):

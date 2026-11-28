@@ -10,7 +10,7 @@ from app.wb import charts as ch
 from app.wb import components as ui
 from app.wb import fmt as F
 from app.wb import model as M
-from app.wb import nav, shell
+from app.wb import nav
 from app.wb import text as tx
 from app.wb.i18n import t
 from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
@@ -18,31 +18,16 @@ from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
 LAB = {"mrp": "MRP", "srp": "SRP", "wacc": "WACC", "g": "영구성장률", "tv_share": "영구가치 비중", "rf": "Rf"}
 
 
-def _nav(c: nav.Ctx) -> None:
-    st.markdown(
-        f"<div class='wb-refnav'>{shell.brand_html()}<span class='wb-kpi-note'>참고 자료</span></div>", unsafe_allow_html=True
-    )
-    cols = st.columns(len(nav.REFS) + 1)
-    for i, (pid, label) in enumerate(nav.REFS):
-        cols[i].button(
-            label,
-            key=f"ref_nav_{pid}",
-            type="primary" if pid == c.page else "secondary",
-            on_click=nav.go,
-            args=(pid,),
-            width="stretch",
-        )
-    cols[-1].button("워크벤치로 →", key="ref_back", on_click=nav.go, args=("summary" if c.sid else "start",), width="stretch")
-
-
 def render(c: nav.Ctx) -> None:
-    _nav(c)
+    # KVI2 R3-1: the reference pages' own button row (and 「워크벤치로 →」) is gone - the left menu (app/wb/rail.py) has
+    # every page in the 참고 데이터 and 문서 groups
     {
         "ref_rates": _rates,
         "ref_accuracy": _accuracy,
         "ref_premium": _premium,
         "ref_method": _method,
         "ref_valid": _valid,
+        "ref_limits": _limits,
         "ref_guide": _guide,
     }[c.page](c)
     st.markdown(
@@ -292,6 +277,9 @@ def _guide(c: nav.Ctx) -> None:
         ),
         ("문의", ["GitHub 저장소의 이슈로 남겨 주세요(개인 연락처는 받지 않습니다)"]),
     ]
+    from app.wb import client  # KVI2 R3-1: the existing shortcut list (the ⋯ menu's line moved here; no new keys)
+
+    secs.insert(1, ("단축키", [f"{k} — {d}" for k, d in client.KEYS] + ["회사 검색 키는 회사 목록(홈)의 검색창에서 동작합니다"]))
     with ui.card("guide", None, plain=True):
         st.markdown(
             "<div class='wb-method'>"
@@ -490,6 +478,18 @@ def _valid(c: nav.Ctx) -> None:
         )
         ui.table(["보류 사유", "회사 수", "쉬운 말"], [[x["reason"], x["n"], x["plain"]] for x in hr["rows"]], num_cols=(1,))
     st.markdown("<h2 class='wb-ref-h2'>알려진 한계</h2>", unsafe_allow_html=True)
+    _known(v)
+
+
+def _validation() -> dict:
+    import json
+    import re
+
+    # P7-U1 glossary on screen: the published texts keep their wording; the screen shows 'Peer' (not inside names)
+    return json.loads(re.sub(r"(?<![가-힣A-Za-z0-9])피어", "Peer", (M.APP_DATA / "validation.json").read_text(encoding="utf-8")))
+
+
+def _known(v: dict) -> None:
     with ui.card("valid_known", None, plain=True):
         ui.table(
             ["무엇", "영향", "지금 막는 장치", "상태"],
@@ -503,3 +503,13 @@ def _valid(c: nav.Ctx) -> None:
             "KNOWN_ISSUES.md</a></p>",
             unsafe_allow_html=True,
         )
+
+
+def _limits(c: nav.Ctx) -> None:
+    """KVI2 R3-1: 알려진 한계 (menu 문서) - the same table as on 검증 결과, from app/data/validation.json."""
+    st.markdown(
+        f"<p class='wb-eyebrow'>{t('app.name')}</p><h1 class='wb-ref-title'>알려진 한계</h1>"
+        "<p class='wb-ref-lead'>지금 알고 있는 한계와 그것을 막는 장치입니다. 측정 결과 전체는 문서 → 검증 결과에 있습니다.</p>",
+        unsafe_allow_html=True,
+    )
+    _known(_validation())

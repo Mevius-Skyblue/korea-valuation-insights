@@ -10,9 +10,8 @@ Two sets live side by side until the R3 redesign:
 Rules kept by tests (tests/test_r2.py): every V4 colour equals the spec table; text tokens on their backgrounds reach
 WCAG AA 4.5 (CONTRAST_V4); no colour literal in the stylesheet outside this file.
 
-Usage rules found while checking the spec (recorded in reports/r2_foundation.md):
-    text_3 #77726C is 4.76 on card (white) but 4.41 on bg #F7F6F4 -> use text_3 on cards only
-    rail_text_3 #8A847E is 4.60 on rail_bg but 4.07 on rail_block_bg -> not inside the company block
+KVI2 R3-1 (config/r3_1.yaml D1): text_3 #716C66 and rail_text_3 #99938D reach AA on every background they are used on
+(text_3 on bg 4.81, rail_text_3 on rail_block_bg 4.95), so the R2 usage rules are gone.
 """
 
 from __future__ import annotations
@@ -74,7 +73,7 @@ V4 = {
     "accent_bg_text": "#9A3412",
     "text": "#1C1B1A",
     "text_2": "#5C5853",
-    "text_3": "#77726C",
+    "text_3": "#716C66",
     "pass": "#15803D",
     "hold": "#854D0E",
     "hold_bg": "#FFFBEB",
@@ -95,7 +94,7 @@ V4 = {
     "rail_bg": "#1E1C1A",
     "rail_text": "#E8E5E1",
     "rail_text_2": "#A8A29E",
-    "rail_text_3": "#8A847E",
+    "rail_text_3": "#99938D",
     "rail_active_bg": "#3A261C",
     "rail_active_text": "#FDBA8C",
     "rail_block_bg": "#292623",
@@ -122,7 +121,7 @@ V4 = {
     "logo_3": "#C2410C",
 }
 FONT = "Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif"
-V4_WEIGHTS = (400, 500, 700)  # 700 has no font file yet (app/static has 400·500·600): the browser uses 600 (R3 adds Bold)
+V4_WEIGHTS = (400, 500, 700)  # KVI2 R3-1 D2: 700 = Pretendard-Bold.subset.woff (app/static)
 # 1.2 type: (size px, weight)
 V4_TYPE = {
     "title": (18, 700),
@@ -163,6 +162,7 @@ CONTRAST_V4 = [
     ("text", "card"),
     ("text_2", "card"),
     ("text_3", "card"),
+    ("text_3", "bg"),
     ("text", "bg"),
     ("text_2", "bg"),
     ("accent", "card"),
@@ -182,6 +182,7 @@ CONTRAST_V4 = [
     ("rail_text_3", "rail_bg"),
     ("rail_text", "rail_block_bg"),
     ("rail_text_2", "rail_block_bg"),
+    ("rail_text_3", "rail_block_bg"),
     ("rail_active_text", "rail_active_bg"),
     ("rail_badge_text", "rail_badge"),
     ("rail_public_badge_text", "rail_public_badge"),
