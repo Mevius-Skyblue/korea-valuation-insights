@@ -33,10 +33,19 @@ STAGES = ("sum.skel.open", "sum.skel.calc", "sum.skel.draw")
 # ---------------------------------------------------------------- page
 
 
-def skeleton(i: int) -> str:
-    """The loading skeleton in the places of the real layout (top row, verdict, six figures, chart | signals, table |
-    checklist) with the stage name (spec 3 스켈레톤)."""
-    return kit.skeleton(t(STAGES[i - 1]), i, len(STAGES), rows=[[100], [100], [15, 15, 15, 15, 15, 15], [70, 28], [70, 28]])
+SKELETON_ROWS = {  # bar widths per row in the place of each page's real layout
+    "summary": [[100], [100], [15, 15, 15, 15, 15, 15], [70, 28], [70, 28]],
+    "assume": [[100], [100], [14, 60, 24], [100]],
+    "export": [[100], [60, 38], [60, 38], [100]],
+}
+
+
+def skeleton(i: int, page: str = "summary") -> str:
+    """The loading skeleton in the places of the real layout with the stage name (spec 3 스켈레톤): the summary (top row,
+    verdict, six figures, chart | signals, table | checklist), the 가정·판단 tab (head, filters, tree | table | preview) or
+    확정 · 내보내기 (head, checks | confirm card, files)."""
+    rows = SKELETON_ROWS.get("summary" if page == "result" else page, SKELETON_ROWS["summary"])
+    return kit.skeleton(t(STAGES[i - 1]), i, len(STAGES), rows=rows)
 
 
 def page(c: nav.Ctx, ph=None) -> None:

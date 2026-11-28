@@ -79,11 +79,11 @@ def run(public: bool = False) -> None:
 
         client.inject()  # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document)
     ph = None
-    if c.sid and c.page in ("summary", "result"):  # KVI2 R3-2: the summary's skeleton while the session opens
+    if c.sid and c.page in ("summary", "result", "assume", "export"):  # KVI2 R3-2 / R3-3: skeleton while the session opens
         from app.wb.pages import summary
 
         ph = st.empty()
-        ph.markdown(summary.skeleton(1), unsafe_allow_html=True)
+        ph.markdown(summary.skeleton(1, c.page), unsafe_allow_html=True)
     if c.sid:
         try:
             nav.open_session(c)
@@ -134,6 +134,11 @@ def _body(c: nav.Ctx, ph=None) -> None:
         summary.page(c, ph)
         ui.footer(c.mode, M.AS_OF)
         return
+    if c.page in V4_PAGES:  # KVI2 R3-3: 가정·판단 and 확정 · 내보내기 in the v4 look (no old top row / KPI band)
+        shell.toast(c)
+        v4_page(c, ph)
+        ui.footer(c.mode, M.AS_OF)
+        return
     st.session_state["_price_at"] = "kpi"
     shell.top(c)
     shell.toast(c)
@@ -159,3 +164,37 @@ def _body(c: nav.Ctx, ph=None) -> None:
 
         V.warm_deltas(c.o, c.s, c.mode)  # P7-U2: the 가정·판단 tab's Δ column, ready before it is opened
     ui.footer(c.mode, M.AS_OF)
+
+
+V4_PAGES = ("assume", "export")
+
+
+def v4_page(c: nav.Ctx, ph=None) -> None:
+    """A v4 page other than the summary: the page draws its own head; the hidden old tab row (1~7 keys), the hold notice
+    on the 가정·판단 tab, a screen-level error card if the page fails (spec 5.4)."""
+    from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
+
+    from app.wb import client
+    from app.wb.pages import summary
+
+    st.session_state["_price_at"] = "top"
+    if ph is None:
+        ph = st.empty()
+    ph.markdown(summary.skeleton(2, c.page), unsafe_allow_html=True)
+    try:
+        if st.session_state.get("wb_inject") == c.page:  # test hook (as components.card)
+            raise RuntimeError("시험용 예외 주입")
+        st_ = M.status(c.o, c.s)
+        ph.empty()
+        if c.page == "assume" and st_["hold"] and st_["label"] != "확정":
+            from app.wb.i18n import t
+
+            st.markdown(f"<div class='wb-band-top'>{ui.esc(t('judge.hold_band'))}</div>", unsafe_allow_html=True)
+        _pages()[c.page](c)
+        shell.tabs(c, scen_row=False)
+        client.state(c.page, False, shell.dirty(c.s), c.mode == "public")
+    except (RerunException, StopException):
+        raise
+    except Exception as e:  # noqa: BLE001 - the screen says why; the menu and the other tabs go on
+        ph.empty()
+        summary.error_card(e)

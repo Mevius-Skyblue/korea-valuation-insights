@@ -382,6 +382,12 @@ STEP_WORDS = {
 }
 
 
+def _t(key: str, **kw) -> str:
+    from app.wb.i18n import t
+
+    return t(key, **kw)
+
+
 def failure(rec: dict | None) -> str | None:
     """KVI2 R1-F: a confirmation record without an Excel model is a failure -> one line of reason (else None). Old
     records (before R1-F) have no 'failure' entry: a pipeline result without an Excel model is enough (fix F2: a record
@@ -391,9 +397,12 @@ def failure(rec: dict | None) -> str | None:
     if "failure" not in rec and "result" not in rec:
         return None
     f = rec.get("failure") or {}
-    step = STEP_WORDS.get(f.get("step", ""), "")
-    where = f"{step} 단계 오류" if step else "오류"
-    return f"확정 작업이 실패했습니다({where}, 산출물 없음)"
+    from app.wb.i18n import t
+
+    key = f.get("step", "")
+    step = t(f"job.step.{key}") if key in STEP_WORDS else ""
+    where = t("job.where_step", s=step) if step else t("job.where")
+    return t("job.failed", w=where)  # KVI2 R3-3: by key (Korean as before)
 
 
 def outcome(j: dict | None, s: dict) -> dict:
@@ -412,13 +421,13 @@ def outcome(j: dict | None, s: dict) -> dict:
     log = safe_name(str(j.get("log") or ""))
     if j["alive"]:
         if not j.get("acked") and j["elapsed"] > STALL_S:
-            return {"state": "stalled", "why": f"확정 작업이 {j['elapsed']:.0f}초 동안 응답하지 않습니다", "log": log}
+            return {"state": "stalled", "why": _t("job.stalled", s=f"{j['elapsed']:.0f}"), "log": log}
         return {"state": "running"}
     rec = record_of(j, s)
     if j["returncode"]:
-        return {"state": "failed", "why": f"확정 작업이 오류로 끝났습니다(종료 코드 {j['returncode']})", "log": log}
+        return {"state": "failed", "why": _t("job.exit", c=j["returncode"]), "log": log}
     if rec is None:
-        return {"state": "empty", "why": "확정 작업이 결과 없이 끝났습니다(확정 기록·파일 없음)", "log": log}
+        return {"state": "empty", "why": _t("job.empty"), "log": log}
     if failure(rec):  # KVI2 R1-F: the job ended with code 0 but wrote a record without outputs
         return {"state": "failed", "why": failure(rec), "log": log}
     return {"state": "done", "record": rec}

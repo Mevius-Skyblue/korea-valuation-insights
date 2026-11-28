@@ -1,0 +1,724 @@
+"""가정·판단 tab, v4 judgement list (KVI2 R3-3, config/r3_3.yaml R3-3-1; spec 3, 5.4, 5.6; mockup source
+docs/design/mockups/src/judge.dc.html).
+
+    head(c, rows)        title + counts (값 계산 · 확인만) + search
+    filters(c, rows)     chips 전체 · 값 계산됨 · 확인만 · 미처리 + sort + 다음 미처리 + progress (채택 · 기본 유지 · 미처리)
+    tree(c, rows)        categories of the judgements (count, progress dot); a category select row below 1100 px
+    table(c, rows)       # · item · candidates · impact · status, each row with a slim expander (key jx_<id>, the J / K keys)
+                         holding 근거 · 자동 진단 대안 · 처리 기록 · 판단 메모 · 기본 유지 / 되돌리기 · direct input
+    preview(c, rows)     적용 미리보기 of the staged choices + 저장 / 모두 되돌리기 (config/r3_3.yaml S1)
+    assumptions(c)       현재 가정 (value, 자동 / 사람)
+
+Staged choices (S1): a candidate click and 기본 유지 only mark the choice in the screen state; 저장 applies each with the
+existing judgement action (model.resolve 'candidate' / 'keep', one version per choice as the old buttons did). Nothing is
+summed: one staged candidate shows today's candidate_preview, two or more show each one's own preview. Direct value
+input and the dilution check buttons keep their immediate apply (as before).
+"""
+
+from __future__ import annotations
+
+import re
+
+import streamlit as st
+
+from app.wb import fmt as F
+from app.wb import kit, nav
+from app.wb import model as M
+from app.wb import text as tx
+from app.wb import tokens as K
+from app.wb.i18n import t
+
+V4 = K.V4
+FILTERS = ("all", "computed", "check", "pending")
+STATUS_KEY = {"미처리": "pending", "채택": "adopted", "수정": "edited", "그대로 유지": "kept"}
+ASSUMPTIONS = ["rf_tenor", "mrp", "beta_u", "srp", "kd", "de", "normal_margin", "g_start", "scenario_width", "g_terminal"]
+HUMAN_DEFAULT = {"g_terminal"}  # the draft's forecast.human block (the person's value by default)
+
+
+# ---------------------------------------------------------------- data
+
+
+def rows_of(c: nav.Ctx) -> list[dict]:
+    from app.wb.pages import assume_tab as AT
+
+    return [AT._clean(c, r) for r in AT.visible_rows(c.s)]  # noqa: SLF001 - the same cleaning as before
+
+
+def computed(r: dict) -> bool:
+    """A judgement with an engine impact (ranked) - '값 계산됨'; the others are check-only items."""
+    return r.get("rank") is not None
+
+
+def kind(r: dict) -> str:
+    """'adopt' (채택 / 수정), 'keep' (그대로 유지) or 'pending'."""
+    st_ = r.get("status")
+    return "adopt" if st_ in ("채택", "수정") else ("keep" if st_ == "그대로 유지" else "pending")
+
+
+def stage(sid: str) -> dict:
+    """The staged choices of this session: {judgement id: {'action': 'candidate', 'candidate': i} | {'action': 'keep'}}."""
+    return st.session_state.setdefault("j_stage", {}).setdefault(sid, {})
+
+
+def ordered(rows: list[dict], sort: str) -> list[dict]:
+    comp = sorted((r for r in rows if computed(r)), key=lambda r: r["rank"])
+    other = [r for r in rows if not computed(r)]
+    out = comp + other
+    if sort == "cat":
+        out = sorted(out, key=lambda r: (str(r["category"]), r.get("rank") or 999))
+    return out
+
+
+def categories(rows: list[dict]) -> list[str]:
+    return list(dict.fromkeys(str(r["category"]) for r in ordered(rows, "impact")))
+
+
+def visible(c: nav.Ctx, rows: list[dict]) -> list[dict]:
+    """Rows after the filter chip, the category and the search (item · detail · category · alternative)."""
+    f = st.session_state.get("j_filter", "all")
+    cat = st.session_state.get("j_cat", "all")
+    q = str(st.session_state.get("j_q", "") or "").strip().lower()
+    stg = stage(c.sid)
+    out = []
+    for r in ordered(rows, st.session_state.get("j_sort", "impact") or "impact"):
+        if cat != "all" and str(r["category"]) != cat:
+            continue
+        if f == "computed" and not computed(r):
+            continue
+        if f == "check" and computed(r):
+            continue
+        if f == "pending" and (kind(r) != "pending" or r["id"] in stg):
+            continue
+        if q and not any(q in str(r.get(k) or "").lower() for k in ("item", "detail", "category", "alternative")):
+            continue
+        out.append(r)
+    return out
+
+
+def counts(c: nav.Ctx, rows: list[dict]) -> dict:
+    stg = stage(c.sid)
+    n_adopt = sum(1 for r in rows if kind(r) == "adopt")
+    n_keep = sum(1 for r in rows if kind(r) == "keep")
+    return {
+        "all": len(rows),
+        "computed": sum(1 for r in rows if computed(r)),
+        "check": sum(1 for r in rows if not computed(r)),
+        "pending": sum(1 for r in rows if kind(r) == "pending" and r["id"] not in stg),
+        "adopt": n_adopt,
+        "keep": n_keep,
+        "staged": len(stg),
+    }
+
+
+# ---------------------------------------------------------------- callbacks
+
+
+def _toggle_pick(sid: str, jid: str, i: int) -> None:
+    stg = stage(sid)
+    cur = stg.get(jid) or {}
+    if cur.get("action") == "candidate" and cur.get("candidate") == i:
+        stg.pop(jid, None)
+    else:
+        stg[jid] = {"action": "candidate", "candidate": i}
+
+
+def _stage_keep(sid: str, jid: str) -> None:
+    stage(sid)[jid] = {"action": "keep"}
+
+
+def _unstage(sid: str, jid: str) -> None:
+    stage(sid).pop(jid, None)
+
+
+def _unstage_all(sid: str) -> None:
+    stage(sid).clear()
+
+
+def _set_cat(cat: str) -> None:
+    st.session_state["j_cat"] = cat
+
+
+def _cat_from_select() -> None:
+    st.session_state["j_cat"] = st.session_state.get("j_cat_sel") or "all"
+
+
+def _clear_filters() -> None:
+    st.session_state["j_filter"] = "all"
+    st.session_state["j_cat"] = "all"
+    st.session_state["j_q"] = ""
+
+
+def save(sid: str) -> dict:
+    """Apply every staged choice with the existing judgement action (one version each), in the table's order. The
+    판단 메모 of a row is the reason of its change. Returns {'ok': n, 'fail': [(item, reason)], 'v': new version}."""
+    from app.wb import shell
+
+    stg = dict(stage(sid))
+    s = M.load(sid)
+    if not stg:
+        return {"ok": 0, "fail": [], "v": M.version(s)["v"]}
+    first = s["judgements"][next(iter(stg))]["item"]
+    shell.note_change(s, str(first)[:30] + (f" 외 {len(stg) - 1}건" if len(stg) > 1 else ""))
+    ok, fail = 0, []
+    for jid, ch in stg.items():
+        memo = (st.session_state.get(f"jr_f_{jid}") or "").strip() or None
+        kw = {"reason": memo}
+        if ch["action"] == "candidate":
+            kw["candidate"] = ch["candidate"]
+        r = M.resolve(s, jid, ch["action"], **kw)
+        if r.get("ok"):
+            ok += 1
+        else:
+            fail.append((s["judgements"][jid]["item"], r.get("reason")))
+    stage(sid).clear()
+    v = M.version(s)["v"]
+    msg = t("judge.saved", n=ok, v=v) + ("" if not fail else " · " + t("judge.save_fail", n=len(fail), why=fail[0][1]))
+    st.session_state["judge_flash"] = (not fail, msg)
+    if not ok:
+        st.session_state.pop("toast_from", None)
+    return {"ok": ok, "fail": fail, "v": v}
+
+
+def _save(sid: str) -> None:
+    save(sid)
+
+
+def _next_pending(jid: str | None) -> None:
+    if jid:
+        st.session_state["judge_open"] = jid
+
+
+# ---------------------------------------------------------------- head, filters, tree
+
+
+def head(c: nav.Ctx, rows: list[dict]) -> None:
+    from app.wb import shell
+
+    n = counts(c, rows)
+    from app.wb import workhead as W
+
+    txt, _ = W.version_label(c)
+    a, b = st.columns([4.2, 1.6], vertical_alignment="center")
+    a.markdown(
+        f'<div class="kv-wstitle kv-root"><h1>{kit.esc(t("rail.tab.assume"))}</h1>'
+        f'<span class="kv-jsub">{kit.esc(txt)} · {kit.esc(t("judge.count", n=n["all"], c=n["computed"], k=n["check"]))}</span></div>',
+        unsafe_allow_html=True,
+    )
+    b.text_input(
+        t("judge.search"), key="j_q", placeholder=t("judge.search"), label_visibility="collapsed", icon=":material/search:"
+    )
+    shell.snapshot_band(c)
+
+
+def filters(c: nav.Ctx, rows: list[dict]) -> None:
+    n = counts(c, rows)
+    if st.session_state.get("j_filter") not in FILTERS:
+        st.session_state["j_filter"] = "all"
+    a, s_, nx, p = st.columns([3.6, 1.5, 1.2, 2.6], vertical_alignment="center")
+    with a, st.container(key="jfilters"):
+        st.segmented_control(
+            t("judge.filter"),
+            list(FILTERS),
+            format_func=lambda f: f"{t('judge.f.' + f)} {n[f]}",
+            key="j_filter",
+            required=True,
+            label_visibility="collapsed",
+        )
+    with s_, st.container(key="jsort"):
+        st.segmented_control(
+            t("judge.sort"),
+            ["impact", "cat"],
+            default="impact",
+            format_func=lambda x: t("judge.sort." + x),
+            key="j_sort",
+            required=True,
+            label_visibility="collapsed",
+        )
+    nxt = next((r["id"] for r in ordered(rows, "impact") if kind(r) == "pending" and r["id"] not in stage(c.sid)), None)
+    nx.button(t("judge.next"), key="j_next", disabled=nxt is None, on_click=_next_pending, args=(nxt,), width="stretch")
+    tot = n["all"] or 1
+    pa, pk = n["adopt"] / tot * 100, n["keep"] / tot * 100
+    p.markdown(
+        f'<div class="kv-jprog kv-root"><span><i class="a"></i>{kit.esc(t("judge.p.adopt", n=n["adopt"]))}</span>'
+        f'<span><i class="k"></i>{kit.esc(t("judge.p.keep", n=n["keep"]))}</span>'
+        f'<span><i class="n"></i>{kit.esc(t("judge.p.pending", n=n["all"] - n["adopt"] - n["keep"]))}</span>'
+        f'<span class="bar"><b style="width:{pa:.1f}%;background:{V4["accent"]}"></b><b style="width:{pk:.1f}%;background:{V4["out"]}"></b></span></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def tree(c: nav.Ctx, rows: list[dict]) -> None:
+    """The category tree (wide screens) and the same choice as a select row (narrow screens, CSS shows one of the two)."""
+    stg = stage(c.sid)
+    cur = st.session_state.get("j_cat", "all")
+    cats = categories(rows)
+    st.markdown(f'<div class="kv-tree-h">{kit.esc(t("judge.tree"))}</div>', unsafe_allow_html=True)
+    css = []
+    for i, cat in enumerate(["all", *cats]):
+        part = rows if cat == "all" else [r for r in rows if str(r["category"]) == cat]
+        done = sum(1 for r in part if kind(r) != "pending" or r["id"] in stg)
+        tot = len(part)
+        lab = t("judge.f.all") if cat == "all" else cat
+        cnt = f"{done}/{tot}" if done else str(tot)
+        key = f"jt_cat_{i}"
+        st.button(f"{lab}", key=key, on_click=_set_cat, args=(cat,), width="stretch", help=cat if cat != "all" else None)
+        dot = (
+            f"background:{V4['pass']}"
+            if tot and done >= tot
+            else (
+                f"background:{V4['chart_mark']}"
+                if done
+                else f"background:{V4['card']};box-shadow:inset 0 0 0 1.5px {V4['text_3']}"
+            )
+        )
+        css.append(
+            f'.st-key-{key} button::before{{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;margin-right:8px;{dot}}}'
+            f'.st-key-{key} button::after{{content:"{cnt}";margin-left:auto;font-size:11px;color:{V4["text_3"]}}}'
+        )
+        if cat == cur:
+            css.append(
+                f".st-key-{key} button{{background:{V4['accent_bg']}!important}}.st-key-{key} button p{{color:{V4['accent_bg_text']}!important;font-weight:700!important}}"
+            )
+    st.markdown(
+        f'<div class="kv-tree-l kv-root"><span><i class="g"></i>{kit.esc(t("judge.dot.all"))}</span><span><i class="o"></i>{kit.esc(t("judge.dot.some"))}</span>'
+        f'<span><i class="n"></i>{kit.esc(t("judge.dot.none"))}</span></div><style>{"".join(css)}</style>',
+        unsafe_allow_html=True,
+    )
+
+
+def cat_select(c: nav.Ctx, rows: list[dict]) -> None:
+    opts = ["all", *categories(rows)]
+    st.session_state["j_cat_sel"] = (
+        st.session_state.get("j_cat", "all") if st.session_state.get("j_cat", "all") in opts else "all"
+    )
+    with st.container(key="jcatsel"):
+        st.selectbox(
+            t("judge.tree"),
+            opts,
+            format_func=lambda x: t("judge.f.all") if x == "all" else x,
+            key="j_cat_sel",
+            on_change=_cat_from_select,
+            label_visibility="collapsed",
+        )
+
+
+# ---------------------------------------------------------------- table
+
+
+def value_text(field: str, v) -> str:
+    """A candidate value in the page's language: amounts in 백만원 and multiples by the R2 number functions, the rest as
+    the engine formats them (spec.fmt: %, years, beta)."""
+    kind = M.spec.KIND.get(field)
+    try:
+        if kind == "mn":
+            return F.amt_l(float(v) / 100, mn=True)
+        if kind == "ratio":
+            return F.mult_l(float(v), d=3)
+    except (TypeError, ValueError):
+        pass
+    return M.spec.fmt(field, v)
+
+
+def cand_label(cd: dict) -> str:
+    """The short name of a candidate (+ its value when the name has no number) - no recalculation (fast for every row);
+    the per share after adopting it is in 적용 미리보기 once staged."""
+    from app.wb.pages import assume_tab as AT
+
+    sl = AT.short_name(cd["label"])
+    val = value_text(cd["field"], cd["value"]) if cd["field"] != "peers" else t("judge.peers_n", n=len(cd["value"]))
+    return sl if re.search(r"\d", sl) or len(val) > 12 else f"{sl} {val}"
+
+
+def _is_current(c: nav.Ctx, cd: dict) -> bool:
+    from app.wb.pages import summary
+
+    return summary._is_current(c, cd)  # noqa: SLF001 - the same rule as the summary's frame
+
+
+def impact_text(c: nav.Ctx, r: dict) -> str:
+    imp = r.get("impact")
+    if F.ok(imp):
+        return F.signed(imp)
+    if c.mode == "public" and r.get("candidates"):
+        return t("judge.not_computed")
+    return "—"
+
+
+def table(c: nav.Ctx, rows: list[dict], shown: list[dict]) -> None:
+    from app.wb.pages import assume_tab as AT
+
+    stg = stage(c.sid)
+    if not shown:
+        st.markdown(kit.state_card("empty.filter", with_action=False), unsafe_allow_html=True)
+        st.button(t("state.empty.filter.action"), key="j_clear", on_click=_clear_filters)
+        return
+    imax = max((abs(r["impact"]) for r in shown if F.ok(r.get("impact"))), default=0) or 1
+    with st.container(key="wjtable"):
+        st.markdown(
+            '<div class="kv-jh kv-jh2 kv-root"><span>#</span><span>{}</span><span>{}</span><span>{}</span><span>{}</span></div>'.format(
+                kit.esc(t("sum.top.col.item")),
+                kit.esc(t("judge.col.cand")),
+                kit.tip_wrap(kit.esc(t("sum.top.col.impact")), t("sum.top.impact_tip")),
+                kit.esc(t("sum.top.col.status")),
+            ),
+            unsafe_allow_html=True,
+        )
+        for i, r in enumerate(shown, start=1):
+            _row(c, AT, i, r, imax, stg)
+    small = [r["id"] for r in rows if computed(r) and kind(r) == "pending" and (r.get("rank") or 0) > 10 and r["id"] not in stg]
+    a, b = st.columns([4, 2], vertical_alignment="center")
+    a.markdown(
+        f'<p class="kv-note">{kit.esc(t("judge.shown", n=len(shown), all=len(rows)))} · {kit.esc(t("judge.foot"))}</p>',
+        unsafe_allow_html=True,
+    )
+    if small:
+        b.button(
+            t("judge.keep_small", n=len(small)),
+            key="j_keepall_f",
+            on_click=AT._keep_rest,  # noqa: SLF001 - the existing bulk keep (one audit line per item)
+            args=(c.sid, small),
+            help=t("judge.keep_small_tip"),
+            width="stretch",
+        )
+
+
+def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
+    jid = r["id"]
+    cands = r.get("candidates") or []
+    ch = stg.get(jid) or {}
+    adopted = any(AT.applied(r, cd) for cd in cands)
+    state = "on" if adopted else ("sel" if ch else "off")
+    with st.container(key=f"kvjrow_{state}_{jid}"):
+        n_, it, cd_, im, stt = st.columns([0.3, 2.1, 4.6, 1.4, 1.0], vertical_alignment="center")
+        n_.markdown(f'<span class="kv-jn">{r.get("rank") or i}</span>', unsafe_allow_html=True)
+        it.markdown(
+            f'<span class="kv-ji">{kit.tip_wrap(kit.esc(str(r["item"])[:60]), (r.get("detail") or "") + " · " + str(r["category"]))}</span>',
+            unsafe_allow_html=True,
+        )
+        with cd_:
+            if cands:
+                with st.container(horizontal=True, key=f"kvcands_{jid}", gap="small"):
+                    for j, cd in enumerate(cands):
+                        on = AT.applied(r, cd)
+                        sel = ch.get("action") == "candidate" and ch.get("candidate") == j
+                        cur = not on and not sel and _is_current(c, cd)
+                        st.button(
+                            cand_label(cd),
+                            help=AT._short(cd["label"]),  # noqa: SLF001
+                            key=f"jc_f_{jid}_{j}" + ("_on" if on else ("_sel" if sel else ("_cur" if cur else ""))),
+                            on_click=_toggle_pick,
+                            args=(c.sid, jid, j),
+                            width="content",
+                        )
+            else:
+                st.markdown(f'<span class="kv-js">{kit.esc(t("judge.check_only"))}</span>', unsafe_allow_html=True)
+        imp = r.get("impact")
+        w = abs(imp) / imax * 100 if F.ok(imp) else 0
+        col = V4["chart_mark"] if F.ok(imp) and imp >= 0 else V4["chart_neg"]
+        itxt = impact_text(c, r)
+        cls = "" if F.ok(imp) else " na"
+        im.markdown(
+            f'<div class="kv-imp{cls}"><span class="bar"><i style="width:{w:.0f}%;background:{col}"></i></span><b>{kit.esc(itxt)}</b></div>',
+            unsafe_allow_html=True,
+        )
+        if ch:
+            stx, scls = (t("judge.st.staged") if ch["action"] == "candidate" else t("judge.st.keep_staged")), "sel"
+        else:
+            stx, scls = t("judge.status." + STATUS_KEY.get(r["status"], "pending")), kind(r)
+        stt.markdown(f'<span class="kv-js {scls}">{kit.esc(stx)}</span>', unsafe_allow_html=True)
+        xkey = f"jx_{jid}"
+        if st.session_state.get("judge_open") == jid:
+            st.session_state[xkey] = True
+            st.session_state.pop("judge_open", None)
+        with st.expander(t("judge.more"), key=xkey):
+            detail(c, AT, r, ch)
+
+
+def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
+    """근거 · 자동 진단 대안 · 처리 기록 (left) and 판단 메모 · 기본 유지 / 되돌리기 · direct input (right)."""
+    from app.wb import fields as FD
+
+    jid = r["id"]
+    a, b = st.columns([1, 1], gap="medium")
+    with a:
+        ev = [x for x in (r.get("detail"),) if x]
+        body = "".join(f"<li>{kit.esc(x)}</li>" for x in ev) or f"<li>{kit.esc(t('judge.no_detail'))}</li>"
+        alt = f'<p class="kv-note">{kit.esc(t("judge.alt", x=r["alternative"]))}</p>' if r.get("alternative") else ""
+        res = r.get("resolution") or {}
+        rec = (
+            f'<p class="kv-note">{kit.esc(t("judge.record", v=res.get("v"), why=res.get("reason") or t("judge.no_reason")))}</p>'
+            if res
+            else ""
+        )
+        st.markdown(
+            f'<div class="kv-jd kv-root"><b class="kv-ht">{kit.esc(t("judge.evidence"))}</b><ul>{body}</ul>{alt}{rec}</div>',
+            unsafe_allow_html=True,
+        )
+    with b:
+        if r["category"] == "희석증권":  # P7-U1F D-3: a check item - two ways of handling (immediate, as before)
+            st.text_input(t("judge.memo"), key=f"jr_f_{jid}", placeholder=t("judge.memo_dil_ph"))
+            x, y = st.columns(2)
+            x.button(
+                t("judge.dil.keep"), key=f"jk_f_{jid}", on_click=AT._do, args=(c.sid, jid, "keep"),  # noqa: SLF001
+                kwargs={"rkey": f"jr_f_{jid}"}, width="stretch", help=t("judge.dil.keep_tip"),
+            )  # fmt: skip
+            y.button(
+                t("judge.dil.note"), key=f"jn_f_{jid}", on_click=AT._do, args=(c.sid, jid, "note"),  # noqa: SLF001
+                kwargs={"rkey": f"jr_f_{jid}"}, width="stretch", help=t("judge.dil.note_tip"),
+            )  # fmt: skip
+            return
+        st.text_input(t("judge.memo"), key=f"jr_f_{jid}", placeholder=t("judge.memo_ph"), help=t("judge.memo_tip"))
+        x, y, _ = st.columns([1.2, 1, 1.4])
+        x.button(
+            t("judge.keep"),
+            key=f"jk_f_{jid}",
+            on_click=_stage_keep,
+            args=(c.sid, jid),
+            width="stretch",
+            disabled=ch.get("action") == "keep",
+        )
+        y.button(t("judge.undo"), key=f"ju_f_{jid}", on_click=_unstage, args=(c.sid, jid), type="tertiary", disabled=not ch)
+        fields = r.get("direct_fields") or []
+        if fields:
+            p, q, d = st.columns([2, 2, 1], vertical_alignment="bottom")
+            fld = p.selectbox(
+                t("judge.direct_field"),
+                fields,
+                format_func=lambda f: tx.plain_words(AT.lab(f)),
+                key=f"jf_f_{jid}",
+            )
+            if fld == "peers":
+                q.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")
+            elif fld == "premium":
+                q.selectbox(t("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
+            elif fld == "fade_reinvest":
+                q.selectbox(t("judge.rule"), list(M.spec.FADE_REINVEST), format_func=M.spec.FADE_REINVEST.get, key=f"jv_f_{jid}")
+            else:
+                unit = " (%)" if fld in FD.PCT_FIELDS else (" (백만원)" if fld.endswith("_mn") else "")
+                q.text_input(t("judge.direct") + unit, value=FD.to_text(fld, M.current_value(c.o, c.s, fld)), key=f"jv_f_{jid}")
+            d.button(
+                t("judge.apply"),
+                key=f"jd_f_{jid}",
+                on_click=AT._do,  # noqa: SLF001 - immediate, as before
+                args=(c.sid, jid, "direct"),
+                kwargs={"fkey": f"jf_f_{jid}", "vkey": f"jv_f_{jid}", "rkey": f"jr_f_{jid}"},
+                width="stretch",
+                help=t("judge.apply_tip"),
+            )
+
+
+# ---------------------------------------------------------------- right column
+
+
+def preview(c: nav.Ctx, rows: list[dict]) -> None:
+    o, s = c.o, c.s
+    stg = stage(c.sid)
+    byid = {r["id"]: r for r in rows}
+    v = M.version(s)["v"]
+    r_now = M.result(o, s, c.mode)
+    ps = r_now.get("per_share")
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("judge.pv.title"))}</b><span class="kv-h-sub">{kit.esc(t("judge.pv.sub"))}</span></div>',
+        unsafe_allow_html=True,
+    )
+    items, single = [], None
+    for jid, ch in stg.items():
+        r = byid.get(jid)
+        if not r:
+            continue
+        if ch["action"] == "candidate":
+            cd = (r.get("candidates") or [])[ch["candidate"]]
+            pv = M.candidate_preview(o, s, c.mode, cd["field"], cd["value"])
+            after, before = pv.get("after"), pv.get("before")
+            dlt = after - before if F.ok(after) and F.ok(before) else None
+            items.append((r["item"], cand_label(cd), dlt, after))
+            single = (after, dlt)
+        else:
+            items.append((r["item"], t("judge.keep"), 0.0, ps))
+    big = F.won0(ps)
+    delta = ""
+    if len(items) == 1 and single and F.ok(single[0]):
+        big = F.won0(single[0])
+        d = single[1]
+        colour = V4["pass"] if (d or 0) >= 0 else V4["fail"]
+        delta = f'<span class="d" style="color:{colour}">{kit.esc(F.signed(d) if F.ok(d) and abs(d) >= 0.5 else t("judge.pv.nochange"))}</span>'
+    arrow = f'<span class="a">→</span><span class="b">{kit.esc(big)}</span>{delta}' if items and len(items) == 1 else ""
+    now = f'<span class="b">{kit.esc(F.won0(ps))}</span>' if not arrow else f'<span class="c">v{v} {kit.esc(F.won0(ps))}</span>'
+    html = [f'<div class="kv-pv kv-root">{now}{arrow}</div>']
+    if v >= 1:
+        try:
+            ps0 = M.result(o, s, c.mode, 0).get("per_share")
+            html.append(f'<p class="kv-note">{kit.esc(t("judge.pv.v0", a=F.won0(ps0), v=v, b=F.won0(ps)))}</p>')
+        except M.NeedInput:
+            pass
+    if len(items) > 1:
+        html.append(f'<div class="kv-pvmulti">{kit.esc(t("judge.pv.multi"))}</div>')
+    if items:
+        html.append(
+            '<div class="kv-pvl">'
+            + "".join(
+                f"<div><span>{kit.esc(str(it)[:28])} → <b>{kit.esc(lab)}</b></span><b>{kit.esc(F.signed(d) if F.ok(d) else t('judge.pv.on_save'))}</b></div>"
+                for it, lab, d, _ in items
+            )
+            + "</div>"
+        )
+    else:
+        html.append(f'<p class="kv-note">{kit.esc(t("judge.pv.none"))}</p>')
+    st.markdown("".join(html), unsafe_allow_html=True)
+    st.button(
+        t("judge.save_n", n=len(stg)) if stg else t("judge.save"),
+        key="j_save",
+        type="primary",
+        disabled=not stg,
+        on_click=_save,
+        args=(c.sid,),
+        width="stretch",
+        help=t("judge.save_tip"),
+    )
+    st.button(t("judge.undo_all"), key="j_unstage_all", disabled=not stg, on_click=_unstage_all, args=(c.sid,), width="stretch")
+
+
+def assumption_rows(c: nav.Ctx) -> list[tuple[str, str, str]]:
+    """(label, value, tag) of the current assumptions: WACC from the result, then the fields; tag 'auto' | 'person'
+    (changed in this session) | 'person_default' (the draft's human block)."""
+    o, s = c.o, c.s
+    ov = M.version(s)["overrides"]
+    r = M.result(o, s, c.mode)
+    out = [("WACC", F.pct_l(r.get("wacc")), "auto")]
+    for f in ASSUMPTIONS:
+        if not M.applicable(o, f):
+            continue
+        try:
+            v = M.current_value(o, s, f)
+        except Exception:  # noqa: BLE001 - a field without a value is left out
+            continue
+        if v is None:
+            continue
+        tag = "person" if f in ov else ("person_default" if f in HUMAN_DEFAULT else "auto")
+        from app.wb.pages import assume_tab as AT
+
+        out.append((AT.lab(f), M.spec.fmt(f, v), tag))
+    return out
+
+
+def assumptions(c: nav.Ctx) -> None:
+    v = M.version(c.s)["v"]
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("judge.as.title"))}</b><span class="kv-h-sub">v{v}</span></div>',
+        unsafe_allow_html=True,
+    )
+    body = "".join(
+        f'<div><span>{kit.esc(k)}</span><b>{kit.esc(val)}</b><i class="{tag}">{kit.esc(t("judge.tag." + tag))}</i></div>'
+        for k, val, tag in assumption_rows(c)
+    )
+    st.markdown(
+        f'<div class="kv-asl kv-root">{body}</div><p class="kv-note">{kit.esc(t("judge.as.foot"))}</p>', unsafe_allow_html=True
+    )
+
+
+# ---------------------------------------------------------------- page part
+
+
+def render(c: nav.Ctx) -> None:
+    from app.wb import components as ui
+
+    rows = rows_of(c)
+    head(c, rows)
+    filters(c, rows)
+    flash = st.session_state.pop("judge_flash", None)
+    if flash:
+        (st.success if flash[0] else st.error)(flash[1])
+    shown = visible(c, rows)
+    cat_select(c, rows)
+    with st.container(key="wjrow"):
+        tcol, mcol, rcol = st.columns([1.05, 4.7, 1.75], gap="small")
+        with tcol, ui.card("jtree"):
+            tree(c, rows)
+        with mcol, ui.card("judge"):
+            table(c, rows, shown)
+        with rcol:
+            with ui.card("jpreview"):
+                preview(c, rows)
+            with ui.card("jassum"):
+                assumptions(c)
+
+
+def css() -> str:
+    v, r, sz = V4, K.V4_RADIUS, K.V4_SIZE
+    card = f"background: {v['card']}; border: 1px solid {v['card_line']}; border-radius: {r['card']}px; box-shadow: none; padding: 12px 14px;"
+    return f"""
+.st-key-wjudge, .st-key-wjudge * {{ font-variant-numeric: tabular-nums; }}
+.st-key-wjudge [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.st-key-wjudge [class*="st-key-card_"] {{ {card} gap: 6px; }}
+.kv-jsub {{ font-size: 12px; color: {v["text_2"]}; }}
+.st-key-jfilters [data-testid="stButtonGroup"] button, .st-key-jsort [data-testid="stButtonGroup"] button {{ min-height: 30px; border-radius: 999px !important; padding: 0 12px; }}
+.st-key-jfilters [data-testid="stButtonGroup"] {{ gap: 6px; flex-wrap: wrap; }}
+.st-key-jfilters [data-testid="stButtonGroup"] button p {{ font-size: 12px; font-weight: 700; white-space: nowrap; }}
+.st-key-jfilters [data-testid="stButtonGroup"] button[aria-checked="true"], .st-key-jfilters [data-testid="stButtonGroup"] button[data-selected="true"] {{
+  background: {v["accent_bg"]} !important; border-color: {v["accent"]} !important; }}
+.st-key-jfilters [data-testid="stButtonGroup"] button[aria-checked="true"] p, .st-key-jfilters [data-testid="stButtonGroup"] button[data-selected="true"] p {{ color: {v["accent_bg_text"]} !important; }}
+.st-key-jsort [data-testid="stButtonGroup"] button p {{ font-size: 12px; }}
+.kv-jprog {{ display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: {v["text_2"]}; }}
+.kv-jprog span {{ display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }}
+.kv-jprog i {{ display: inline-block; width: 8px; height: 8px; border-radius: 2px; }}
+.kv-jprog i.a {{ background: {v["accent"]}; }} .kv-jprog i.k {{ background: {v["out"]}; }}
+.kv-jprog i.n {{ border: 1px solid {v["text_3"]}; box-sizing: border-box; }}
+.kv-jprog .bar {{ width: 120px; height: 6px; border-radius: 3px; background: {v["segment_bg"]}; overflow: hidden; display: inline-flex; gap: 0; }}
+.kv-jprog .bar b {{ display: block; height: 100%; }}
+.st-key-wjrow > div > div[data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+.st-key-wjrow > div > div > div[data-testid="stColumn"] {{ display: flex; flex-direction: column; }}
+.st-key-wjrow > div > div > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {{ flex: 1 1 auto; }}
+.st-key-wjrow > div > div > div[data-testid="stColumn"] > div > div:last-child {{ flex: 1 1 auto; display: flex; flex-direction: column; }}
+.st-key-wjrow > div > div > div[data-testid="stColumn"] > div > div:last-child > [class*="st-key-card_"] {{ flex: 1 1 auto; }}
+.kv-tree-h {{ font-size: 12px; font-weight: 700; color: {v["text_2"]}; padding: 0 2px 4px; }}
+.st-key-card_jtree [data-testid="stButton"] button {{ justify-content: flex-start; min-height: 30px; height: auto; padding: 4px 8px; border: none; background: transparent;
+  border-radius: {r["chip"]}px; box-shadow: none; }}
+.st-key-card_jtree [data-testid="stButton"] button > div {{ width: 100%; justify-content: flex-start; min-width: 0; }}
+.st-key-card_jtree [data-testid="stButton"] button p {{ font-size: 12px; font-weight: 500; color: {v["text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }}
+.st-key-card_jtree [data-testid="stButton"] button:hover {{ background: {v["bg"]}; }}
+.st-key-card_jtree [data-testid="stVerticalBlock"] {{ gap: 1px; }}
+.kv-tree-l {{ display: flex; flex-direction: column; gap: 3px; border-top: 1px solid {v["card_line_in"]}; padding-top: 8px; margin-top: 6px; font-size: 11px; color: {v["text_3"]}; }}
+.kv-tree-l i {{ display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }}
+.kv-tree-l i.g {{ background: {v["pass"]}; }} .kv-tree-l i.o {{ background: {v["chart_mark"]}; }}
+.kv-tree-l i.n {{ box-shadow: inset 0 0 0 1.5px {v["text_3"]}; }}
+.st-key-jcatsel {{ display: none; }}
+.st-key-wjtable {{ overflow-x: auto; gap: 0 !important; }}
+.st-key-wjtable > div {{ min-width: 700px; }}
+.kv-jh2 {{ grid-template-columns: 0.3fr 2.1fr 4.6fr 1.4fr 1.0fr !important; min-width: 700px; }}
+.st-key-wjtable [class*="st-key-kvjrow_"] {{ gap: 0 !important; padding-bottom: 2px; }}
+[class*="st-key-kvjrow_sel_"] {{ border-left-color: {v["accent_hover"]}; background: {v["accent_bg"]}; }}
+.kv-js.adopt {{ color: {v["accent"]}; font-weight: 700; }}
+.kv-js.keep {{ color: {v["out"]}; font-weight: 700; }}
+.kv-js.sel {{ color: {v["accent_hover"]}; font-weight: 700; }}
+.kv-imp.na b {{ font-size: 11px; font-weight: 400; color: {v["text_3"]}; }}
+[class*="st-key-jc_f_"] button {{ min-height: {sz["candidate_h"]}px !important; height: auto; padding: 3px 10px !important; border-radius: {r["chip"]}px !important;
+  background: {v["card"]} !important; border: 1px solid {v["input_border"]} !important; box-shadow: none !important; }}
+[class*="st-key-jc_f_"] button p {{ font-size: 12px !important; color: {v["text"]} !important; white-space: nowrap; }}
+[class*="st-key-jc_f_"][class*="_on"] button, [class*="st-key-jc_f_"][class*="_cur"] button, [class*="st-key-jc_f_"][class*="_sel"] button {{
+  background: {v["accent_bg"]} !important; border-color: {v["accent"]} !important; }}
+[class*="st-key-jc_f_"][class*="_on"] button p, [class*="st-key-jc_f_"][class*="_cur"] button p, [class*="st-key-jc_f_"][class*="_sel"] button p {{ color: {v["accent_bg_text"]} !important; }}
+[class*="st-key-jc_f_"][class*="_on"] button p, [class*="st-key-jc_f_"][class*="_sel"] button p {{ font-weight: 700 !important; }}
+[class*="st-key-jx_"] details {{ border: none !important; background: transparent; }}
+[class*="st-key-jx_"] summary {{ padding: 0 0 0 30px !important; min-height: 22px; }}
+[class*="st-key-jx_"] summary p {{ font-size: 11px !important; color: {v["text_3"]} !important; }}
+.kv-jd ul {{ margin: 4px 0; padding-left: 16px; font-size: 12px; line-height: 1.6; color: {v["chart_line"]}; }}
+.kv-pv {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }}
+.kv-pv .c {{ font-size: 14px; color: {v["text_3"]}; }}
+.kv-pv .a {{ color: {v["text_3"]}; }}
+.kv-pv .b {{ font-size: 22px; font-weight: 700; color: {v["text"]}; }}
+.kv-pv .d {{ font-size: 13px; font-weight: 700; }}
+.kv-pvmulti {{ font-size: 12px; color: {v["hold"]}; background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; border-radius: {r["chip"]}px; padding: 6px 8px; line-height: 1.5; margin-top: 6px; }}
+.kv-pvl {{ display: flex; flex-direction: column; gap: 5px; border-top: 1px solid {v["card_line_in"]}; padding-top: 8px; margin-top: 8px; }}
+.kv-pvl div {{ display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: {v["chart_line"]}; }}
+.kv-asl div {{ display: grid; grid-template-columns: 1fr auto 52px; gap: 6px; align-items: center; min-height: 26px; border-bottom: 1px solid {v["card_line_in"]}; font-size: 12px; }}
+.kv-asl span {{ color: {v["text_2"]}; }}
+.kv-asl b {{ text-align: right; font-weight: 700; color: {v["text"]}; }}
+.kv-asl i {{ justify-self: end; font-style: normal; font-size: 11px; font-weight: 700; border-radius: {r["badge"]}px; padding: 1px 6px; background: {v["chart_bg"]}; color: {v["text_2"]}; white-space: nowrap; }}
+.kv-asl i.person, .kv-asl i.person_default {{ background: {v["hold_chip"]}; color: {v["hold"]}; }}
+@media (max-width: 1100px) {{
+  .st-key-wjrow > div > div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
+  .st-key-wjrow > div > div > div[data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100% !important; width: 100% !important; }}
+  .st-key-wjrow > div > div > div[data-testid="stColumn"]:first-child {{ display: none !important; }}
+  .st-key-jcatsel {{ display: block; }}
+}}
+"""

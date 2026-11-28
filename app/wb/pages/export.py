@@ -13,17 +13,20 @@ import streamlit as st
 from app.wb import components as ui
 from app.wb import fmt as F
 from app.wb import jobs as JB
+from app.wb import kit, nav
 from app.wb import model as M
-from app.wb import nav
-from app.wb.tokens import COLOR as T  # KVI2 R2: colours from the tokens
+from app.wb import tokens as K
+from app.wb.i18n import lang, t
+
+V4 = K.V4
 
 MIME = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
 }
-PUBLIC_WAIT = "공개 서버(무료)에서는 엑셀·보고서까지 1~2분 걸릴 수 있습니다(개발 PC 측정: 확정 → 엑셀 약 20초)"  # P7-U5 U5-8
-DEPLOY_TIP = "엑셀 수식으로 다시 계산한 값과 엔진 값이 같은지 대조한 결과"
+PUBLIC_WAIT = "공개 서버(무료)에서는 엑셀·보고서까지 1~2분 걸릴 수 있습니다(개발 PC 측정: 확정 → 엑셀 약 20초)"  # P7-U5 U5-8 (ex.public_wait)
+DEPLOY_TIP = "엑셀 수식으로 다시 계산한 값과 엔진 값이 같은지 대조한 결과"  # (ex.deploy_tip)
 MEMOS = [
     ("method", "평가방법 선택 근거·채택·가중치", "DCF 채택 이유, 상대가치·경영권 거래의 역할"),
     ("norm", "정상화 조정 (비경상 손익)", "과거 이익의 일회성 손익·영업 외 항목 처리"),
@@ -35,32 +38,66 @@ MEMOS = [
 
 
 def render(c: nav.Ctx) -> None:
-    a, b = st.columns(2, gap="medium")
-    with a:
-        with ui.card("memos"):
-            memos(c)
-    with b:
-        with ui.card("confirm"):
-            ui.h2("확정 · 내보내기")
-            with st.expander("평가 목적 · 전제 · 평가자", expanded=not bool(c.s.get("engagement"))):
-                _engagement(c)
-            preflight(c)
-            if c.mode == "pc":
-                _confirm(c)
-            else:
-                _public(c)
-        with ui.card("live", plain=True):
-            if c.mode == "pc":
-                _live(c)
-    with ui.card("outputs"):
-        _outputs(c)
+    """KVI2 R3-3 (config/r3_3.yaml R3-3-2, mockup export.dc.html): head / 확정 전 점검 · 평가 정보 · 보고서 작성 칸 (left) |
+    the confirm card (state chip, value, confirm -> ask -> 4-step progress -> downloads or failure + retry), what the files
+    hold, the version comparison (right) / the made-files table. The confirm flow, the polling and the failure handling
+    are today's functions (R1-2, R1-F)."""
+    from app.wb import workhead as W
+    from app.wb.pages import summary
+
+    st.markdown(f"<style>{W.css()}{summary.css()}{css()}</style>", unsafe_allow_html=True)
+    with st.container(key="wexport"):
+        head(c)
+        with st.container(key="wxrow"):
+            a, b = st.columns([1.55, 1], gap="medium")
+            with a:
+                with ui.card("precheck"):
+                    preflight(c)
+                with ui.card("engage"):
+                    _engagement(c)
+                with ui.card("memos"):
+                    memos(c)
+            with b:
+                with ui.card("confirm"):
+                    confirm_card(c)
+                with ui.card("live", plain=True):
+                    if c.mode == "pc":
+                        _live(c)
+                with ui.card("inside"):
+                    inside(c)
+                with ui.card("vcompare"):
+                    version_compare(c)
+        with ui.card("outputs"):
+            _outputs(c)
+
+
+def head(c: nav.Ctx) -> None:
+    """Title + 'v1 · 채택 1 · 기본 유지 1 · 평가기준일' (the processed judgement counts of the session)."""
+    from app.wb import shell
+    from app.wb.pages import judge
+
+    rows = judge.rows_of(c)
+    n_a = sum(1 for r in rows if judge.kind(r) == "adopt")
+    n_k = sum(1 for r in rows if judge.kind(r) == "keep")
+    v = M.version(c.s)["v"]
+    st.markdown(
+        f'<div class="kv-wstitle kv-root"><h1>{kit.esc(t("ex.title"))}</h1>'
+        f'<span class="kv-jsub">{kit.esc(t("ex.sub", v=v, a=n_a, k=n_k, d=c.o.cfg["meta"]["as_of"]))}</span></div>',
+        unsafe_allow_html=True,
+    )
+    shell.snapshot_band(c)
+
+
+def _hd(title: str, right: str = "") -> None:
+    r = f'<span class="kv-h-sub kv-hr">{kit.esc(right)}</span>' if right else ""
+    st.markdown(f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(title)}</b>{r}</div>', unsafe_allow_html=True)
 
 
 def memos(c: nav.Ctx) -> None:
     s = c.s
     cur = s.get("memos") or {}
     done = sum(1 for k, _, _ in MEMOS if cur.get(k))
-    ui.h2("보고서 작성 칸", "평가자 작성", f"{done}/6 작성")
+    _hd(t("ex.memos"), t("ex.memos_n", n=done))
     d = M.differs_from_practice(s, M.result(c.o, s, c.mode), c.o) if c.o else []
     with st.form("memo_form", border=False):
         vals = {}
@@ -68,11 +105,12 @@ def memos(c: nav.Ctx) -> None:
             hint = ph
             if k == "reason" and d:
                 hint = f"{ph}: " + ", ".join(f"{x['item']} {x['ours']}" for x in d)
-            with st.expander(f"{title} · {'작성' if cur.get(k) else '미작성'}", expanded=False):
+            title, hint = t(f"ex.memo.{k}"), (hint if hint != ph else t(f"ex.memo.{k}_ph"))
+            with st.expander(f"{title} · {t('ex.memo.done') if cur.get(k) else t('ex.memo.todo')}", expanded=False):
                 vals[k] = st.text_area(
                     title, value=cur.get(k, ""), key=f"memo_{k}", placeholder=hint, label_visibility="collapsed", height=110
                 )
-        ok = st.form_submit_button("작성 칸 저장")
+        ok = st.form_submit_button(t("ex.memo.save"))
     if ok:
         r = M.S.set_memos(M.load(c.sid), vals)
         if not r.get("noop"):
@@ -81,50 +119,57 @@ def memos(c: nav.Ctx) -> None:
 
 def _engagement(c: nav.Ctx) -> None:
     """P7-X2b: the three engagement fields of the session (saved with an audit entry; no new version)."""
+    _hd(t("ex.engage"), t("ex.engage_sub"))
     e = c.s.get("engagement") or {}
-    purpose = st.text_input("평가 목적", value=e.get("purpose", ""), key="eng_purpose", placeholder="방법론 예시(기본)")
-    premise = st.text_input("평가 전제", value=e.get("premise", ""), key="eng_premise", placeholder="계속기업(기본)")
-    who = st.text_input("평가자", value=e.get("evaluator", ""), key="eng_evaluator", placeholder="(비워 두면 표시 안 함)")
-    if st.button("저장", key="eng_save"):
+    a, b, d = st.columns(3)
+    purpose = a.text_input(t("ex.purpose"), value=e.get("purpose", ""), key="eng_purpose", placeholder=t("ex.purpose_ph"))
+    premise = b.text_input(t("ex.premise"), value=e.get("premise", ""), key="eng_premise", placeholder=t("ex.premise_ph"))
+    who = d.text_input(t("ex.evaluator"), value=e.get("evaluator", ""), key="eng_evaluator", placeholder=t("ex.evaluator_ph"))
+    if st.button(t("ex.save"), key="eng_save"):
         r = M.S.set_engagement(M.load(c.sid), {"purpose": purpose, "premise": premise, "evaluator": who})
         if not r.get("noop"):
             st.rerun()
 
 
-def preflight(c: nav.Ctx) -> None:
+def preflight_rows(c: nav.Ctx) -> list[dict]:
+    """The four checks before confirming: {key, name, value, warn, go} (go = the page that fixes it, or None)."""
     s = c.s
     n, ptxt = pending_text(c)
     done = sum(1 for k, _, _ in MEMOS if (s.get("memos") or {}).get(k))
     st_ = M.status(c.o, s)
     mk = M.market(c.o, s, c.mode)
     ex = (s.get("public_inputs") or {}).get("example") and c.mode == "public"
-    rows = [
-        ("미처리 판단", f"{ptxt.removeprefix('미처리 ')} (보고서에 표시)" if n else "없음", bool(n)),
-        ("보고서 작성 칸", f"{done}/6", done < 6),
-        ("평가 보류", "있음 · 확정하면 확정값이 대표값" if st_["hold"] else "없음", st_["hold"]),
-        (
-            "주가 입력",
-            (
-                (
-                    "미입력 · 예시 시세로 계산(엑셀·보고서에 '미입력(예시)' 표시)"
-                    if not M.price_entered(s, c.mode)
-                    else "입력됨" + (" · 예시" if ex else "")
-                )
-                if mk.get("close")
-                else "없음 (블록가 제외)"
-            ),
-            not mk.get("close") or not M.price_entered(s, c.mode),
-        ),
-    ]
-    st.markdown(
-        "<div class='wb-lines'>"
-        + "".join(
-            f"<div><span>{ui.esc(k)}</span><span style='color:{T['warn_text'] if w else T['ok_text']}'>{ui.esc(v)}</span></div>"
-            for k, v, w in rows
+    if not mk.get("close"):
+        price, pw = t("ex.pf.price_none"), True
+    elif not M.price_entered(s, c.mode):
+        price, pw = t("ex.pf.price_example"), True
+    else:
+        price, pw = t("ex.pf.price_on") + (t("ex.pf.price_ex") if ex else ""), False
+    return [
+        {"key": "pending", "name": t("ex.pf.pending"), "value": t("ex.pf.pending_v", x=ptxt.removeprefix("미처리 ")) if n else t("ex.pf.none"),
+         "warn": bool(n), "go": "assume" if n else None},
+        {"key": "memos", "name": t("ex.pf.memos"), "value": f"{done}/6", "warn": done < 6, "go": None},
+        {"key": "hold", "name": t("ex.pf.hold"), "value": t("ex.pf.hold_on") if st_["hold"] else t("ex.pf.none"),
+         "warn": st_["hold"], "go": "summary" if st_["hold"] else None},
+        {"key": "price", "name": t("ex.pf.price"), "value": price, "warn": pw, "go": "summary" if pw and c.mode == "public" else None},
+    ]  # fmt: skip
+
+
+def preflight(c: nav.Ctx) -> None:
+    rows = preflight_rows(c)
+    _hd(t("ex.pf.title"), t("ex.pf.sub"))
+    for r in rows:
+        a, b = st.columns([5, 1.4], vertical_alignment="center")
+        col = V4["hold"] if r["warn"] else V4["pass"]
+        a.markdown(
+            f'<div class="kv-pf kv-root"><i style="background:{col}"></i><span class="n">{kit.esc(r["name"])}</span>'
+            f'<span class="v" style="color:{col}">{kit.esc(r["value"])}</span></div>',
+            unsafe_allow_html=True,
         )
-        + "</div>",
-        unsafe_allow_html=True,
-    )
+        if r["go"]:
+            b.button(t("ex.pf.go." + r["key"]), key=f"pf_go_{r['key']}", type="tertiary", on_click=nav.go, args=(r["go"],))
+        elif r["key"] == "memos" and r["warn"]:
+            b.markdown(f'<span class="kv-note">{kit.esc(t("ex.pf.memos_below"))}</span>', unsafe_allow_html=True)
 
 
 def _confirm(c: nav.Ctx) -> None:
@@ -139,13 +184,13 @@ def _confirm(c: nav.Ctx) -> None:
         st.warning(ask)
         a, b = st.columns([2.4, 1])  # P7-U4: room for the whole button label
         go_ = a.button(btn, key="confirm_yes", type="primary", disabled=busy, width="stretch")
-        if b.button("취소", key="confirm_no", width="stretch"):
+        if b.button(t("ex.cancel"), key="confirm_no", width="stretch"):
             st.session_state.pop("confirm_ask", None)
             st.rerun()
     else:
         go_ = False
         ok_ = conf.get("v") == v and not JB.failure(conf)  # KVI2 R1-F: a failed record is not the confirmed version
-        label = f"v{v} 확정됨 · 다시 만들기" if ok_ else f"v{v} 확정 → 파일 생성"  # P7-U5 U5-9
+        label = t("ex.redo", v=v) if ok_ else t("ex.go", v=v)  # P7-U5 U5-9
         if st.button(label, key="confirm_btn", type="primary", disabled=busy, width="stretch"):
             if n_all:
                 st.session_state["confirm_ask"] = v
@@ -158,8 +203,8 @@ def _confirm(c: nav.Ctx) -> None:
     ps = JB.prepared_state(c.sid)
     if ps and ps.get("state") in ("building", "ready") and not busy:
         st.markdown(
-            f"<p class='wb-kpi-note' title='세션을 열면 지금 상태의 엑셀을 미리 만들어 둡니다(확정 전에는 기록·내려받기 없음, 가정이 바뀌면 버리고 새로 만듦)'>"
-            f"미리 만든 엑셀: v{ps.get('v')} {'준비됨' if ps['state'] == 'ready' else '만드는 중'}</p>",
+            f"<p class='wb-kpi-note' title='{ui.attr(t('ex.prepared_tip'))}'>"
+            f"{ui.esc(t('ex.prepared', v=ps.get('v'), st=t('ex.st.ready') if ps['state'] == 'ready' else t('ex.st.making')))}</p>",
             unsafe_allow_html=True,
         )
 
@@ -195,20 +240,21 @@ def _session_file(c: nav.Ctx, key: str) -> None:
     from src.workbench import sessionfile as SF
 
     st.download_button(
-        "세션 파일 (.json)",
+        t("ex.dl.session"),
         SF.dump(M.load(c.sid)),
         file_name=f"kvi_session_{c.s['code']}_{c.sid[-3:]}.json",
         mime="application/json",
         key=key,
         width="stretch",
-        help="이어서 작업(가정·판단 기록·시세 입력, 서명 포함)",
+        help=t("ex.dl.session_tip"),
     )
 
 
 def _queued(j: dict) -> None:
     """Fix C4-F5: more confirmations than the server runs at once -> this one waits its turn."""
+    secs = f"{j['elapsed']:.0f}"
     st.markdown(
-        f"<p style='font-size:14px'>{ui.badge('대기 중')} 앞에 {j['ahead']}건 — 동시에 만들 수 있는 수를 넘어 차례를 기다립니다({j['elapsed']:.0f}초)</p>",
+        f"<p style='font-size:14px'>{ui.badge(t('ex.queued'))} {ui.esc(t('ex.queued_txt', n=j['ahead'], s=secs))}</p>",
         unsafe_allow_html=True,
     )
 
@@ -222,8 +268,8 @@ def _problem(c: nav.Ctx, mode: str, oc: dict) -> bool:
     """P7-U3 U3-1: a confirmation that failed, ended without a result or does not answer says why and offers a retry."""
     if oc["state"] not in ("stalled", "failed", "empty"):
         return False
-    st.error(oc["why"] + " — [다시 시도]를 누르세요." + (f" 기록: {oc['log']}" if oc.get("log") else ""))
-    st.button("다시 시도", key=f"retry_{mode}", type="primary", on_click=_retry, args=(c.sid, mode))
+    st.error(oc["why"] + t("ex.retry_hint") + (t("ex.log", x=oc["log"]) if oc.get("log") else ""))
+    st.button(t("state.calc_error.action"), key=f"retry_{mode}", type="primary", on_click=_retry, args=(c.sid, mode))
     return True
 
 
@@ -251,6 +297,8 @@ def pending_text(c: nav.Ctx) -> tuple[int, str]:
     n_j = shell.tab_counts(c)["assume"]
     n_all = M.S.pending(c.s)
     n_e = n_all - n_j
+    if lang() == "en":
+        return n_all, t("ex.pending_txt", n=n_j) + (t("ex.pending_e", n=n_e) if n_e else "")
     txt = f"미처리 {n_j}건" + (f" + 공시 확인 {n_e}건(공시·이벤트 탭)" if n_e else "")
     return n_all, txt
 
@@ -264,6 +312,10 @@ def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
     n_all, ptxt = pending_text(c)
     n_j = shell.tab_counts(c)["assume"]
     n_e = n_all - n_j
+    if lang() == "en":
+        ask = t("ex.ask", left=ptxt, v=v)
+        btn = t("ex.btn_left", n=n_all, j=n_j) + (t("ex.btn_left_e", e=n_e) if n_e else "") + t("ex.btn_left_end")
+        return n_all, ask, btn
     ask = f"{J(ptxt, '을')} 남긴 채 {J(f'v{v}', '을')} 확정할까요? (남은 항목은 보고서에 '미처리'로 기록)"
     btn = f"남은 {n_all}건(판단 {n_j}" + (f" + 공시 확인 {n_e}" if n_e else "") + ") 두고 확정"
     return n_all, ask, btn
@@ -276,7 +328,7 @@ def _alive(j: dict | None) -> bool:
 
 def _refresh(mode: str) -> None:
     """KVI2 R1-2: no timer once the job has ended - the status is drawn once, a button draws it again."""
-    st.button("새로 고침", key=f"live_refresh_{mode}", help="확정 작업 상태를 다시 읽습니다")
+    st.button(t("ex.refresh"), key=f"live_refresh_{mode}", help=t("ex.refresh_tip"))
 
 
 def _live(c: nav.Ctx) -> None:
@@ -320,34 +372,32 @@ def _live_body(c: nav.Ctx) -> None:
         or (last.get("at") or "") < time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(j["started"]))
     ):
         v, xlsx, docx, recon = j["v"], j["xlsx"], j["docx"], j["reconcile"]
-        head = f"확정 v{v} · 시작 {j['elapsed']:.0f}초 전"
+        head = t("ex.head_run", v=v, s=f"{j['elapsed']:.0f}")
         secs, per = j["excel_seconds"], None
     elif last:
         outs = last.get("outputs") or {}
         v, xlsx, docx = last.get("v"), outs.get("xlsx") or last.get("excel"), outs.get("docx")
         recon = (last.get("reconcile") or {}).get("status", "")
-        head = f"확정 v{v} · {F.kst(last.get('at'))}"
+        head = t("ex.head_done", v=v, at=F.kst(last.get("at")))
         secs, per = last.get("excel_seconds"), last.get("per_share")
     else:
-        st.markdown("<p class='wb-kpi-note'>확정하면 버전이 고정되고 파일이 만들어집니다</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('ex.none_yet'))}</p>", unsafe_allow_html=True)
         return
-    cls = "ok" if recon == "일치" else ("warn" if recon == "불일치" or "실패" in str(recon) else "")
-    st.markdown(
-        f"<div class='wb-subrow'><b>{ui.esc(head)}</b> · 엑셀 {'준비됨' if xlsx else '만드는 중'}{f' ({secs:.1f}초)' if secs else ''} · "
-        f"<span title='엑셀 수식으로 다시 계산한 값과 엔진 값 비교(백그라운드, 약 1분)'>엑셀 ↔ 엔진 대조</span> {ui.badge(recon or '대조 대기', cls)} · "
-        f"보고서 {'준비됨' if docx else ('만드는 중' if j and j['alive'] else '없음')}"
-        + (f" · 확정 주당 {F.won0(per)}원" if per else "")
-        + "</div>",
+    alive = bool(j and j["alive"])
+    per_txt = f" · {ui.esc(t('ex.per_share', p=F.won0(per)))}" if per else ""
+    run_txt = f"<p class='kv-note'>{ui.esc(t('ex.run_note'))}</p>" if alive else ""
+    st.markdown(  # KVI2 R3-3: the four steps (Excel model · check · report · market-value scan)
+        f"<p class='kv-note'><b>{ui.esc(head)}</b>{per_txt}</p>" + steps_html(pc_steps(xlsx, recon, docx, alive, secs)) + run_txt,
         unsafe_allow_html=True,
     )
     a, b = st.columns(2)
     d, e = st.columns(2)
     with a:
         if xlsx:
-            _dl("엑셀 모델", xlsx, f"dl_x_{v}_{bool(docx)}", primary=True)
+            _dl(t("ex.dl.excel"), xlsx, f"dl_x_{v}_{bool(docx)}", primary=True)
     with b:
         if docx:
-            _dl("보고서 초안", docx, f"dl_d_{v}")
+            _dl(t("ex.dl.report"), docx, f"dl_d_{v}")
     with d:
         pdf = docx[:-5] + ".pdf" if docx else None
         if pdf and JB.file_bytes(pdf) is not None:
@@ -366,7 +416,7 @@ def _public(c: nav.Ctx) -> None:
     busy = bool(job and job["alive"])
     if miss:
         st.markdown(
-            f"<p class='wb-kpi-note wb-warn'>먼저 입력: {ui.esc(', '.join(miss))} (KPI 주가 칸 · DCF Bridge)</p>",
+            f"<p class='wb-kpi-note wb-warn'>{ui.esc(t('ex.missing', x=', '.join(miss)))}</p>",
             unsafe_allow_html=True,
         )
         if not c.public:
@@ -378,7 +428,7 @@ def _public(c: nav.Ctx) -> None:
         st.warning(ask)
         a, b = st.columns([2.4, 1])  # P7-U4: room for the whole button label
         go_ = a.button(btn, key="confirm_yes", type="primary", disabled=busy or bool(miss), width="stretch")
-        if b.button("취소", key="confirm_no", width="stretch"):
+        if b.button(t("ex.cancel"), key="confirm_no", width="stretch"):
             st.session_state.pop("confirm_ask", None)
             st.rerun()
     else:
@@ -387,9 +437,9 @@ def _public(c: nav.Ctx) -> None:
             and any(x.get("mode") == "public" and x.get("v") == v and not JB.failure(x) for x in s.get("confirmations") or [])
         )  # P7-U5 U5-9: this version is already confirmed - say so (still enabled: the workspace files expire); R1-F: not a failed one
         label = (
-            (f"v{v} 확정됨 · 다시 만들기" if done_ else f"v{v} 확정 → 파일 생성")
+            (t("ex.redo", v=v) if done_ else t("ex.go", v=v))
             if c.public
-            else (f"v{v} 내보냄 · 다시 만들기" if done_ else f"v{v} 공개 모드로 내보내기")
+            else (t("ex.pub_redo", v=v) if done_ else t("ex.pub_go", v=v))
         )
         if st.button(label, key="pub_go", type="primary", disabled=bool(miss) or busy, width="stretch"):
             if c.public and n:
@@ -433,18 +483,22 @@ def _public_body(c: nav.Ctx) -> None:
         return
     if oc["state"] == "running":
         if c.public:  # P7-C3: the Excel model can be taken as soon as it exists
-            st.markdown(
-                f"<p style='font-size:14px'>{ui.badge('만드는 중')} 공개 모드 엑셀·대조·보고서({j['elapsed']:.0f}초) · 엑셀 {'준비됨' if j['xlsx'] else '만드는 중'} · "
-                f"엑셀 ↔ 엔진 대조 {ui.esc(j['reconcile'])} · 보고서 {'준비됨' if j['docx'] else '만드는 중'}</p>"
-                f"<p class='wb-kpi-note'>{ui.esc(PUBLIC_WAIT)}</p>",  # P7-U5 U5-8
+            items = pc_steps(j["xlsx"], j["reconcile"], j["docx"], True, j.get("excel_seconds"))
+            scan = ("run", t("ex.st.scanning")) if j["docx"] else ("wait", t("ex.st.wait"))
+            items[3] = (t("ex.step.scan"), scan[0], scan[1])
+            st.markdown(  # KVI2 R3-3: the four steps; P7-U5 U5-8 wait note
+                steps_html(items) + f"<p class='kv-note'>{ui.esc(t('ex.run_note'))} · {ui.esc(t('ex.public_wait'))}</p>",
                 unsafe_allow_html=True,
             )
             if j["xlsx"]:
-                _dl("엑셀 모델", j["xlsx"], f"dlp_x_live_{j['v']}", primary=True)
+                _dl(t("ex.dl.excel"), j["xlsx"], f"dlp_x_live_{j['v']}", primary=True)
             return
-        stage = "엑셀·보고서 만드는 중" if j["reconcile"] != "일치" else "한국거래소 원값 스캔 중"
+        items = pc_steps(j["xlsx"], j["reconcile"], j["docx"], True, j.get("excel_seconds"))  # KVI2 R3-3: four steps
+        scan = ("run", t("ex.st.scanning")) if j["reconcile"] == "일치" else ("wait", t("ex.st.wait"))
+        items[3] = (t("ex.step.scan"), scan[0], scan[1])
+        secs = f"{j['elapsed']:.0f}"
         st.markdown(
-            f"<p style='font-size:14px'>{ui.badge(stage)} 공개 모드 산출물을 만들고 한국거래소 원값을 대조하는 중({j['elapsed']:.0f}초)</p>",
+            steps_html(items) + f"<p class='kv-note'>{ui.esc(t('ex.pc_public_run', s=secs))}</p>",
             unsafe_allow_html=True,
         )
         return
@@ -456,42 +510,54 @@ def _public_body(c: nav.Ctx) -> None:
     sc = rec.get("scan")
     outs = rec.get("outputs") or {}
     if sc is None:
-        st.markdown(
-            "<p class='wb-kpi-note'>스캔 기록 없음 — 다시 내보내면 스캔합니다(내려받기 비활성).</p>", unsafe_allow_html=True
-        )
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('ex.no_scan'))}</p>", unsafe_allow_html=True)
         return
     ok = sc["hits"] == 0
     recon = (rec.get("reconcile") or {}).get("status", "")
+    has_x, has_d = bool(outs.get("xlsx")), bool(outs.get("docx"))
+    rc_state = "ok" if recon == "일치" else ("bad" if recon else "wait")
+    st.markdown(  # KVI2 R3-3: the four steps of the finished public confirmation
+        steps_html(
+            [
+                (t("ex.step.excel"), "ok" if has_x else "wait", t("ex.st.ready") if has_x else "—"),
+                (t("ex.step.recon"), rc_state, t("ex.st.match") if recon == "일치" else (recon_word(recon) or "—")),
+                (t("ex.step.report"), "ok" if has_d else "wait", t("ex.st.ready") if has_d else "—"),
+                (t("ex.step.scan"), "ok" if ok else "bad", t("ex.st.hits", n=sc["hits"])),
+            ]
+        ),
+        unsafe_allow_html=True,
+    )
     if sc.get("deploy"):
         st.markdown(  # P7-U5 U5-9: the visitor line short, the scan note in the tooltip
-            f"<p style='font-size:14px' title='{ui.attr(DEPLOY_TIP + (' · ' + sc['note'] if sc.get('note') else ''))}'>"
-            f"v{rec.get('v')} 공개 산출물 · 엑셀 ↔ 엔진 대조 {ui.badge(recon, 'ok' if recon == '일치' else '')} "
+            f"<p style='font-size:14px' title='{ui.attr(t('ex.deploy_tip') + (' · ' + sc['note'] if sc.get('note') else ''))}'>"
+            f"{ui.esc(t('ex.pub_done', v=rec.get('v')))} {ui.badge(recon_word(recon), 'ok' if recon == '일치' else '')} "
             "<span class='wb-help'>ⓘ</span></p>",
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            f"<p style='font-size:14px'>v{rec.get('v')} 공개 산출물 스캔: {ui.badge(f'검출 {sc["hits"]}건', 'ok' if ok else 'warn')} "
-            f"(대조한 한국거래소 원값 {sc.get('krx_values')}개) · 대조 {ui.esc(recon)}</p>",
+            f"<p style='font-size:14px'>{ui.esc(t('ex.pub_scan', v=rec.get('v')))} {ui.badge(t('ex.st.hits', n=sc['hits']), 'ok' if ok else 'warn')} "
+            f"{ui.esc(t('ex.pub_scan_n', n=sc.get('krx_values'), r=recon_word(recon)))}</p>",
             unsafe_allow_html=True,
         )
     if ok:
-        a, b, d = st.columns(3)
+        a, b = st.columns(2)  # KVI2 R3-3: two per row (three cut the labels in the narrow card)
         with a:
-            _dl("엑셀 모델", outs.get("xlsx"), f"dlp_x_{rec.get('v')}", primary=True)
+            _dl(t("ex.dl.excel"), outs.get("xlsx"), f"dlp_x_{rec.get('v')}", primary=True)
         with b:
-            _dl("보고서 초안", outs.get("docx"), f"dlp_d_{rec.get('v')}")
+            _dl(t("ex.dl.report"), outs.get("docx"), f"dlp_d_{rec.get('v')}")
+        d, _e = st.columns(2)
         with d:
             _session_file(c, f"dlp_s_{rec.get('v')}")
         _summary_pdf(c)
     else:
         ui.tbl(
-            ["파일", "위치", "항목"],
+            [t("ex.col.file"), t("ex.col.where"), t("ex.col.what")],
             [[h.get("file", ""), h.get("where", ""), h.get("what", "")] for h in sc.get("detail") or []],
             left=(0, 1, 2),
             tips=False,
         )
-        st.error("한국거래소 원값이 남아 있어 내려받기를 막았습니다.")
+        st.error(t("ex.blocked"))
 
 
 def _outputs(c: nav.Ctx) -> None:
@@ -507,20 +573,203 @@ def _outputs(c: nav.Ctx) -> None:
                         JB.safe_name(o[k]),
                         f"v{x.get('v')}",
                         F.kst(x.get("at")),
-                        "PC" if x.get("mode") == "pc" else "공개",
-                        (x.get("reconcile") or {}).get("status", ""),
-                        "" if scan is None else f"검출 {scan['hits']}건",
+                        t("rail.mode.pc") if x.get("mode") == "pc" else t("rail.mode.public"),
+                        recon_word((x.get("reconcile") or {}).get("status", "")),
+                        "" if scan is None else t("ex.st.hits", n=scan["hits"]),
                     ]
                 )
-    note = (
-        "이 브라우저 작업 공간의 파일 · 6시간 뒤 또는 새로 고치면 삭제 — 내려받아 두세요"
-        if c.public
-        else "outputs/workbench (git 제외)"
-    )
-    ui.h2("산출물", "", ui.esc(note))
+    _hd(t("ex.files"), t("ex.files_note_public") if c.public else t("ex.files_note_pc"))
     if rows:
         ui.tbl(
-            ["파일", "버전", "생성 시각", "모드", "대조", "공개 스캔"], rows, left=(0, 1, 2, 3, 4, 5), tips=False, min_width=600
+            [t("ex.col.file"), t("ex.col.v"), t("ex.col.at"), t("ex.col.mode"), t("ex.col.recon"), t("ex.col.scan")],
+            rows,
+            left=(0, 1, 2, 3, 4, 5),
+            tips=False,
+            min_width=600,
         )
     else:
-        st.markdown("<p class='wb-kpi-note'>아직 산출물이 없습니다.</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('ex.files_none'))}</p>", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------- KVI2 R3-3: confirm card, progress steps, info cards
+
+
+def state_chip(c: nav.Ctx) -> tuple[str, str]:
+    """(word, kind) of this version's confirmation: 'running' while a job of this mode runs, 'done' when this version is
+    confirmed without a failure record, 'failed' when the latest record of this mode failed, else 'idle'."""
+    mode = "pc" if c.mode == "pc" else "public"
+    j = JB.job(c.sid, mode)
+    if _alive(j):
+        return t("ex.chip.running", s=f"{j['elapsed']:.0f}"), "running"
+    s = c.s
+    v = M.version(s)["v"]
+    last = next((x for x in reversed(s.get("confirmations") or []) if x.get("mode") == mode), None)
+    if last and JB.failure(last) and last.get("v") == v:
+        return t("ex.chip.failed"), "failed"
+    if (s.get("confirmed") or {}).get("v") == v and last and last.get("v") == v and not JB.failure(last):
+        return t("ex.chip.done", v=v), "done"
+    if mode == "public" and not c.public and last and last.get("v") == v and not JB.failure(last):
+        return t("ex.chip.exported", v=v), "done"  # PC public mode: an export is not a confirmation (as before)
+    return t("ex.chip.idle"), "idle"
+
+
+def confirm_card(c: nav.Ctx) -> None:
+    s = c.s
+    v = M.version(s)["v"]
+    word, kind = state_chip(c)
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("ex.card", v=v))}</b>'
+        f'<span class="kv-xchip {kind}">{kit.esc(word)}</span></div>',
+        unsafe_allow_html=True,
+    )
+    try:
+        ps = M.result(c.o, s, c.mode).get("per_share")
+        ps0 = M.result(c.o, s, c.mode, 0).get("per_share") if v else None
+    except M.NeedInput:
+        ps = ps0 = None
+    d = f" · {kit.esc(t('ex.vs_v0'))} <b>{kit.esc(F.signed(ps - ps0))}</b>" if v and F.ok(ps) and F.ok(ps0) else ""
+    st.markdown(
+        f'<div class="kv-xval kv-root"><span class="b">{kit.esc(F.won_l(ps))}</span>'
+        f'<span class="s">{kit.esc(t("ex.value_sub"))}{d}</span></div>',
+        unsafe_allow_html=True,
+    )
+    if c.mode == "pc":
+        _confirm(c)
+    else:
+        _public(c)
+    note = t("ex.note_pc" if c.mode == "pc" else "ex.note_public")
+    st.markdown(f'<p class="kv-note">{kit.esc(note)}</p>', unsafe_allow_html=True)
+
+
+STEP_ICON = {"ok": "✓", "run": "●", "wait": "○", "bad": "!", "na": "–"}
+
+
+def steps_html(items: list[tuple[str, str, str]]) -> str:
+    """The four progress lines (name, state ok | run | wait | bad | na, value)."""
+    body = "".join(
+        f'<div class="{st_}"><span class="i">{STEP_ICON[st_]}</span><span>{kit.esc(n)}</span>'
+        f'<span class="v">{kit.esc(val)}</span></div>'
+        for n, st_, val in items
+    )
+    return f'<div class="kv-steps kv-root">{body}</div>'
+
+
+def pc_steps(xlsx, recon: str, docx, alive: bool, secs) -> list[tuple[str, str, str]]:
+    """Excel model · Excel <-> engine check · report draft · market-value scan (PC: not applicable, the PC screen is
+    internal)."""
+    rc = str(recon or "")
+    if rc == "일치":
+        r = ("ok", t("ex.st.match"))
+    elif rc == "불일치" or "실패" in rc:
+        r = ("bad", recon_word(rc))
+    elif alive:
+        r = ("run", t("ex.st.checking"))
+    else:
+        r = ("wait", recon_word(rc) or t("ex.st.wait"))
+    excel_v = (t("ex.st.ready") + (f" · {secs:.0f}s" if secs else "")) if xlsx else t("ex.st.making")
+    report_v = t("ex.st.ready") if docx else (t("ex.st.making") if alive else t("ex.st.none"))
+    return [
+        (t("ex.step.excel"), "ok" if xlsx else ("run" if alive else "wait"), excel_v),
+        (t("ex.step.recon"), r[0], r[1]),
+        (t("ex.step.report"), "ok" if docx else ("run" if alive else "wait"), report_v),
+        (t("ex.step.scan"), "na", t("ex.st.scan_pc")),
+    ]
+
+
+def inside(c: nav.Ctx) -> None:
+    _hd(t("ex.in.title"))
+    rows = "".join(
+        f'<span class="k">{kit.esc(t("ex.in." + k))}</span><span>{kit.esc(t("ex.in." + k + "_v"))}</span>'
+        for k in ("excel", "report", "onepage")
+    )
+    note = t("ex.in.scan" if c.mode == "public" else "ex.in.scan_pc")
+    st.markdown(f'<div class="kv-xin kv-root">{rows}</div><p class="kv-note">{kit.esc(note)}</p>', unsafe_allow_html=True)
+
+
+def compare_base(s: dict) -> int:
+    """The version compared with the current one: the last confirmed version when it is an earlier one, else v0."""
+    v = M.version(s)["v"]
+    cv = (s.get("confirmed") or {}).get("v")
+    return cv if cv is not None and cv != v else 0
+
+
+def version_compare(c: nav.Ctx) -> None:
+    """v<base> -> v<now>: per share and the changed assumptions (model.compare, the values of 변경 이력)."""
+    s = c.s
+    v = M.version(s)["v"]
+    base = compare_base(s)
+    a, b = st.columns([3, 1.4], vertical_alignment="center")
+    a.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("ex.cmp.title", a=base, b=v) if v != base else t("ex.cmp.title0"))}</b></div>',
+        unsafe_allow_html=True,
+    )
+    b.button(t("sum.history"), key="ex_to_history", type="tertiary", on_click=nav.go, args=("history",))
+    if v == base:
+        st.markdown(f'<p class="kv-note">{kit.esc(t("ex.cmp.same"))}</p>', unsafe_allow_html=True)
+        return
+    try:
+        pa, pb = M.result(c.o, s, c.mode, base).get("per_share"), M.result(c.o, s, c.mode).get("per_share")
+    except M.NeedInput:
+        pa = pb = None
+    from app.wb import text as tx
+
+    def cell(x):
+        return t("at.h.auto") if x == "자동값" else x
+
+    rows = [(t("ex.cmp.ps"), F.won0(pa), F.won0(pb))] + [
+        (tx.plain_words(x["field"]), cell(x["a"]), cell(x["b"])) for x in M.compare(s, base, v)
+    ]
+    body = "".join(f"<span>{kit.esc(k)}</span><span>{kit.esc(x)}</span><b>{kit.esc(y)}</b>" for k, x, y in rows)
+    st.markdown(
+        f'<div class="kv-xcmp kv-root"><span></span><span class="h">v{base}</span><span class="h">v{v}</span>{body}</div>'
+        f'<p class="kv-note">{kit.esc(t("ex.cmp.foot", v=v))}</p>',
+        unsafe_allow_html=True,
+    )
+
+
+def css() -> str:
+    v, r = V4, K.V4_RADIUS
+    card = f"background: {v['card']}; border: 1px solid {v['card_line']}; border-radius: {r['card']}px; box-shadow: none; padding: 12px 16px;"
+    return f"""
+.st-key-wexport, .st-key-wexport * {{ font-variant-numeric: tabular-nums; }}
+.st-key-wexport [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.st-key-wexport [class*="st-key-card_"] {{ {card} gap: 8px; }}
+.kv-jsub {{ font-size: 12px; color: {v["text_2"]}; }}
+.kv-hr {{ margin-left: auto; }}
+.kv-pf {{ display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; border-bottom: 1px solid {v["card_line_in"]}; }}
+.kv-pf i {{ width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }}
+.kv-pf .n {{ flex: 0 0 110px; color: {v["text"]}; }}
+.kv-pf .v {{ font-size: 12px; }}
+.kv-xchip {{ margin-left: auto; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: {v["chart_bg"]}; color: {v["text_2"]}; }}
+.kv-xchip.done {{ background: {v["card"]}; box-shadow: inset 0 0 0 1px {v["pass"]}; color: {v["pass"]}; }}
+.kv-xchip.running {{ background: {v["accent_bg"]}; color: {v["accent_hover"]}; }}
+.kv-xchip.failed {{ background: {v["card"]}; box-shadow: inset 0 0 0 1px {v["fail"]}; color: {v["fail"]}; }}
+.kv-xval {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }}
+.kv-xval .b {{ font-size: 24px; font-weight: 700; color: {v["text"]}; }}
+.kv-xval .s {{ font-size: 12px; color: {v["text_2"]}; }}
+.st-key-confirm_btn button, .st-key-confirm_yes button, .st-key-pub_go button {{ min-height: 38px; border-radius: {r["control"]}px; }}
+.kv-steps {{ display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }}
+.kv-steps div {{ display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; min-height: 26px; font-size: 13px;
+  border-bottom: 1px solid {v["card_line_in"]}; }}
+.kv-steps .i {{ font-weight: 700; text-align: center; }}
+.kv-steps .v {{ font-size: 12px; font-weight: 700; color: {v["text_3"]}; }}
+.kv-steps .ok .i, .kv-steps .ok .v {{ color: {v["pass"]}; }}
+.kv-steps .run .i {{ color: {v["accent"]}; }}
+.kv-steps .wait .i {{ color: {v["text_3"]}; }}
+.kv-steps .bad .i, .kv-steps .bad .v {{ color: {v["fail"]}; }}
+.kv-xin {{ display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; font-size: 12px; color: {v["chart_line"]}; }}
+.kv-xin .k {{ color: {v["text_2"]}; font-weight: 700; }}
+.kv-xcmp {{ display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; font-size: 12px; }}
+.kv-xcmp > * {{ text-align: right; }}
+.kv-xcmp > :nth-child(3n+1) {{ text-align: left; color: {v["text_2"]}; }}
+.kv-xcmp .h {{ color: {v["text_3"]}; }}
+@media (max-width: 1100px) {{
+  .st-key-wxrow > div > div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
+  .st-key-wxrow > div > div > div[data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100% !important; width: 100% !important; }}
+}}
+"""
+
+
+def recon_word(status: str) -> str:
+    """The reconciliation status of a record ('일치' / '불일치' / other text) in the page's language."""
+    return {"일치": t("ex.st.match"), "불일치": t("ex.st.mismatch")}.get(str(status or ""), str(status or ""))

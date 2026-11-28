@@ -1,4 +1,4 @@
-"""가정·판단 tab (P7-U1): the judgement list on top (progress, [다음 미처리], sort by impact / category, rows that open with
+"""가정·판단 tab (P7-U1; KVI2 R3-3: the judgement list is app/wb/pages/judge.py): the judgement list on top (progress, [다음 미처리], sort by impact / category, rows that open with
 the reason, every candidate as 'now -> after per share', direct input, change reason, '그대로 유지', bulk keep of the
 small items, confirm-type list), then the three assumption tables (discount rate, forecast, bridge: item · applied ·
 auto · practice · Δ per share for one unit) and the plan check.
@@ -43,23 +43,33 @@ LABEL = {
 WIDTHS = [26, 13, 13, 30, 18]
 
 
+def lab(f: str) -> str:
+    """The table label of a field in the page's language (LABEL is the Korean source, KVI2 R3-3 keys at.f.<field>)."""
+    return tr(f"at.f.{f}") if f in LABEL else M.spec.LABEL.get(f, f)
+
+
 def visible_rows(s: dict) -> list[dict]:
     """Judgement rows of the list (the moved disclosure item left out), ranked items first."""
     return [r for r in M.judgement_rows(s) if r.get("category") != E.MOVED_CATEGORY]
 
 
 def render(c: nav.Ctx) -> None:
+    """KVI2 R3-3: the v4 judgement list (app/wb/pages/judge.py: head, filters, category tree, table with staged choices,
+    preview + current assumptions), then the assumption tables and the plan check as before."""
     from app.wb import sens
+    from app.wb import workhead as W
+    from app.wb.pages import judge, summary
 
-    sens.apply_line(c)  # P7-U2: a combination carried from a DCF sensitivity table
-    with ui.card("judge"):
-        panel(c)
-    st.text_input("변경 이유 (다음 변경에 기록)", key="chg_reason", placeholder="[변경 이유] 예: 한공회 가이던스 적용")
-    for g in ("할인율", "추정", "Bridge"):
-        with ui.card(f"grp_{g}"):
-            table(c, g)
-    with ui.card("plan"):
-        plan(c)
+    st.markdown(f"<style>{W.css()}{summary.css()}{judge.css()}</style>", unsafe_allow_html=True)
+    with st.container(key="wjudge"):
+        sens.apply_line(c)  # P7-U2: a combination carried from a DCF sensitivity table
+        judge.render(c)
+        st.text_input(tr("judge.chg_reason"), key="chg_reason", placeholder=tr("judge.chg_reason_ph"))
+        for g in ("할인율", "추정", "Bridge"):
+            with ui.card(f"grp_{g}"):
+                table(c, g)
+        with ui.card("plan"):
+            plan(c)
 
 
 # ---------------------------------------------------------------- judgement list
@@ -99,80 +109,10 @@ def impact_head() -> str:
     return f"<span class='wb-term' title='{ui.attr(IMPACT_TIP)}'>{IMPACT_HEAD} ⓘ</span>"
 
 
-def panel(c: nav.Ctx) -> None:
-    s = c.s
-    rows = visible_rows(s)
-    done = [r for r in rows if r["status"] != "미처리"]
-    n = len(rows) - len(done)
-    computed = [r for r in rows if r.get("rank") is not None]
-    other = [r for r in rows if r.get("rank") is None]
-    a, b, d = st.columns([5, 2.2, 1.6], vertical_alignment="center")
-    a.markdown(
-        f"<p class='wb-h2'>판단 필요<span class='wb-h2-sub'>처리 {len(done)} · 미처리 {n}</span></p>", unsafe_allow_html=True
-    )
-    with b:
-        sort = st.segmented_control(
-            "정렬",
-            ["impact", "cat"],
-            default="impact",
-            format_func={"impact": "영향", "cat": "분류"}.get,
-            key="j_sort",
-            required=True,
-        )
-    nxt = next((r["id"] for r in computed + other if r["status"] == "미처리"), None)
-    d.button(
-        "다음 미처리",
-        key="j_next",
-        disabled=nxt is None,
-        on_click=lambda: st.session_state.__setitem__("judge_open", nxt),
-        width="stretch",
-    )
-    pct = len(done) / len(rows) * 100 if rows else 100
-    st.markdown(f"<div class='wb-progress'><div style='width:{pct:.1f}%'></div></div>", unsafe_allow_html=True)
-    st.markdown(  # P7-U5 U5-5: what the number in each row title is
-        f"<p class='wb-kpi-note'>행 제목 = 분류 · 항목 · {impact_head()} · 처리 상태</p>", unsafe_allow_html=True
-    )
-    flash = st.session_state.pop("judge_flash", None)
-    if flash:
-        (st.success if flash[0] else st.error)(flash[1])
-    show_all = st.session_state.get("j_all_f", False)
-    items = computed + (
-        other
-        if show_all
-        else [r for r in other if r["status"] != "미처리" or r["category"] in ("SOTP 가드", "Peer 직접 지정", "피어 직접 지정")]
-    )
-    if sort == "cat":
-        items = sorted(items, key=lambda r: (str(r["category"]), r.get("rank") or 99))
-    top, rest = items[:10], items[10:]
-    for r in top:
-        _item(c, r)
-    small = [r["id"] for r in rest if r["status"] == "미처리"]
-    if rest:
-        more = st.toggle(f"나머지 {len(rest)}건 보기 (영향 작은 항목)", key="j_more_f", value=False)
-        if more:
-            for r in rest:
-                _item(c, r)
-    a, b = st.columns([4, 2], vertical_alignment="center")
-    a.markdown(
-        f"<p class='wb-kpi-note'>영향 작은 항목 {len(small)}건 · 확인형 {len(other)}건(보고서 작성 칸·우선주 등)</p>",
-        unsafe_allow_html=True,
-    )
-    if small:
-        b.button(
-            f"영향 작은 {len(small)}건 일괄 유지",
-            key="j_keepall_f",
-            on_click=_keep_rest,
-            args=(c.sid, small),
-            help="자동값을 그대로 둡니다. 감사 기록에는 항목마다 한 줄씩",
-            width="stretch",
-        )
-    st.toggle("확인형 항목까지 모두 보기", key="j_all_f", value=False)
-
-
 def _keep_rest(sid: str, ids: list[str]) -> None:
     s = M.load(sid)
-    n = M.keep_many(s, ids, "영향 작은 항목 일괄 확인(그대로 유지)")
-    st.session_state["judge_flash"] = (True, f"영향 작은 항목 {n}건을 그대로 유지했습니다(항목별 감사 기록).")
+    n = M.keep_many(s, ids, "영향 작은 항목 일괄 확인(그대로 유지)")  # the audit reason (record text, Korean)
+    st.session_state["judge_flash"] = (True, tr("at.kept_small", n=n))
 
 
 def _short(label: str) -> str:
@@ -332,37 +272,6 @@ def _item(c: nav.Ctx, r: dict) -> None:
         )
 
 
-def compact_row(c: nav.Ctx, r: dict) -> None:
-    """Summary tab: item (reason in the tooltip) · candidate buttons · Δ."""
-    r = _clean(c, r)
-    a, b, d = st.columns([2.2, 4.2, 1], vertical_alignment="center")
-    a.markdown(
-        f"<span class='wb-term' style='font-size:15px;font-weight:500' title='{ui.attr((r.get('detail') or '') + ' · ' + r['category'])}'>"
-        f"{ui.esc(str(r['item'])[:40])}</span> {ui.badge(r['status'], STATUS_CLS.get(r['status'], ''))}",
-        unsafe_allow_html=True,
-    )
-    cands = (r.get("candidates") or [])[:3]
-    with b:
-        if cands:
-            cols = st.columns(len(cands))
-            for i, cd in enumerate(cands):
-                lab, ok, full = _cand_label(c, cd, compact=True)
-                on = applied(r, cd)  # P7-U2F D4: the candidate now applied gets the orange frame
-                cols[i].button(
-                    lab,
-                    help=full,
-                    key=f"jc_s_{r['id']}_{i}" + ("_on" if on else ""),
-                    on_click=_do,
-                    args=(c.sid, r["id"], "candidate"),
-                    kwargs={"candidate": i},
-                    disabled=not ok,
-                    width="stretch",
-                )
-        else:
-            st.button("가정·판단에서 처리 →", key=f"jgo_{r['id']}", type="tertiary", on_click=_open_in_assume, args=(r["id"],))
-    d.markdown(f"<div style='text-align:right;font-size:15px;font-weight:500'>{_impact(r)}</div>", unsafe_allow_html=True)
-
-
 def _open_in_assume(jid: str) -> None:
     st.session_state["judge_open"] = jid
     nav.go("assume")
@@ -394,15 +303,16 @@ def _do(
     r = M.resolve(s, jid, action, **kw)
     st.session_state["judge_open"] = jid
     if r["ok"]:
-        msg = f"'{tx.plain_words(str(item))[:40]}' 처리: {s['judgements'][jid]['status']}"
+        nm = tx.plain_words(str(item))[:40]
+        msg = tr("at.done", x=nm, st=s["judgements"][jid]["status"])
         if action == "note":
-            msg = f"'{tx.plain_words(str(item))[:40]}' 메모 기록(미처리 유지)"
+            msg = tr("at.noted", x=nm)
         elif action != "keep":
             msg += f" → v{M.version(s)['v']}"
-        st.session_state["judge_flash"] = (True, msg + (f" (주의: {r['reason']})" if r.get("reason") else ""))
+        st.session_state["judge_flash"] = (True, msg + (tr("at.caution", x=r["reason"]) if r.get("reason") else ""))
     else:
         st.session_state.pop("toast_from", None)
-        st.session_state["judge_flash"] = (False, f"반영 안 됨: {r['reason']}")
+        st.session_state["judge_flash"] = (False, tr("at.rejected", x=r["reason"]))
 
 
 # ---------------------------------------------------------------- assumption tables
@@ -444,43 +354,42 @@ def _practice(c: nav.Ctx, f: str, cur, r: dict) -> tuple[str, bool]:
     p = M.practice()
     full, late = p["full"], p["late"]
     if f == "rf_tenor":
-        return f"10년 {p['rf10']}/{p['rf_marked']}건", int(cur or 5) != 10
+        return tr("at.pr.rf", a=p["rf10"], b=p["rf_marked"]), int(cur or 5) != 10
     if f == "mrp":
-        return f"중앙값 {F.p1(late['mrp']['median'], 2)} · IQR {F.p1(full['mrp']['q1'], 2)}~{F.p1(full['mrp']['q3'], 2)}", abs(
+        return tr("at.pr.mrp", m=F.p1(late["mrp"]["median"], 2), a=F.p1(full["mrp"]["q1"], 2), b=F.p1(full["mrp"]["q3"], 2)), abs(
             float(cur) - late["mrp"]["median"]
         ) > 0.0005
     if f == "srp":
         cite = _srp_cite()
-        return f"중앙값 {F.p1(full['srp']['median'], 2)}" + (f" · 인용 {F.p1(cite, 2)}" if cite else ""), float(cur or 0) < full[
-            "srp"
-        ]["q1"]
+        return tr("at.pr.median", m=F.p1(full["srp"]["median"], 2)) + (tr("at.pr.cite", x=F.p1(cite, 2)) if cite else ""), float(
+            cur or 0
+        ) < full["srp"]["q1"]
     if f == "g_terminal":
-        return f"중앙값 {F.p1(full['g']['median'], 2)}", abs(float(cur) - full["g"]["median"]) > 0.0005
+        return tr("at.pr.median", m=F.p1(full["g"]["median"], 2)), abs(float(cur) - full["g"]["median"]) > 0.0005
     if f == "beta_u":
         b = M.beta_info(c.o, c.s, c.mode)
-        return f"Peer 중앙값 (R² {F.beta(b['r2_median'])[:4] if b['r2_median'] is not None else '비표시'})", bool(b["warn"])
+        r2 = F.beta(b["r2_median"])[:4] if b["r2_median"] is not None else tr("at.hidden")
+        return tr("at.pr.beta", r2=r2), bool(b["warn"])
     if f == "de":
-        return "자체 과거 평균", False
+        return tr("at.pr.de"), False
     if f == "kd":
         kd = c.o.cfg.get("kd") or {}
         rates = c.o.ctx.c.rates
-        return f"등급 {kd.get('rating') or '미확인'} · BBB- 3년 {F.p1(rates['CB3Y_BBBm'], 2)}", False
+        return tr("at.pr.kd", r=kd.get("rating") or tr("at.unknown"), x=F.p1(rates["CB3Y_BBBm"], 2)), False
     if f == "g_start":
-        return "자사 CAGR · Peer 성장률 평균", False
+        return tr("at.pr.gstart"), False
     if f == "normal_margin":
         pm = (c.o.ctx.base_v2 or {}).get("peer_margin")
-        return f"Peer 중앙값 {F.p1(pm, 2)}" if F.ok(pm) else "Peer 중앙값 —", False
+        return tr("at.pr.peer_med", x=F.p1(pm, 2) if F.ok(pm) else "—"), False
     if f == "scenario_width":
         return "—", False
     if f == "sotp_discount":
-        return "기본 0% · 민감도 30·50%", False
+        return tr("at.pr.sotp"), False
     if f == "cash_adjust_mn":
         cf = (M.bridge_info(c.o).get("customer_funds") or {}).get("operating_cash")
-        return f"고객 자금 성격 후보 {F.amt(cf / 100, c.mn)}{'백만' if c.mn else '억'}" if F.ok(
-            cf
-        ) else "고객 자금 성격 후보 없음", False
+        return (tr("at.pr.cash", x=F.amt_l(cf / 100, mn=c.mn)) if F.ok(cf) else tr("at.pr.cash_none")), False
     if f == "nci_mn":
-        return "비례법·P/B 후보(판단 목록)", False
+        return tr("at.pr.nci"), False
     return "", False
 
 
@@ -528,17 +437,19 @@ def table(c: nav.Ctx, g: str) -> None:
     p = M.practice()
     if g == "할인율":
         title, note = (
-            "할인율",
-            f"WACC {F.p1(r.get('wacc'), 2)} · 실무 IQR {F.p1(p['full']['wacc']['q1'], 2)}~{F.p1(p['full']['wacc']['q3'], 2)}",
+            tr("at.t.disc"),
+            tr(
+                "at.t.disc_note", w=F.p1(r.get("wacc"), 2), a=F.p1(p["full"]["wacc"]["q1"], 2), b=F.p1(p["full"]["wacc"]["q3"], 2)
+            ),
         )
     elif g == "추정":
-        title, note = "추정", f"시나리오 폭 ±{F.p1(M.current_value(o, s, 'scenario_width'), 2).replace('%', '%p')}"
+        title, note = tr("at.t.fc"), tr("at.t.fc_note", x=F.p1(M.current_value(o, s, "scenario_width"), 2).replace("%", "%p"))
     else:
-        title, note = "주주가치 조정 (Bridge)", "EV → 주주가치"
+        title, note = tr("at.t.bridge"), tr("at.t.bridge_note")
     ui.h2(title, "", ui.esc(note))
     dl = V.deltas(o, s, c.mode, fields)
     hc = st.columns(WIDTHS)
-    for col, h in zip(hc, ["항목", "적용값", "자동값", "실무 관행", "Δ 주당 (1단위)"]):
+    for col, h in zip(hc, [tr("at.h.item"), tr("at.h.applied"), tr("at.h.auto"), tr("at.h.practice"), tr("at.h.delta")]):
         col.markdown(
             f"<div class='wb-kpi-note' style='font-weight:500;border-bottom:1px solid {T['text']};padding-bottom:6px'>{h}</div>",
             unsafe_allow_html=True,
@@ -546,7 +457,7 @@ def table(c: nav.Ctx, g: str) -> None:
     for f in fields:
         _row(c, f, dl.get(f) or {})
     if g == "할인율":
-        with st.expander("무부채 베타 (βu) 근거 · 부채비율 (D/E) 시점"):
+        with st.expander(tr("at.beta_x")):
             _beta(c)
 
 
@@ -558,41 +469,41 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
     auto = M.auto_value(o, s, f)
     changed = f in M.version(s)["overrides"]
     cols = st.columns(WIDTHS, vertical_alignment="center")
-    tipx = f"{G.tip(LABEL[f].split(' (')[0]) or G.tip(f)} · 허용 {FD.rng_text(f)}".strip(" ·")
+    tipx = f"{G.tip(LABEL[f].split(' (')[0]) or G.tip(f)} · {tr('at.allowed', x=FD.rng_text(f))}".strip(" ·")
     cols[0].markdown(
-        f"<span class='wb-term' style='font-weight:500' title='{ui.attr(tipx)}'>{ui.esc(LABEL[f])}</span>", unsafe_allow_html=True
+        f"<span class='wb-term' style='font-weight:500' title='{ui.attr(tipx)}'>{ui.esc(lab(f))}</span>", unsafe_allow_html=True
     )
     with cols[1]:
         if f == "rf_tenor":
             st.segmented_control(
-                LABEL[f],
+                lab(f),
                 [5, 10],
                 default=int(cur),
                 key=key,
                 on_change=_apply,
                 args=(c.sid, f, key),
-                format_func=lambda t: f"{t}년",
+                format_func=lambda y: tr("at.years", n=y),
                 label_visibility="collapsed",
                 required=True,
             )
         else:
             st.text_input(
-                LABEL[f],
+                lab(f),
                 value=FD.to_text(f, cur),
                 key=key,
                 on_change=_apply,
                 args=(c.sid, f, key),
                 label_visibility="collapsed",
-                placeholder="자동값" if cur is None else None,
-                help=f"허용 {FD.rng_text(f)}" + (" · 변경됨" if changed else ""),
+                placeholder=tr("at.h.auto") if cur is None else None,
+                help=tr("at.allowed", x=FD.rng_text(f)) + (tr("at.changed") if changed else ""),
             )
     if f == "rf_tenor":
         rates = o.ctx.c.rates
-        at = f"{int(auto)}년 ({F.p1(rates['KTB5Y' if int(auto) == 5 else 'KTB10Y'], 3)})"
+        at = f"{tr('at.years', n=int(auto))} ({F.p1(rates['KTB5Y' if int(auto) == 5 else 'KTB10Y'], 3)})"
     elif f.endswith("_mn"):
-        at = (F.amt(float(auto) / 100, c.mn) + ("백만" if c.mn else "억")) if auto is not None else "장부"
+        at = F.amt_l(float(auto) / 100, mn=c.mn) if auto is not None else tr("at.book")
     else:
-        at = (M.spec.fmt(f, auto).replace("배", "x")) if auto is not None else "자동"
+        at = (M.spec.fmt(f, auto).replace("배", "x")) if auto is not None else tr("judge.tag.auto")
     atip = _auto_tip(c, f)
     cols[2].markdown(
         f"<div style='text-align:right;color:{T['text_sub']}' title='{ui.attr(atip)}'>{ui.esc(at)}</div>", unsafe_allow_html=True
@@ -607,14 +518,14 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
             rates = o.ctx.c.rates
             b1, b2 = st.columns(2)
             b1.button(
-                "BBB- 적용",
+                tr("at.apply_x", x="BBB-"),
                 key="kd_bbb",
                 type="tertiary",
                 on_click=_set,
                 args=(c.sid, "kd", float(rates["CB3Y_BBBm"]), "BBB- 3년 회사채 금리"),
             )
             b2.button(
-                "AA- 적용",
+                tr("at.apply_x", x="AA-"),
                 key="kd_aa",
                 type="tertiary",
                 on_click=_set,
@@ -622,7 +533,7 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
             )
         if f == "srp" and _srp_cite():
             st.button(
-                f"인용 {F.p1(_srp_cite(), 2)} 적용",
+                tr("at.apply_cite", x=F.p1(_srp_cite(), 2)),
                 key="srp_cite_btn",
                 type="tertiary",
                 on_click=_set,
@@ -631,82 +542,96 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
     if d.get("error"):
         dt = f"{d.get('step_label', '')} → {d['error']}"
     elif f == "scenario_width":
-        dt = f"{d.get('step_label', '')} → Base 영향 없음"
+        dt = f"{d.get('step_label', '')} → {tr('at.no_base')}"
     else:
         dt = f"{d.get('step_label', '')} → {F.signed(d.get('delta'))}"
     cols[4].markdown(f"<div style='text-align:right;white-space:nowrap'>{ui.esc(dt)}</div>", unsafe_allow_html=True)
     msg = st.session_state.get(f"msg_{f}")
     if msg and not msg[0]:
         st.markdown(
-            f"<p class='wb-kpi-note wb-warn' role='alert'>거부: {ui.esc(msg[1])} (세션 그대로)</p>", unsafe_allow_html=True
+            f"<p class='wb-kpi-note wb-warn' role='alert'>{ui.esc(tr('at.refused', x=msg[1]))}</p>", unsafe_allow_html=True
         )
     elif msg and msg[1]:
-        st.markdown(f"<p class='wb-kpi-note wb-warn'>주의: {ui.esc(msg[1])}</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(tr('at.note', x=msg[1]))}</p>", unsafe_allow_html=True)
 
 
 def _beta(c: nav.Ctx) -> None:
     o, s = c.o, c.s
     b = M.beta_info(o, s, c.mode)
     src = {
-        "peer": "Peer 중앙값",
-        "override": "사람 확정값",
-        "public_few_peers": "공개 모드 Peer 부족 → 시장 평균 1.0",
-        "market_1": "시장 평균 1.0",
-        "target_own": "대상 자기 회귀",
+        "peer": tr("at.b.peer"),
+        "override": tr("at.b.override"),
+        "public_few_peers": tr("at.b.few"),
+        "market_1": tr("at.b.market"),
+        "target_own": tr("at.b.own"),
     }.get(b["src"], b["src"])
     ui.cells(
         [
-            {"k": "무부채 베타 (βu)", "v": F.beta(b["beta_u"]), "s": src},
-            {"k": "회귀", "v": f"주간 2년 · {b['index']}", "s": f"Peer n {b['n'] if b['n'] is not None else '비표시'}"},
+            {"k": lab("beta_u"), "v": F.beta(b["beta_u"]), "s": src},
             {
-                "k": "R² 중앙값",
-                "v": F.beta(b["r2_median"]) if b["r2_median"] is not None else "Peer 5곳 미만(공개 모드)",
-                "s": "0.10 미만이면 근거 확인" if b["warn"] else "설명력(0~1)",
+                "k": tr("at.b.reg"),
+                "v": tr("at.b.reg_v", x=b["index"]),
+                "s": f"Peer n {b['n'] if b['n'] is not None else tr('at.hidden')}",
             },
             {
-                "k": "목표 부채비율 (D/E)",
+                "k": tr("at.b.r2"),
+                "v": F.beta(b["r2_median"]) if b["r2_median"] is not None else tr("at.b.r2_cut"),
+                "s": tr("at.b.r2_warn") if b["warn"] else tr("at.b.r2_ok"),
+            },
+            {
+                "k": lab("de"),
                 "v": F.times(b["de"], 3).replace("배", "x"),
-                "s": "공개 모드: 시점 5개 미만 → 0" if b.get("de_cut") else "자체 과거 시점 평균",
+                "s": tr("at.b.de_cut") if b.get("de_cut") else tr("at.b.de_own"),
             },
         ]
     )
     if b["warn"]:
-        st.markdown(
-            "<p class='wb-kpi-note wb-warn'>R² 중앙값 0.10 미만 — 베타 근거 확인(βu 직접 입력 가능)</p>", unsafe_allow_html=True
-        )
+        st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(tr('at.b.warn'))}</p>", unsafe_allow_html=True)
     if c.mode == "pc":
         de = o.ctx.c.market["de_points"]
         if len(de):
             ui.tbl(
-                ["시점", "차입(억원)", "시가총액(억원)", "D/E"],
+                [tr("at.b.c.date"), tr("at.b.c.debt"), tr("at.b.c.cap"), "D/E"],
                 [
                     [str(r.date), F.amt(r.debt + r.lease), F.amt(r.mktcap), F.times(r.de, 3).replace("배", "x")]
                     for r in de.itertuples()
                 ],
                 tips=False,
             )
-            st.markdown("<p class='wb-kpi-note'>시가총액: 한국거래소 통계정보</p>", unsafe_allow_html=True)
+            st.markdown(f"<p class='wb-kpi-note'>{ui.esc(tr('at.b.cap_src'))}</p>", unsafe_allow_html=True)
     else:
-        st.markdown("<p class='wb-kpi-note'>공개 모드: 시점별 시가총액 숨김</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(tr('at.b.cap_hidden'))}</p>", unsafe_allow_html=True)
+
+
+def band_label(label: str) -> str:
+    """The P5-B band name of the data file ('1구간(1사분위 이하)'); in English 'Band 1' (KVI2 R3-3)."""
+    import re
+
+    from app.wb.i18n import lang
+
+    if lang() == "en":
+        m = re.match(r"\s*(\d+)", str(label))
+        return tr("at.p.band", n=m.group(1)) if m else str(label)
+    return tx.plain_words(tx.plain_label(label))
 
 
 def plan(c: nav.Ctx) -> None:
     pc = M.plan_check(c.o, c.s, c.mode)
     b = pc["band"]
-    ui.h2("사업계획 점검", "추정 vs 실적 · 자체 DB")
+    ui.h2(tr("at.p.title"), tr("at.p.sub"))
     if not b:
-        st.markdown("<p class='wb-kpi-note'>추정 매출 CAGR 계산 불가</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(tr('at.p.na'))}</p>", unsafe_allow_html=True)
         return
     ui.cells(
         [
             {
-                "k": "추정 매출 연평균 성장률 (CAGR, FY26→30)",
+                "k": tr("at.p.cagr"),
                 "v": F.p1(pc["cagr"], 2),
-                "s": f"{tx.plain_words(tx.plain_label(b['label']))} ({F.p1(b['cagr_lo'])}~{F.p1(b['cagr_hi'])})"
-                + ("" if b["inside"] else " · 표본 범위 밖"),
+                "s": f"{band_label(b['label'])} ({F.p1(b['cagr_lo'])}~{F.p1(b['cagr_hi'])})"
+                + ("" if b["inside"] else tr("at.p.outside")),
             },
-            {"k": "1차연도 달성률 중앙값", "v": F.p1(b["h1_median"]), "s": f"n {int(b['h1_n'])} · 같은 구간"},
-            {"k": "2차연도", "v": F.p1(b["h2_median"]), "s": f"n {int(b['h2_n'])}"},
-            {"k": "3차연도", "v": F.p1(b["h3_median"]), "s": f"n {int(b['h3_n'])}"},
+            {"k": tr("at.p.h1"), "v": F.p1(b["h1_median"]), "s": tr("at.p.h1_s", n=int(b["h1_n"]))},
+            {"k": tr("at.p.h2"), "v": F.p1(b["h2_median"]), "s": f"n {int(b['h2_n'])}"},
+            {"k": tr("at.p.h3"), "v": F.p1(b["h3_median"]), "s": f"n {int(b['h3_n'])}"},
         ]
     )
