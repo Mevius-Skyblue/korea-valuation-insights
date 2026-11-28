@@ -372,6 +372,27 @@ def record_of(j: dict, s: dict) -> dict | None:
     )
 
 
+STEP_WORDS = {
+    "engine": "평가 계산",
+    "first_draft": "신호·판단 목록",
+    "excel": "엑셀 생성",
+    "session_tables": "세션 표",
+    "gate_b": "재무 자료·Peer 확인",
+    "valuation": "Peer 표",
+}
+
+
+def failure(rec: dict | None) -> str | None:
+    """KVI2 R1-F: a confirmation record without an Excel model is a failure -> one line of reason (else None). Old
+    records (before R1-F) have no 'failure' entry: no Excel model is enough."""
+    if not rec or (rec.get("outputs") or {}).get("xlsx"):
+        return None
+    f = rec.get("failure") or {}
+    step = STEP_WORDS.get(f.get("step", ""), "")
+    where = f"{step} 단계 오류" if step else "오류"
+    return f"확정 작업이 실패했습니다({where}, 산출물 없음)"
+
+
 def outcome(j: dict | None, s: dict) -> dict:
     """P7-U3 U3-1: what became of the latest confirmation job, so that no ending is silent.
 
@@ -395,6 +416,8 @@ def outcome(j: dict | None, s: dict) -> dict:
         return {"state": "failed", "why": f"확정 작업이 오류로 끝났습니다(종료 코드 {j['returncode']})", "log": log}
     if rec is None:
         return {"state": "empty", "why": "확정 작업이 결과 없이 끝났습니다(확정 기록·파일 없음)", "log": log}
+    if failure(rec):  # KVI2 R1-F: the job ended with code 0 but wrote a record without outputs
+        return {"state": "failed", "why": failure(rec), "log": log}
     return {"state": "done", "record": rec}
 
 

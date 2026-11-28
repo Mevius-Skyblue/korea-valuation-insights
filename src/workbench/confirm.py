@@ -173,11 +173,16 @@ def confirm(
                 "seconds": round(time.time() - t0, 2),
             }
         )
+        if not (summ.get("outputs") or {}).get("xlsx"):
+            # KVI2 R1-F: no Excel model = a failed confirmation - its step and error type are kept for the screen, and it
+            # is not the confirmed version (it used to be drawn as '확정됨 · 스캔 기록 없음')
+            err = next(iter(summ.get("errors") or []), {})
+            rec["failure"] = {"step": err.get("step", ""), "error": str(err.get("error", "")).split(":")[0]}
         s2 = S.load(s["session_id"]) if background else s  # the thread re-reads: the screen may have saved meanwhile
         s2.setdefault("confirmations", []).append(rec)
         from src.workbench.snapdata import replaying
 
-        if mode == "pc" or replaying():  # P7-C3: in the public deployment the public export is the confirmation
+        if (mode == "pc" or replaying()) and "failure" not in rec:  # P7-C3: in the deployment the public export confirms
             s2["confirmed"] = rec
         S.save(s2)
         ready.set()

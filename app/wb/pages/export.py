@@ -143,7 +143,8 @@ def _confirm(c: nav.Ctx) -> None:
             st.rerun()
     else:
         go_ = False
-        label = f"v{v} 확정됨 · 다시 만들기" if conf.get("v") == v else f"v{v} 확정 → 파일 생성"  # P7-U5 U5-9
+        ok_ = conf.get("v") == v and not JB.failure(conf)  # KVI2 R1-F: a failed record is not the confirmed version
+        label = f"v{v} 확정됨 · 다시 만들기" if ok_ else f"v{v} 확정 → 파일 생성"  # P7-U5 U5-9
         if st.button(label, key="confirm_btn", type="primary", disabled=busy, width="stretch"):
             if n_all:
                 st.session_state["confirm_ask"] = v
@@ -225,6 +226,12 @@ def _problem(c: nav.Ctx, mode: str, oc: dict) -> bool:
     return True
 
 
+def _failed(rec: dict | None) -> dict:
+    """KVI2 R1-F: the latest record as an outcome - 'failed' with its reason when it has no Excel model."""
+    why = JB.failure(rec)
+    return {"state": "failed", "why": why} if why else {"state": "none"}
+
+
 def _watch(mode: str, oc: dict) -> None:
     """While a job of this browser runs, remember it; when its record appears, redraw the whole page once so the output
     table and the header version show the confirmation at once (P7-U3 U3-2b, U3-2d)."""
@@ -303,6 +310,8 @@ def _live_body(c: nav.Ctx) -> None:
     if _problem(c, "pc", oc):
         return
     last = next((x for x in reversed(s.get("confirmations") or []) if x.get("mode") == "pc"), None)
+    if not (j and j["alive"]) and _problem(c, "pc", _failed(last)):  # KVI2 R1-F: also after a server restart
+        return
     if j and (
         j["alive"]
         or not last
@@ -372,9 +381,10 @@ def _public(c: nav.Ctx) -> None:
             st.session_state.pop("confirm_ask", None)
             st.rerun()
     else:
-        done_ = (s.get("confirmed") or {}).get("v") == v and any(
-            x.get("mode") == "public" and x.get("v") == v for x in s.get("confirmations") or []
-        )  # P7-U5 U5-9: this version is already confirmed - say so (still enabled: the workspace files expire)
+        done_ = (
+            (s.get("confirmed") or {}).get("v") == v
+            and any(x.get("mode") == "public" and x.get("v") == v and not JB.failure(x) for x in s.get("confirmations") or [])
+        )  # P7-U5 U5-9: this version is already confirmed - say so (still enabled: the workspace files expire); R1-F: not a failed one
         label = (
             (f"v{v} 확정됨 · 다시 만들기" if done_ else f"v{v} 확정 → 파일 생성")
             if c.public
@@ -439,6 +449,8 @@ def _public_body(c: nav.Ctx) -> None:
         return
     rec = next((x for x in reversed(s.get("confirmations") or []) if x.get("mode") == "public"), None)
     if not rec:
+        return
+    if _problem(c, "public", _failed(rec)):  # KVI2 R1-F: a record without outputs (was '스캔 기록 없음')
         return
     sc = rec.get("scan")
     outs = rec.get("outputs") or {}

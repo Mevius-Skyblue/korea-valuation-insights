@@ -1198,11 +1198,17 @@ def guard_reasons(
                     "value": [ps0 / med, ps0 / price],
                 }
             )
-    elif market_only and ps0 and ps0 > 0 and price and abs(np.log(ps0 / price)) >= np.log(g.get("pb41", pb41_multiple())):
+    elif (  # KVI2 R1-F: the setting is read only when g has no 'pb41' (a default argument of g.get ran every time)
+        market_only
+        and ps0
+        and ps0 > 0
+        and price
+        and abs(np.log(ps0 / price)) >= np.log(m41 := g["pb41"] if "pb41" in g else pb41_multiple())
+    ):
         reasons.append(  # PB4-1 (pre-B4 rule change; its own setting since P7-X2b, same value 3.0)
             {
                 "key": "far_from_market",
-                "text": f"피어 범위 해석 불가 + 시장가와 {g.get('pb41', pb41_multiple()):.0f}배 이상 차이",
+                "text": f"피어 범위 해석 불가 + 시장가와 {m41:.0f}배 이상 차이",
                 "value": ps0 / price,
             }
         )
