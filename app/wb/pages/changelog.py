@@ -1,27 +1,53 @@
 """In-app changelog page ?p=changelog (KVI2 R2, config/r2.yaml R2-6): CHANGELOG.md as it is, with the current version.
 
-Linked once at the end of the documents list of the ⋯ menu (app/wb/shell.py). It needs no session.
+Linked once at the end of the documents list of the left menu (app/wb/rail.py). It needs no session.
+KVI2 R3-4 (config/r3_4.yaml item 1): the v4 frame - the page head (title + 「현재 버전 …」 as its grey line) and the text in a
+v4 card, inside the page container 'wpage' (this page keeps its own path in main.run, so it injects the head / card CSS
+itself). The logo + name that stood above the title is the left menu's brand now. The text itself is unchanged.
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
+from app.wb import components as ui
 from app.wb import kit, version
+from app.wb import tokens as K
 from app.wb.i18n import t
 
 
 def render(c=None) -> None:
+    from app.wb import main
+    from app.wb import workhead as W
+
     kit.inject()
-    st.markdown(kit.brand(), unsafe_allow_html=True)
-    st.markdown(f"<h1>{kit.esc(t('changelog.title'))}</h1>", unsafe_allow_html=True)
-    v = version.version()
-    if v:
-        st.markdown(f'<p class="kv-check-h">{kit.esc(t("changelog.version", v=v))}</p>', unsafe_allow_html=True)
-    text = version.changelog()
-    if not text:
-        st.info(t("changelog.missing"))
-        return
-    body = text.split("\n", 1)[1] if text.startswith("# ") else text  # the page has its own title
-    st.markdown(body.replace("~", "\\~"))  # '~' would strike through (P6-B1)
-    st.markdown(f'<div class="kv-foot">{kit.esc(t("app.footer"))}</div>', unsafe_allow_html=True)
+    st.markdown(f"<style>{W.css()}{main.tab_css()}{css()}</style>", unsafe_allow_html=True)
+    with st.container(key="wpage"):
+        v = version.version()
+        W.page_head(t("changelog.title"), t("changelog.version", v=v) if v else "")
+        text = version.changelog()
+        with ui.card("changelog"):
+            if not text:
+                st.info(t("changelog.missing"))
+            else:
+                body = text.split("\n", 1)[1] if text.startswith("# ") else text  # the page has its own title
+                with st.container(key="log_body"):
+                    st.markdown(body.replace("~", "\\~"))  # '~' would strike through (P6-B1)
+        st.markdown(f'<div class="kv-foot">{kit.esc(t("app.footer"))}</div>', unsafe_allow_html=True)
+
+
+def css() -> str:
+    """The markdown of CHANGELOG.md in the v4 type sizes (version heads 15/700, sections 13/700, lines 13)."""
+    v = K.V4
+    b = ".st-key-log_body"
+    return f"""
+{b} h2 {{ font-size: 15px !important; font-weight: 700 !important; color: {v["text"]} !important; margin: 18px 0 6px !important;
+  padding: 0 0 6px !important; border-bottom: 1px solid {v["card_line_in"]}; }}
+{b} [data-testid="stMarkdownContainer"] > h2:first-child, {b} h2:first-of-type {{ margin-top: 0 !important; }}
+{b} h3 {{ font-size: 13px !important; font-weight: 700 !important; color: {v["text"]} !important; margin: 12px 0 4px !important;
+  padding: 0 !important; }}
+{b} p, {b} li {{ font-size: 13px !important; line-height: 1.65 !important; color: {v["text"]}; }}
+{b} ul {{ margin: 0 0 6px !important; padding-left: 18px !important; }}
+{b} li {{ margin: 0 0 3px !important; }}
+{b} code {{ font-size: 12px; background: {v["bg"]}; border-radius: {K.V4_RADIUS["badge"]}px; padding: 0 4px; }}
+"""

@@ -8,6 +8,9 @@ textColor = "#15171B"
 font = "Pretendard"
 headingFont = "Pretendard"
 baseFontSize = 15
+# KVI2 R3-4 0-9: the v4 link token (accent, no underline until hover - the hover rule is in app/wb/kit.css)
+linkColor = "#C2410C"
+linkUnderline = false
 
 # Pretendard 1.309 (SIL OFL 1.1, app/static/OFL.txt): subset served from app/static (P7-U1, scripts/p7u_fonts.py)
 [[theme.fontFaces]]

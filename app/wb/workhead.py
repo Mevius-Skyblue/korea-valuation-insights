@@ -9,7 +9,7 @@
                         v1 on 「v0 값 · 차이」 under the per share (spec 5.5)
     data(c)             the values every part reads once per run (no new calculation: model / values functions of today)
 
-The other tabs keep the old head (shell.top + shell.kpi_band) until R3-4. The KPI figures sit in the container key
+KVI2 R3-4: every other work tab and 변경 이력 use top(c, hold, page) too (shell.top and shell.kpi_band are gone). The KPI figures sit in the container key
 'kpiband' so the fixed bar of P7-U2 (client.py) still knows when they scroll out of view, and '_mini' holds the same
 numbers for that bar.
 """
@@ -107,8 +107,9 @@ def _hist() -> None:
     nav.go("history")
 
 
-def top(c: nav.Ctx, hold: bool = False) -> None:
-    """Title row of the summary (both the pass and the hold view)."""
+def top(c: nav.Ctx, hold: bool = False, page: str = "summary") -> None:
+    """Title row of the summary (both the pass and the hold view) and, KVI2 R3-4, of every other work tab and 변경 이력:
+    title · example-price chip · version · (변경 이력 →) · Bear/Base/Bull · price · 확정 · 내보내기 (one function)."""
     from app.wb import shell
 
     s = c.s
@@ -124,12 +125,12 @@ def top(c: nav.Ctx, hold: bool = False) -> None:
     with st.container(key="wstop"):
         a, h, sc, p, e = st.columns([4.4, 1.15, 2.0, 1.4, 1.95], vertical_alignment="center")
         a.markdown(
-            f'<div class="kv-wstitle kv-root"><h1>{kit.esc(t("rail.tab.summary"))}</h1>{chip}'
+            f'<div class="kv-wstitle kv-root"><h1>{kit.esc(page_title(page))}</h1>{chip}'
             f'<span class="wb-ver kv-ver {cls}" data-testid="wb-version" title="{kit.attr(txt)}"><span class="n">{kit.esc(txt)}</span>'
             f'<span class="calc">{kit.esc(t("sum.calc"))}</span></span>{note}</div>',
             unsafe_allow_html=True,
         )
-        if v >= 1:  # spec 5.5: the earlier versions are in 변경 이력
+        if v >= 1 and page != "history":  # spec 5.5: the earlier versions are in 변경 이력
             h.button(t("sum.history"), key="ws_hist", type="tertiary", on_click=_hist, help=t("sum.history_tip", n=v))
         with sc, st.container(key="kvseg_scen"):
             shell.scen_switch("scen_band")
@@ -145,6 +146,40 @@ def top(c: nav.Ctx, hold: bool = False) -> None:
             width="stretch",
         )
     shell.snapshot_band(c)
+
+
+def page_head(title: str, sub: str = "", key: str = "wphead") -> None:
+    """KVI2 R3-4: the head of a page without an open company (세션 관리, 참고 데이터, 문서, 간이 계산기): title 18/700 + one
+    grey line (source / basis), in the same place and size as the work tabs' head."""
+    sb = f'<span class="kv-psub">{kit.esc(sub)}</span>' if sub else ""
+    st.markdown(f'<div class="kv-ptitle kv-root" data-key="{key}"><h1>{kit.esc(title)}</h1>{sb}</div>', unsafe_allow_html=True)
+
+
+def page_title(page: str) -> str:
+    return t("rail.history") if page == "history" else t(f"rail.tab.{page}")
+
+
+def mini(c: nav.Ctx, d: dict) -> None:
+    """KVI2 R3-4: the numbers of the fixed scroll bar on a tab without the key-figure band (the same five as kpis())."""
+    k = d.get("k")
+    if k is None or k["r"].get("per_share") is None:
+        st.session_state["_mini"] = None
+        return
+    r, r0 = k["r"], k["r0"]
+    ps, ps0 = r.get("per_share"), r0.get("per_share")
+    g = float(M.version(c.s)["overrides"].get("g_terminal", c.o.ctx.base_cfg["forecast"]["human"]["g_terminal"]))
+    hold = d["hold"]
+    st.session_state["_mini"] = [
+        (
+            t("sum.kpi.ps"),
+            t("status.hold") if hold else F.won_l(ps),
+            "" if hold or not F.ok(ps0) or not d["v"] else f"v0 {F.signed(ps - ps0)}",
+        ),
+        ("EV", F.amt_l(r["ev"], mn=c.mn), ""),
+        (t("sum.kpi.eq"), F.amt_l(r["equity"], mn=c.mn), ""),
+        ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}", ""),
+        (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0), ""),
+    ]
 
 
 def price(c: nav.Ctx) -> None:
@@ -369,6 +404,10 @@ def css() -> str:
   .st-key-wstop > div > div > div[data-testid="stColumn"]:not(:first-child) {{ flex: 1 1 0 !important; min-width: 140px !important; }}
 }}
 .kv-wstitle {{ display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }}
+.kv-ptitle {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; min-height: 40px; margin: 0 0 4px; }}
+.kv-ptitle h1 {{ font-size: {K.V4_TYPE["title"][0]}px !important; font-weight: 700 !important; color: {v["text"]} !important;
+  margin: 0 !important; padding: 0 !important; line-height: 1.3 !important; }}
+.kv-psub {{ font-size: 12px; color: {v["text_2"]}; }}
 .kv-wstitle h1 {{ font-size: {K.V4_TYPE["title"][0]}px !important; font-weight: 700 !important; color: {v["text"]} !important;
   margin: 0 !important; padding: 0 !important; line-height: 1.3 !important; }}
 .kv-exchip {{ background: {v["hold_chip"]}; color: {v["hold"]}; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: {r["chip"]}px; }}

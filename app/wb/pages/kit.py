@@ -193,7 +193,7 @@ def render(c=None) -> None:
         ("warn", t("check.margin"), t("check.margin_basis")),
         ("warn", t("check.people"), t("check.people_basis")),
     ]
-    _md(kit.card(t("kit.sec.verdict"), kit.checklist(rows_, "?p=kit")))
+    _md(kit.card(t("kit.card.checklist"), kit.checklist(rows_, "?p=kit")))  # KVI2 R3-4 0-11: the card's own title
 
     _h("kit.sec.states")
     cols = st.columns(3)

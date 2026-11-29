@@ -212,74 +212,6 @@ def dirty(s: dict) -> int:
     return max(v - int(conf), 0) if conf is not None else v
 
 
-def version_text(c: nav.Ctx) -> tuple[str, str]:
-    s = c.s
-    v = M.version(s)["v"]
-    cf = s.get("confirmed") or {}
-    conf = cf.get("v")
-    st_ = M.status(c.o, s)
-    n = dirty(s)
-    if conf == v:  # P7-U3 U3-2d: the confirmed version with its time (Korean time)
-        return f"v{v} · 확정 {F.kst(cf.get('at'), clock=True)}".rstrip(), ""
-    if st_["hold"]:
-        return f"v{v} · 보류" + (f" · 확정 전 변경 {n}건" if n else ""), "warn"
-    return (f"v{v} · 확정 전 변경 {n}건" if n else "v0 · 자동 초안"), ""
-
-
-def top(c: nav.Ctx) -> None:
-    """The work screen's top row (KVI2 R3-1): version + 확정 · 내보내기, then the sub row. The name, the search, 이력 and the
-    ⋯ menu moved to the left menu (app/wb/rail.py); R3-2 redesigns this row."""
-    if not (c.s and c.o):
-        return
-    with st.container(key="topbar"):
-        v_, e = st.columns([6.2, 1.55], vertical_alignment="top")
-        txt, cls = version_text(c)
-        note = (  # P7-U3 U3-3a: short, the whole sentence in the tooltip
-            "<div class='wb-ver-note' title='이 브라우저의 작업 공간은 6시간 뒤 지워집니다 — 확정 · 내보내기에서 세션 파일을 "
-            "내려받아 두면 이어서 작업할 수 있습니다'>6시간 뒤 삭제 ⓘ</div>"
-            if c.mode == "public" and dirty(c.s)
-            else ""
-        )
-        v_.markdown(
-            f"<div class='wb-ver {cls}' data-testid='wb-version' title='{ui.attr(txt)}'><span class='n'>{ui.esc(txt)}</span>"
-            f"<span class='calc'>계산 중…</span></div>{note}",
-            unsafe_allow_html=True,
-        )
-        e.button(
-            "확정 · 내보내기",
-            key="top_export",
-            type="primary",
-            icon=":material/ios_share:",
-            on_click=nav.go,
-            args=("export",),
-            width="stretch",
-        )
-        sub(c)
-
-
-def sub(c: nav.Ctx) -> None:
-    o, s = c.o, c.s
-    cfg = o.cfg
-    rc = list(
-        dict.fromkeys(
-            M.rcepts(str((cfg.get("shares") or {}).get("source", "")))
-            + M.rcepts(str((o.summ.get("facts") or {}).get("structure_source", "")))
-        )
-    )
-    href = tx.DART_VIEW + rc[0] if rc else "https://dart.fss.or.kr/"
-    rtip = " · ".join(("반기보고서 " if r[:8] > cfg["meta"]["bs_date"].replace("-", "") else "사업보고서 ") + r for r in rc[:2])
-    ex = c.mode == "public" and (s.get("public_inputs") or {}).get("example")
-    st.markdown(  # KVI2 R3-1: the unit and the PC · 공개 switch moved to the left menu's bottom
-        "<div class='wb-subrow'><b>평가기준일</b> "
-        f"<span title='자동 초안은 이 기준일만 지원(다른 기준일은 시세·재무 기준 시점 규칙을 새로 고정한 뒤)'>{ui.esc(cfg['meta']['as_of'])}</span>"
-        + (f" {ui.badge(M.example_prices()['short_label'], 'yellow')}" if ex else "")
-        + f" <a href='{href}' target='_blank' rel='noopener' title='{ui.attr(rtip)}'>DART 공시 ↗</a>"
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-    snapshot_band(c)
-
-
 def snapshot_band(c: nav.Ctx) -> None:
     """The warning when the draft's data changed after the session was made (old sub row; KVI2 R3-2 also under the v4
     summary head)."""
@@ -294,132 +226,19 @@ def snapshot_band(c: nav.Ctx) -> None:
 # ---------------------------------------------------------------- KPI band
 
 
-def _pc(v) -> str:
-    """A rate on a sub line: whole % when it is whole ('8%'), else 2 decimals ('3.35%')."""
-    if not F.ok(v):
-        return "—"
-    x = float(v) * 100
-    return f"{x:.0f}%" if abs(x - round(x)) < 1e-9 else f"{x:.2f}%"
-
-
-def _b2(v) -> str:
-    return f"{float(v):.2f}" if F.ok(v) else "—"
-
-
-def _kc(label: str, value: str, sub: str, tip: str, cls: str = "") -> str:
-    return (
-        f"<div class='wb-kpi' title='{ui.attr(tip)}'><div class='k'>{ui.esc(label)}</div>"
-        f"<div class='v {cls}'>{ui.esc(value)}</div><div class='s'>{ui.esc(sub)}</div></div>"
-    )
-
-
-def kpi_band(c: nav.Ctx) -> None:
-    from app.wb import values as V
-
-    o, s, mn = c.o, c.s, c.mn
-    st_ = M.status(o, s)
-    hold = st_["hold"] and st_["label"] != "확정"
-    scen = scenario()
-    lab_sc = SCEN_LABEL[scen]
-    try:
-        k = V.kpi(o, s, c.mode, scen)
-    except M.NeedInput:
-        k = None
-    mini = None  # P7-U2: the same numbers for the fixed bar
-    with st.container(key="kpiband"):
-        cols = st.columns(6)
-        if k is None or k["r"].get("per_share") is None:
-            err = (k or {}).get("r", {}).get("error") if k else "시세 입력 필요"
-            cells = [
-                _kc(f"주당가치 (DCF · {lab_sc})", "—", tx.plain_words(err or "계산 불가"), "시세 입력 뒤 계산", "muted"),
-                _kc("기업가치 (EV)", "—", "", ""),
-                _kc("주주가치 (Equity)", "—", "", ""),
-                None,
-                _kc("WACC / g", "—", "", ""),
-                _kc("영구가치 비중 (TV / EV)", "—", "", ""),
-            ]
-            mk = M.market(o, s, c.mode)
-        else:
-            r, r0, mk = k["r"], k["r0"], k["mk"]
-            sc = r.get("scenarios") or {}
-            ps, ps0 = r.get("per_share"), r0.get("per_share")
-            d_ps = F.signed(ps - ps0) if F.ok(ps) and F.ok(ps0) else "—"
-            br = k.get("bridge") or {}
-            eb = k.get("ltm_ebitda")
-            evx = F.x_(r["ev"] / eb) if F.ok(eb) and eb > 0 else "계산 불가"
-            u = "백만" if mn else "억"
-            src_ps = "주주가치 ÷ 유통주식수 · 엑셀 Bridge · Scenarios"
-            if hold:
-                c1 = _kc(
-                    f"주당가치 (DCF · {lab_sc})",
-                    "Hold",
-                    "확인 후 산출",
-                    f"평가 보류 — 대표값 미표시 · 보류 전 계산값 {F.won0(ps)}원",
-                    "accent",
-                )
-            else:
-                c1 = _kc(
-                    f"주당가치 (DCF · {lab_sc})",
-                    F.won0(ps) + "원",
-                    f"{F.won0(sc.get('pessimistic'))} ~ {F.won0(sc.get('optimistic'))}",
-                    f"Bear ~ Bull 범위 · {src_ps} · v0 대비 {d_ps}",
-                    "accent",
-                )
-            d_ev = F.signed((r["ev"] - r0["ev"]) * (100 if mn else 1)) if F.ok(r0.get("ev")) else "—"
-            d_eq = F.signed((r["equity"] - r0["equity"]) * (100 if mn else 1)) if F.ok(r0.get("equity")) else "—"
-            nc = (br.get("cash_like") or 0) - (br.get("total_debt") or 0) if br else None
-            w, g = r.get("wacc"), o.ctx.c.cfg["forecast"]["human"]["g_terminal"]
-            ver = M.version(s)
-            g = float(ver["overrides"].get("g_terminal", o.ctx.base_cfg["forecast"]["human"]["g_terminal"]))
-            cells = [
-                c1,
-                _kc(
-                    "기업가치 (EV)",
-                    "—" if hold else F.amt(r["ev"], mn) + u,
-                    f"EV/EBITDA (LTM) {evx}",
-                    f"평가기준일 이월 EV · 엑셀 DCF · v0 대비 {d_ev}",
-                ),
-                _kc(
-                    "주주가치 (Equity)",
-                    "—" if hold else F.amt(r["equity"], mn) + u,
-                    f"순현금 {F.amt(nc, mn)} · 비영업 {F.amt(br.get('non_operating'), mn)}" if br else "",
-                    f"EV − 순차입금 + 비영업자산 − 비지배지분 · 엑셀 Bridge · v0 대비 {d_eq}",
-                ),
-                None,
-                _kc(
-                    "WACC / g",
-                    f"{F.p1(w)} / {F.p1(g)}",
-                    f"베타 {_b2(r.get('beta_u'))} · MRP {_pc(M.current_value(o, s, 'mrp'))} · SRP {_pc(r.get('srp'))}",
-                    "g = 영구성장률 · 엑셀 WACC · 한국은행 ECOS 국고채 · MRP 한공회 가이던스",
-                ),
-                _kc(
-                    "영구가치 비중 (TV / EV)",
-                    F.p1(r.get("tv_share"), 0),
-                    f"내재 영구가치 배수 {F.x_(r.get('implied_multiple'))}",
-                    "영구가치 현재가치 ÷ EV · 엑셀 DCF",
-                ),
-            ]
-            mini = [
-                ("주당가치", "Hold" if hold else F.won0(ps) + "원", "" if hold else f"v0 대비 {d_ps}"),
-                ("EV", "—" if hold else F.amt(r["ev"], mn) + u, ""),
-                ("주주가치", "—" if hold else F.amt(r["equity"], mn) + u, ""),
-                ("WACC / g", f"{F.p1(w)} / {F.p1(g)}", ""),
-                ("영구가치 비중", F.p1(r.get("tv_share"), 0), ""),
-            ]
-        for i, col in enumerate(cols):
-            with col:
-                if i == 3:
-                    _price_cell(c, mk)
-                else:
-                    st.markdown(cells[i], unsafe_allow_html=True)
-    st.session_state["_mini"] = mini
-
-
-# ---------------------------------------------------------------- P7-U2 scenario switch and the fixed KPI bar
-
 SCEN_LABEL = {"pessimistic": "Bear", "base": "Base", "optimistic": "Bull"}
 BAR_TABS = ("summary", "assume", "dcf", "rel", "premium")  # config/p7u2.yaml kpi_bar.tabs_with_bar
-MINI_EMPTY = [("주당가치", "—", ""), ("EV", "—", ""), ("주주가치", "—", ""), ("WACC / g", "—", ""), ("영구가치 비중", "—", "")]
+
+
+def mini_empty() -> list[tuple[str, str, str]]:
+    """The fixed bar before any number is known (KVI2 R3-4: labels by key, the same Korean words)."""
+    return [
+        (t("sum.kpi.ps"), "—", ""),
+        ("EV", "—", ""),
+        (t("sum.kpi.eq"), "—", ""),
+        ("WACC / g", "—", ""),
+        (t("sum.kpi.tv"), "—", ""),
+    ]
 
 
 def scenario() -> str:
@@ -438,7 +257,7 @@ def scen_switch(key: str) -> None:
     """Bear / Base / Bull. Two copies (tab row and bar) write the same state."""
     st.session_state[key] = scenario()
     st.segmented_control(
-        "시나리오",
+        t("scen.label"),
         list(SCEN_LABEL),
         format_func=SCEN_LABEL.get,
         key=key,
@@ -446,13 +265,13 @@ def scen_switch(key: str) -> None:
         args=(key,),
         required=True,
         label_visibility="collapsed",
-        help="엔진이 이미 계산한 시나리오 값을 화면에만 보여 줌(확정·엑셀·보고서는 Base 기준)",
+        help=t("scen.help"),  # KVI2 R3-4: by key (EN)
     )
 
 
 def mini_bar(c: nav.Ctx) -> None:
     """The 44px bar (shown by client.py when the KPI band is out of view): tab menu · scenario · numbers · expand."""
-    mini = st.session_state.get("_mini") or MINI_EMPTY
+    mini = st.session_state.get("_mini") or mini_empty()
     lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (EN)
     with st.container(key="minibar"):
         a, b, m, d = st.columns([1.5, 2.1, 7.6, 1.2], vertical_alignment="center")
@@ -473,52 +292,6 @@ def mini_bar(c: nav.Ctx) -> None:
             f"<span class='o'>▾ {ui.esc(t('bar.expand'))}</span><span class='x'>▴ {ui.esc(t('bar.collapse'))}</span></button>",
             unsafe_allow_html=True,
         )
-
-
-def _price_cell(c: nav.Ctx, mk: dict) -> None:
-    o, s = c.o, c.s
-    close = mk.get("close")
-    shares = o.ctx.c.market["common_out"]
-    u = "백만" if c.mn else "억"
-    if c.mode == "pc":
-        st.markdown(
-            _kc(
-                "주가 / 시가총액",
-                F.won0(close) + "원" if close else "—",
-                f"시총 {F.amt((mk.get('mktcap_won') or 0) / 1e8, c.mn)}{u}" if close else "",
-                f"평가기준일 종가 · 20일 VWAP {F.won0(mk.get('vwap'))}원 · 한국거래소 통계정보",
-            ),
-            unsafe_allow_html=True,
-        )
-        return
-    if close and not M.price_entered(s, c.mode):  # P7-U5 U5-2: the example price is not shown as the company's price
-        st.markdown(
-            _kc(
-                "주가 / 시가총액",
-                "주가 미입력",
-                "아래 [입력]에서 종가·VWAP",
-                "지금은 예시 시세로 계산 중(DCF·상대가치 주당은 주가와 무관) — 주가를 입력하면 시장 신호·주가선·블록 거래 주당가·"
-                "시가총액이 나옵니다. 공개 모드는 한국거래소 시세를 쓰지 않습니다",
-                "muted",
-            ),
-            unsafe_allow_html=True,
-        )
-    else:
-        sub_ = f"시총 {F.amt(close * shares / 1e8, c.mn)}{u}" if close else "입력 전"
-        st.markdown(
-            _kc(
-                "주가 / 시가총액",
-                F.won0(close) + "원" if close else "—",
-                sub_,
-                "사용자 입력(공개 모드: 한국거래소 시세를 쓰지 않음) · 유통주식수 DART 주식의 총수",
-            ),
-            unsafe_allow_html=True,
-        )
-    with st.popover("입력", help="대상 종가·20일 VWAP(공개 모드)"):
-        public_form(c, "kpi", target_only=True)
-
-
-# ---------------------------------------------------------------- public-mode market inputs
 
 
 def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
@@ -661,9 +434,9 @@ def _tab_counts(c: nav.Ctx) -> dict:
     return {"assume": n_j, "events": n_e}
 
 
-def tabs(c: nav.Ctx, scen_row: bool = True) -> None:
-    """The hidden old tab row (the 1~7 keys) and, on the bar tabs, the scenario row (scen_row=False: the v4 summary draws
-    the scenario switch in its own top row, KVI2 R3-2)."""
+def tabs(c: nav.Ctx, scen_row: bool = False) -> None:
+    """The hidden old tab row (the 1~7 keys). KVI2 R3-4: every screen draws the scenario switch in its v4 head, so the
+    old scenario row under the tabs is gone (scen_row is kept for callers and ignored)."""
     n = tab_counts(c)
     lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (the same Korean names)
 
@@ -677,7 +450,7 @@ def tabs(c: nav.Ctx, scen_row: bool = True) -> None:
 
     with st.container(key="wbtabs"):  # KVI2 R3-1: hidden (the left menu moves between tabs); kept for the 1~7 keys
         st.segmented_control(
-            "작업 탭",
+            t("tabs.label"),
             nav.TAB_IDS,
             default=c.page if c.page in nav.TAB_IDS else None,
             format_func=fmt,
@@ -685,6 +458,3 @@ def tabs(c: nav.Ctx, scen_row: bool = True) -> None:
             on_change=_pick,
             label_visibility="collapsed",
         )
-    if c.page in BAR_TABS and scen_row:
-        with st.container(key="scenrow"):
-            scen_switch("scen_band")

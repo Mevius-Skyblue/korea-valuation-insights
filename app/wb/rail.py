@@ -80,6 +80,27 @@ def _home() -> None:
     nav.go("start", keep_sid=False)
 
 
+REF_PAGES = tuple(pid for pid, _, _ in REF_ITEMS + DOC_ITEMS)
+
+
+def _refs_key(company_open: bool) -> str:
+    return "rail_refs_co" if company_open else "rail_refs_home"
+
+
+def refs_open(c: nav.Ctx) -> bool:
+    """「참고 데이터 · 문서」 folded or open: on a reference / document page always open (the selected item is visible);
+    else the person's last choice in this context, by default folded while a company is open and open on the home."""
+    if c.page in REF_PAGES:
+        return True
+    v = st.session_state.get(_refs_key(c.o is not None))
+    return (c.o is None) if v is None else bool(v)
+
+
+def _toggle_refs(company_open: bool) -> None:
+    k = _refs_key(company_open)
+    st.session_state[k] = not st.session_state.get(k, not company_open)
+
+
 def _toggle_drawer() -> None:
     st.session_state["drawer_open"] = not st.session_state.get("drawer_open", False)
 
@@ -316,12 +337,18 @@ def items(c: nav.Ctx, pre: str) -> None:
             )  # fmt: skip
     else:
         _company_block(c, d, pre)
-    _head(t("rail.ref"))
-    for pid, k, ic in REF_ITEMS:
-        _item(d, pre, pid, t(k), ic, on=c.page == pid, on_click=_go, args=(pid,))
-    _head(t("rail.docs"))
-    for pid, k, ic in DOC_ITEMS:
-        _item(d, pre, pid, t(k), ic, on=c.page == pid, on_click=_go, args=(pid,))
+    op = refs_open(c)  # KVI2 R3-4 0-2 (user decision abc09d4): 참고 데이터 · 문서 in one row that folds
+    _item(
+        d, pre, "refs", t("rail.refs"), ":material/expand_more:" if op else ":material/chevron_right:",
+        on_click=_toggle_refs, args=(c.o is not None,), help=t("rail.refs_tip"),
+    )  # fmt: skip
+    if op:
+        _head(t("rail.ref"))
+        for pid, k, ic in REF_ITEMS:
+            _item(d, pre, pid, t(k), ic, on=c.page == pid, on_click=_go, args=(pid,))
+        _head(t("rail.docs"))
+        for pid, k, ic in DOC_ITEMS:
+            _item(d, pre, pid, t(k), ic, on=c.page == pid, on_click=_go, args=(pid,))
     _bottom(c, d, pre)
     st.markdown(d.css(), unsafe_allow_html=True)
 

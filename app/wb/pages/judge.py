@@ -78,7 +78,6 @@ def visible(c: nav.Ctx, rows: list[dict]) -> list[dict]:
     f = st.session_state.get("j_filter", "all")
     cat = st.session_state.get("j_cat", "all")
     q = str(st.session_state.get("j_q", "") or "").strip().lower()
-    stg = stage(c.sid)
     out = []
     for r in ordered(rows, st.session_state.get("j_sort", "impact") or "impact"):
         if cat != "all" and str(r["category"]) != cat:
@@ -87,7 +86,7 @@ def visible(c: nav.Ctx, rows: list[dict]) -> list[dict]:
             continue
         if f == "check" and computed(r):
             continue
-        if f == "pending" and (kind(r) != "pending" or r["id"] in stg):
+        if f == "pending" and kind(r) != "pending":  # KVI2 R3-4 0-6: saved basis (a staged row is pending until 저장)
             continue
         if q and not any(q in str(r.get(k) or "").lower() for k in ("item", "detail", "category", "alternative")):
             continue
@@ -103,7 +102,9 @@ def counts(c: nav.Ctx, rows: list[dict]) -> dict:
         "all": len(rows),
         "computed": sum(1 for r in rows if computed(r)),
         "check": sum(1 for r in rows if not computed(r)),
-        "pending": sum(1 for r in rows if kind(r) == "pending" and r["id"] not in stg),
+        # KVI2 R3-4 0-6: one basis = the saved state, as the menu badge and the verdict line (spec 5.5); staged choices
+        # are counted apart ('staged') until 저장
+        "pending": sum(1 for r in rows if kind(r) == "pending"),
         "adopt": n_adopt,
         "keep": n_keep,
         "staged": len(stg),
@@ -241,22 +242,22 @@ def filters(c: nav.Ctx, rows: list[dict]) -> None:
     p.markdown(
         f'<div class="kv-jprog kv-root"><span><i class="a"></i>{kit.esc(t("judge.p.adopt", n=n["adopt"]))}</span>'
         f'<span><i class="k"></i>{kit.esc(t("judge.p.keep", n=n["keep"]))}</span>'
-        f'<span><i class="n"></i>{kit.esc(t("judge.p.pending", n=n["all"] - n["adopt"] - n["keep"]))}</span>'
-        f'<span class="bar"><b style="width:{pa:.1f}%;background:{V4["accent"]}"></b><b style="width:{pk:.1f}%;background:{V4["out"]}"></b></span></div>',
+        f'<span><i class="n"></i>{kit.esc(t("judge.p.pending", n=n["pending"]))}</span>'
+        + (f'<span class="stg">{kit.esc(t("judge.p.staged", n=n["staged"]))}</span>' if n["staged"] else "")
+        + f'<span class="bar"><b style="width:{pa:.1f}%;background:{V4["accent"]}"></b><b style="width:{pk:.1f}%;background:{V4["out"]}"></b></span></div>',
         unsafe_allow_html=True,
     )
 
 
 def tree(c: nav.Ctx, rows: list[dict]) -> None:
     """The category tree (wide screens) and the same choice as a select row (narrow screens, CSS shows one of the two)."""
-    stg = stage(c.sid)
     cur = st.session_state.get("j_cat", "all")
     cats = categories(rows)
     st.markdown(f'<div class="kv-tree-h">{kit.esc(t("judge.tree"))}</div>', unsafe_allow_html=True)
     css = []
     for i, cat in enumerate(["all", *cats]):
         part = rows if cat == "all" else [r for r in rows if str(r["category"]) == cat]
-        done = sum(1 for r in part if kind(r) != "pending" or r["id"] in stg)
+        done = sum(1 for r in part if kind(r) != "pending")  # saved basis (0-6)
         tot = len(part)
         lab = t("judge.f.all") if cat == "all" else cat
         cnt = f"{done}/{tot}" if done else str(tot)
@@ -305,13 +306,13 @@ def cat_select(c: nav.Ctx, rows: list[dict]) -> None:
 # ---------------------------------------------------------------- table
 
 
-def value_text(field: str, v) -> str:
-    """A candidate value in the page's language: amounts in 백만원 and multiples by the R2 number functions, the rest as
-    the engine formats them (spec.fmt: %, years, beta)."""
+def value_text(field: str, v, mn: bool = False) -> str:
+    """A candidate value in the page's language: amounts by the screen unit (억원 / 백만원, KVI2 R3-4 0-8) and multiples by
+    the R2 number functions, the rest as the engine formats them (spec.fmt: %, years, beta)."""
     kind = M.spec.KIND.get(field)
     try:
         if kind == "mn":
-            return F.amt_l(float(v) / 100, mn=True)
+            return F.amt_l(float(v) / 100, mn=mn)
         if kind == "ratio":
             return F.mult_l(float(v), d=3)
     except (TypeError, ValueError):
@@ -319,13 +320,13 @@ def value_text(field: str, v) -> str:
     return M.spec.fmt(field, v)
 
 
-def cand_label(cd: dict) -> str:
+def cand_label(cd: dict, mn: bool = False) -> str:
     """The short name of a candidate (+ its value when the name has no number) - no recalculation (fast for every row);
     the per share after adopting it is in 적용 미리보기 once staged."""
     from app.wb.pages import assume_tab as AT
 
     sl = AT.short_name(cd["label"])
-    val = value_text(cd["field"], cd["value"]) if cd["field"] != "peers" else t("judge.peers_n", n=len(cd["value"]))
+    val = value_text(cd["field"], cd["value"], mn) if cd["field"] != "peers" else t("judge.peers_n", n=len(cd["value"]))
     return sl if re.search(r"\d", sl) or len(val) > 12 else f"{sl} {val}"
 
 
@@ -403,7 +404,7 @@ def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
                         sel = ch.get("action") == "candidate" and ch.get("candidate") == j
                         cur = not on and not sel and _is_current(c, cd)
                         st.button(
-                            cand_label(cd),
+                            cand_label(cd, c.mn),
                             help=AT._short(cd["label"]),  # noqa: SLF001
                             key=f"jc_f_{jid}_{j}" + ("_on" if on else ("_sel" if sel else ("_cur" if cur else ""))),
                             on_click=_toggle_pick,
@@ -531,7 +532,7 @@ def preview(c: nav.Ctx, rows: list[dict]) -> None:
             pv = M.candidate_preview(o, s, c.mode, cd["field"], cd["value"])
             after, before = pv.get("after"), pv.get("before")
             dlt = after - before if F.ok(after) and F.ok(before) else None
-            items.append((r["item"], cand_label(cd), dlt, after))
+            items.append((r["item"], cand_label(cd, c.mn), dlt, after))
             single = (after, dlt)
         else:
             items.append((r["item"], t("judge.keep"), 0.0, ps))
@@ -669,12 +670,21 @@ def css() -> str:
 .st-key-wjrow > div > div > div[data-testid="stColumn"] {{ display: flex; flex-direction: column; }}
 .st-key-wjrow > div > div > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {{ flex: 1 1 auto; }}
 .st-key-wjrow > div > div > div[data-testid="stColumn"] > div > div:last-child {{ flex: 1 1 auto; display: flex; flex-direction: column; }}
-.st-key-wjrow > div > div > div[data-testid="stColumn"] > div > div:last-child > [class*="st-key-card_"] {{ flex: 1 1 auto; }}
+.st-key-wjrow > div > div > div[data-testid="stColumn"]:nth-child(2) > div > div:last-child > [class*="st-key-card_"] {{ flex: 1 1 auto; }}
+/* KVI2 R3-4 0-4 (spec 5.6): the tree and the right column follow the scroll (sticky) beside the long table instead of
+   stretching into tall empty cards */
+@media (min-width: 1101px) {{
+  .st-key-wjrow > div > div > div[data-testid="stColumn"]:not(:nth-child(2)) > div[data-testid="stVerticalBlock"] {{
+    position: sticky; top: 16px; flex: 0 0 auto; align-self: flex-start; width: 100%; }}
+}}
 .kv-tree-h {{ font-size: 12px; font-weight: 700; color: {v["text_2"]}; padding: 0 2px 4px; }}
 .st-key-card_jtree [data-testid="stButton"] button {{ justify-content: flex-start; min-height: 30px; height: auto; padding: 4px 8px; border: none; background: transparent;
   border-radius: {r["chip"]}px; box-shadow: none; }}
-.st-key-card_jtree [data-testid="stButton"] button > div {{ width: 100%; justify-content: flex-start; min-width: 0; }}
-.st-key-card_jtree [data-testid="stButton"] button p {{ font-size: 12px; font-weight: 500; color: {v["text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }}
+.st-key-card_jtree [data-testid="stButton"] button > div {{ flex: 1 1 auto; width: auto; justify-content: flex-start; min-width: 0; }}
+/* KVI2 R3-4 0-7: a long category name takes two lines (full name in the tooltip), the count stays at the right */
+.st-key-card_jtree [data-testid="stButton"] button p {{ font-size: 12px; font-weight: 500; color: {v["text"]}; white-space: normal; overflow: hidden;
+  text-overflow: ellipsis; text-align: left; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: keep-all; }}
+.st-key-card_jtree [data-testid="stButton"] button::after {{ flex: 0 0 auto; padding-left: 6px; }}
 .st-key-card_jtree [data-testid="stButton"] button:hover {{ background: {v["bg"]}; }}
 .st-key-card_jtree [data-testid="stVerticalBlock"] {{ gap: 1px; }}
 .kv-tree-l {{ display: flex; flex-direction: column; gap: 3px; border-top: 1px solid {v["card_line_in"]}; padding-top: 8px; margin-top: 6px; font-size: 11px; color: {v["text_3"]}; }}
@@ -690,7 +700,8 @@ def css() -> str:
 .kv-js.adopt {{ color: {v["accent"]}; font-weight: 700; }}
 .kv-js.keep {{ color: {v["out"]}; font-weight: 700; }}
 .kv-js.sel {{ color: {v["accent_hover"]}; font-weight: 700; }}
-.kv-imp.na b {{ font-size: 11px; font-weight: 400; color: {v["text_3"]}; }}
+.kv-imp.na b {{ font-size: 11px; font-weight: 400; color: {v["text_3"]}; white-space: nowrap; }}
+.kv-imp.na .bar {{ display: none; }}  /* KVI2 R3-4 0-7: 「공개판 미계산」 in one line (no empty bar beside it) */
 [class*="st-key-jc_f_"] button {{ min-height: {sz["candidate_h"]}px !important; height: auto; padding: 3px 10px !important; border-radius: {r["chip"]}px !important;
   background: {v["card"]} !important; border: 1px solid {v["input_border"]} !important; box-shadow: none !important; }}
 [class*="st-key-jc_f_"] button p {{ font-size: 12px !important; color: {v["text"]} !important; white-space: nowrap; }}

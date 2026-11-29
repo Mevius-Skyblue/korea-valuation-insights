@@ -17,7 +17,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "u2-2"
+VERSION = "u2-3"  # KVI2 R3-4: the bar watches the v4 head too, its content starts at the body line
 KEYS = [
     ("1 ~ 7", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -43,8 +43,22 @@ _JS = r"""
     o.querySelectorAll('button, input, iframe').forEach(function (x) { x.setAttribute('tabindex', '-1'); x.disabled = true; });
     D.body.appendChild(o); D.body.classList.add('kvi-exp');
   }
+  // KVI2 R3-4 0-3: the fixed bar starts right of the menu and its content at the body's left line (main block container)
+  function place() {
+    var bar = D.querySelector('.st-key-minibar'), mb = D.querySelector('[data-testid="stMainBlockContainer"]');
+    if (!bar || !mb) return;
+    var sb = D.querySelector('section[data-testid="stSidebar"]'), left = 0;
+    if (sb) { var r = sb.getBoundingClientRect(); if (r.width > 40 && r.right > 0 && W.getComputedStyle(sb).display !== 'none') left = r.right; }
+    var cs = W.getComputedStyle(mb), rc = mb.getBoundingClientRect();
+    var cl = rc.left + parseFloat(cs.paddingLeft || 0), cr = rc.right - parseFloat(cs.paddingRight || 0);
+    bar.style.left = left + 'px';
+    bar.style.paddingLeft = Math.max(cl - left, 12) + 'px';
+    bar.style.paddingRight = Math.max(W.innerWidth - cr, 12) + 'px';
+  }
+  W.addEventListener('resize', function () { if (D.body.classList.contains('kvi-mini')) place(); });
   function watch() {
-    var s = S(), b = D.querySelector('.st-key-kpiband');
+    var s = S(), b = D.querySelector('.st-key-kpiband') || D.querySelector('.st-key-wstop');
+    D.body.classList.toggle('kvi-nokpi', !D.querySelector('.st-key-kpiband'));
     if (s.page && s.page !== lastPage) { if (lastPage !== null) { toTop(); collapse(); } lastPage = s.page; }
     if (s.bar !== '1' || !b) { D.body.classList.remove('kvi-mini'); collapse(); }
     if (b !== band) {
@@ -54,6 +68,7 @@ _JS = r"""
         io = new W.IntersectionObserver(function (es) {
           var vis = es[es.length - 1].isIntersecting;
           D.body.classList.toggle('kvi-mini', !vis && S().bar === '1');
+          if (!vis) place();
           if (vis) collapse();
         }, { threshold: 0 });
         io.observe(b);

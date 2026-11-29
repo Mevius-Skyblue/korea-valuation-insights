@@ -1,6 +1,10 @@
-"""상대가치 tab (P7-U1): peer multiples with a two-level header ('Peer 배수' quartiles | target LTM | '주당가치 (원)'
-quartiles), target vs peer aggregates, the Peer Set toggles (a change = a new version) and, folded, the per-peer details
-(PC only: market cap, β, R²; both modes: business overview, relax step, change reason)."""
+"""상대가치 tab (P7-U1; KVI2 R3-4 v4 look): three cards - the peer multiples with a two-level header ('Peer 배수'
+quartiles | target LTM | '주당가치 (원)' quartiles) and the per-share formula line, the target vs the peer aggregates
+(four grey cells), and the Peer Set toggles (a change = a new version) with, folded, the per-peer details (PC only:
+market cap, β, R²; both modes: business overview, relax step, change reason).
+The shared v4 head (title, version, scenario, price, 확정 · 내보내기) is drawn by main.v4_page; this page draws only its
+cards. Texts by key (app/wb/i18n_x_rel.py); peer names, peer reasons and business overviews are engine / DART data and
+stay as they are (R4)."""
 
 from __future__ import annotations
 
@@ -8,14 +12,17 @@ import streamlit as st
 
 from app.wb import components as ui
 from app.wb import fmt as F
+from app.wb import kit, nav, shell
 from app.wb import model as M
-from app.wb import nav, shell
 from app.wb import text as tx
 from app.wb import values as V
+from app.wb.i18n import t
 
 ORDER = ["EV/EBITDA", "PER", "EV/Sales", "PBR"]
 METRIC = {"EV/EBITDA": "EBITDA", "PER": "지배순이익", "EV/Sales": "매출", "PBR": "지배지분"}
-# P7-U5 U5-1: the same formulas as METHODOLOGY A4 (U4-F1) and src/valuation/company_report.py
+METRIC_KEY = {"EV/EBITDA": "rel.metric.ebitda", "PER": "rel.metric.ni", "EV/Sales": "rel.metric.sales", "PBR": "rel.metric.eq"}
+# P7-U5 U5-1: the same formulas as METHODOLOGY A4 (U4-F1) and src/valuation/company_report.py (the screen shows the
+# dictionary text rel.foot, which is this string in Korean - tests/test_r3_4_rel.py checks they are equal)
 FOOTNOTE = (
     "주당가치: EV/EBITDA·EV/Sales = (배수 × 지표 − 순차입금 + 비영업자산 − 비지배지분) ÷ 주식 수 · "
     "PER·PBR = 배수 × 지배주주 순이익(LTM)·지배주주 자본 ÷ 주식 수(순차입금 조정 없음)"
@@ -23,82 +30,103 @@ FOOTNOTE = (
 
 
 def render(c: nav.Ctx) -> None:
+    st.markdown(f"<style>{css()}</style>", unsafe_allow_html=True)
     with ui.card("mult"):
         multiples(c)
+    with ui.card("rel_vs"):
         vs(c)
+    with ui.card("rel_peers"):
         peer_set(c)
+
+
+def _mx(v) -> str:
+    """A peer multiple in the screen language with the old precision (1 decimal, below 1x 2 decimals)."""
+    if not F.ok(v) or float(v) <= 0:
+        return t("rel.na_mult")
+    return F.mult_l(v, d=2 if float(v) < 1 else 1)
+
+
+def _ps(v):
+    """A per-share value of a multiple (원, no unit); at or below zero '0 이하' with the computed value in the tooltip."""
+    if F.ok(v) and float(v) <= 0:
+        txt, tip = F.per_share_l(v)
+        return (txt, tip)
+    return F.won0(v)
 
 
 def multiples(c: nav.Ctx) -> None:
     o, s, mn = c.o, c.s, c.mn
     rel = M.relative(o, s, c.mode)
-    head = ["배수", "n", "1사분위", "중앙값", "3사분위", "대상 LTM", "1사분위", "중앙값", "3사분위"]
+    q1, med, q3 = t("rel.col.q1"), t("rel.col.med"), t("rel.col.q3")
+    head = [t("rel.col.mult"), "n", q1, med, q3, t("rel.col.ltm"), q1, med, q3]
     rows = []
     for nm in ORDER:
         m = rel["multiples"].get(nm) or {}
         metric = m.get("metric")
-        mt = f"{METRIC[nm]} {F.amt(metric / 100, mn)}{'백만' if mn else '억'}" if F.ok(metric) else f"{METRIC[nm]} 계산 불가"
+        lab = t(METRIC_KEY[nm])
+        mt = t("rel.metric.v", m=lab, v=F.amt_l(metric / 100, mn=mn)) if F.ok(metric) else t("rel.metric.na", m=lab)
         if m.get("public_cut"):
-            rows.append({"c": [nm, m.get("n"), "Peer 5곳 미만", "", "", mt, "", "", ""], "strong": nm == "EV/EBITDA"})
+            rows.append({"c": [nm, m.get("n"), t("rel.cut"), "", "", mt, "", "", ""], "strong": nm == "EV/EBITDA"})
             continue
         rows.append(
             {
                 "c": [
                     nm,
                     m.get("n"),
-                    F.x_(m.get("q25")),
-                    F.x_(m.get("median")),
-                    F.x_(m.get("q75")),
+                    _mx(m.get("q25")),
+                    _mx(m.get("median")),
+                    _mx(m.get("q75")),
                     mt,
-                    F.won0(m.get("ps_q25")),
-                    F.won0(m.get("ps_median")),
-                    F.won0(m.get("ps_q75")),
+                    _ps(m.get("ps_q25")),
+                    _ps(m.get("ps_median")),
+                    _ps(m.get("ps_q75")),
                 ],
                 "strong": nm == "EV/EBITDA",
             }
         )
     ksic = V.vs_peer(o, s, c.mode)["ksic"]
-    ui.title_copy("유사기업 배수", "Trading Comps · LTM", ui.esc(f"KSIC {ksic} · 엑셀 Peers"), ui.tsv(head, rows))
+    ui.title_copy(t("rel.mult.title"), t("rel.mult.sub"), kit.esc(t("rel.mult.note", ksic=ksic)), ui.tsv(head, rows))
     ui.tbl(
         head,
         rows,
-        groups=[("", 2, False), ("Peer 배수", 3, False), ("", 1, False), ("주당가치 (원)", 3, True)],
+        groups=[("", 2, False), (t("rel.grp.peer"), 3, False), ("", 1, False), (t("rel.grp.ps"), 3, True)],
         shade=(6, 7, 8),
         min_width=820,
     )
-    st.markdown(
-        f"<p class='wb-kpi-note'>{ui.esc(FOOTNOTE)}"
-        + (" · 공개 모드: Peer별 배수·시가총액 숨김, 집계는 Peer 5곳 이상만" if c.mode == "public" else "")
-        + "</p>",
-        unsafe_allow_html=True,
-    )
+    pub = f'<span class="kv-rpub">{kit.esc(t("rel.foot_public"))}</span>' if c.mode == "public" else ""
+    st.markdown(f'<div class="kv-rfoot kv-root"><span>{kit.esc(t("rel.foot"))}</span>{pub}</div>', unsafe_allow_html=True)
+
+
+def _relax(step, short: bool = False) -> str:
+    pre = "rel.step." if short else "rel.relax."
+    if step in (None, 0):
+        return t("rel.relax.none")
+    if step in (1, 2):
+        return t(f"{pre}{step}")
+    return t("rel.relax.n", n=step) if not short else str(step)
 
 
 def vs(c: nav.Ctx) -> None:
     v = V.vs_peer(c.o, c.s, c.mode)
 
-    def pair(t):
-        a, b, n = t
-        return F.p1(a), (F.p1(b) if b is not None else ("Peer 5곳 미만" if c.mode == "public" and n else "—"))
+    def pair(x):
+        a, b, n = x
+        return F.p1(a), (F.p1(b) if b is not None else (t("rel.cut") if c.mode == "public" and n else t("num.na")))
 
     m, g, d = pair(v["margin"]), pair(v["growth"]), pair(v["de"])
-    relax = {None: "완화 없음", 0: "완화 없음", 1: "완화 1단계(시가총액 0.1~10배)", 2: "완화 2단계(업종 한 단계 넓게)"}.get(
-        v["relax"], f"완화 {v['relax']}단계"
-    )
     items = [
-        ("영업이익률 (LTM)", m),
-        ("매출 성장률 (3년 CAGR)", g),
-        ("부채비율 (D/E)", d),
-        ("선정 기준", (f"KSIC {v['ksic']}", f"시총 범위 · 3년 흑자 · {relax}")),
+        (t("rel.vs.margin"), m, True),
+        (t("rel.vs.growth"), g, True),
+        (t("rel.vs.de"), d, True),
+        (t("rel.vs.basis"), (t("rel.vs.ksic", k=v["ksic"]), t("rel.vs.basis_v", relax=_relax(v["relax"]))), False),
     ]
+    cells = "".join(
+        f'<div><span class="k">{kit.esc(k)}</span><span class="v">{kit.esc(a)}</span>'
+        f'<span class="s">{kit.esc(t("rel.vs.vs", v=b) if peer else b)}</span></div>'
+        for k, (a, b), peer in items
+    )
     st.markdown(
-        "<div class='wb-cells'>"
-        + "".join(
-            f"<div><span class='k'>{ui.esc(k)}</span><span style='font-size:14px'><span style='font-weight:500'>{ui.esc(a)}</span> "
-            f"<span class='wb-kpi-note'>{'vs Peer ' if k != '선정 기준' else ''}{ui.esc(b)}</span></span></div>"
-            for k, (a, b) in items
-        )
-        + "</div>",
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("rel.vs.title"))}</b></div><div class="kv-rvs kv-root">{cells}</div>',
         unsafe_allow_html=True,
     )
 
@@ -110,55 +138,72 @@ def peer_set(c: nav.Ctx) -> None:
     cur = [r["name"] for r in rows if r["include"]]
     v = M.version(s)["v"]
     key = f"peerset_v{v}"
+    label = t("rel.peers.label", a=len(cur), b=len(names))
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(label)}</b>{kit.tip(t("rel.peers.help"))}</div>',
+        unsafe_allow_html=True,
+    )
     st.pills(
-        f"Peer Set ({len(cur)}/{len(names)})",
+        label,
         names,
         selection_mode="multi",
         default=cur,
         key=key,
         on_change=_apply,
         args=(c.sid, key, cur),
-        help="누르면 제외·포함 → 다시 계산(새 버전). βu·Peer 배수·출발 성장률(Peer 성장률 혼합)이 함께 바뀝니다",
+        help=t("rel.peers.help"),
+        label_visibility="collapsed",
     )
     msg = st.session_state.pop("peer_msg", None)
     if msg:
         (st.success if msg[0] else st.error)(msg[1])
     ps = o.summ.get("peer_screen") or o.cfg.get("peer_screen") or {}
     step = ps.get("relax_step")
-    with st.expander("Peer 상세 · 사업 개요 · 선정 완화 단계 · 변경 이유"):
-        st.text_input("Peer 변경 이유 (다음 변경에 기록)", key="peerwhy")
+    with st.expander(t("rel.exp")):
+        st.text_input(t("rel.why"), key="peerwhy")
         st.markdown(
-            f"<p class='wb-kpi-note'>선정 완화 단계: {ui.esc({None: '완화 없음', 0: '완화 없음', 1: '1단계(시가총액 0.1~10배)', 2: '2단계(업종 한 단계 넓게)'}.get(step, str(step)))}</p>",
+            f"<p class='kv-note'>{kit.esc(t('rel.step', s=_relax(step, short=True)))}</p>",
             unsafe_allow_html=True,
         )
         if c.mode == "pc":
             ui.tbl(
-                ["Peer", "코드", "포함", "시가총액(억원)", "EV/EBITDA", "EV/Sales", "β", "R²"],
+                [
+                    "Peer",
+                    t("rel.tbl.code"),
+                    t("rel.tbl.include"),
+                    t("rel.tbl.mktcap"),
+                    "EV/EBITDA",
+                    "EV/Sales",
+                    "β",
+                    "R²",
+                ],
                 [
                     [
                         r["name"],
                         r["code"],
-                        "포함" if r["include"] else "제외",
+                        t("rel.tbl.in") if r["include"] else t("rel.tbl.out"),
                         F.amt(r.get("mktcap_eok")),
-                        F.x_(r.get("ev_ebitda")),
-                        F.x_(r.get("ev_sales")),
-                        f"{r['beta_raw']:.2f}" if F.ok(r.get("beta_raw")) else "—",
-                        f"{r['r2']:.2f}" if F.ok(r.get("r2")) else "—",
+                        _mx(r.get("ev_ebitda")),
+                        _mx(r.get("ev_sales")),
+                        f"{r['beta_raw']:.2f}" if F.ok(r.get("beta_raw")) else t("num.na"),
+                        f"{r['r2']:.2f}" if F.ok(r.get("r2")) else t("num.na"),
                     ]
                     for r in rows
                 ],
                 tips=False,
                 min_width=640,
             )
-            st.markdown(
-                "<p class='wb-kpi-note'>시가총액·배수·β·R²: 한국거래소 통계정보 기반(PC 모드만)</p>", unsafe_allow_html=True
+            st.markdown(f"<p class='kv-note'>{kit.esc(t('rel.tbl.src'))}</p>", unsafe_allow_html=True)
+        st.markdown(
+            '<div class="kv-rpeers kv-root">'
+            + "".join(
+                f"<div><b>{ui.esc(r['name'])}</b> — {ui.esc(tx.plain_words(r['reason'].split(' — ')[0]))}"
+                f"{tx.quote(r['overview'], 220) if r['overview'] else ''}</div>"
+                for r in rows
             )
-        for r in rows:
-            st.markdown(
-                f"<div style='font-size:14px;margin-top:6px'><b style='font-weight:500'>{ui.esc(r['name'])}</b> — {ui.esc(tx.plain_words(r['reason'].split(' — ')[0]))}"
-                f"{tx.quote(r['overview'], 220) if r['overview'] else ''}</div>",
-                unsafe_allow_html=True,
-            )
+            + "</div>",
+            unsafe_allow_html=True,
+        )
 
 
 def _apply(sid: str, key: str, cur: list[str]) -> None:
@@ -194,7 +239,34 @@ def _apply(sid: str, key: str, cur: list[str]) -> None:
     else:
         r = M.set_value(s, "peers", pick, reason or "Peer 편집")
     if r["ok"]:
-        st.session_state["peer_msg"] = (True, f"Peer {len(pick)}곳으로 바꿨습니다(v{M.version(s)['v']}).")
+        st.session_state["peer_msg"] = (True, t("rel.peers.done", n=len(pick), v=M.version(s)["v"]))
     else:
         st.session_state.pop("toast_from", None)
         st.session_state["peer_msg"] = (False, r["reason"])
+
+
+def css() -> str:
+    """The v4 look of this tab's own parts (scoped to the tab container 'wtab'; tokens only)."""
+    from app.wb import tokens as K
+
+    v, r = K.V4, K.V4_RADIUS
+    return f"""
+.st-key-wtab .kv-rfoot {{ display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; line-height: 1.5; color: {v["text_2"]}; }}
+.st-key-wtab .kv-rpub {{ color: {v["text_2"]}; }}
+.st-key-wtab .kv-rvs {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }}
+.st-key-wtab .kv-rvs > div {{ display: flex; flex-direction: column; gap: 2px; min-width: 0; background: {v["bg"]};
+  border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; padding: 8px 12px; }}
+.st-key-wtab .kv-rvs .k {{ font-size: 12px; color: {v["text_2"]}; }}
+.st-key-wtab .kv-rvs .v {{ font-size: 15px; font-weight: 700; color: {v["text"]}; text-align: right; }}
+.st-key-wtab .kv-rvs .s {{ font-size: 12px; color: {v["text_2"]}; text-align: right; overflow-wrap: anywhere; }}
+.st-key-wtab .kv-rvs > div:last-child .v, .st-key-wtab .kv-rvs > div:last-child .s {{ text-align: left; }}
+@media (max-width: 1100px) {{ .st-key-wtab .kv-rvs {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+@media (max-width: 640px) {{ .st-key-wtab .kv-rvs {{ grid-template-columns: minmax(0, 1fr); }} }}
+.st-key-wtab .st-key-card_rel_peers [data-testid="stExpander"] details {{ border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
+.st-key-wtab .st-key-card_rel_peers [data-testid="stExpander"] summary p {{ font-size: 13px; font-weight: 500; color: {v["text"]}; }}
+.st-key-wtab .kv-rpeers {{ display: flex; flex-direction: column; }}
+.st-key-wtab .kv-rpeers > div {{ font-size: 13px; line-height: 1.55; color: {v["text"]}; padding: 6px 0; border-bottom: 1px solid {v["card_line_in"]}; }}
+.st-key-wtab .kv-rpeers > div:last-child {{ border-bottom: none; }}
+.st-key-wtab .kv-rpeers b {{ font-weight: 500; }}
+.st-key-wtab .kv-rpeers .wb-quote {{ display: block; font-size: 12px; color: {v["text_2"]}; margin-top: 2px; }}
+"""

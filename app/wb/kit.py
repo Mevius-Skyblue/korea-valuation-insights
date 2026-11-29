@@ -74,6 +74,23 @@ def css() -> str:
     seg_on = K.V4_SHADOW["segment_on"]
     return f"""
 .kv-root, .kv-root * {{ font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }}
+/* KVI2 R3-4 0-9: one link look (theme linkColor = accent, no underline; underline + darker on hover) */
+.stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"] a:hover {{ color: {v["accent_hover"]}; text-decoration: underline; }}
+/* KVI2 R3-4 0-4 (spec 5.6): a card stretched to its neighbour's height gives the extra room to the block marked .kv-fill
+   (chart / waterfall rows spread out, the legend sits at the bottom) instead of leaving it empty under the content */
+[class*="st-key-card_"] :is([data-testid="stLayoutWrapper"], [data-testid="stVerticalBlock"]):has(.kv-fill, .kv-fill-rows) {{ flex: 1 1 auto; }}
+/* rows drawn as Streamlit containers (먼저 볼 판단): the block holding them grows, each row gets an equal share */
+[class*="st-key-card_"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .kv-fill-rows) > [data-testid="stLayoutWrapper"] {{ flex: 1 1 auto; }}
+[class*="st-key-card_"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] .kv-fill-rows) > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {{
+  height: 100%; justify-content: center; }}
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has(.kv-fill),
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has(.kv-fill) > [data-testid="stMarkdown"],
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has(.kv-fill) > [data-testid="stMarkdown"] > div,
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has(.kv-fill) [data-testid="stMarkdownContainer"] {{
+  flex: 1 1 auto; display: flex; flex-direction: column; }}
+.kv-fill {{ flex: 1 1 auto; justify-content: space-around; }}
+/* KVI2 R3-4 0-3: a tab without the KPI band has nothing to expand under the fixed bar */
+body.kvi-nokpi .kvi-exp-btn {{ display: none !important; }}
 .kv-card {{ background: {v["card"]}; border: 1px solid {v["card_line"]}; border-radius: {r["card"]}px;
   padding: {sp["card_pad_v"]}px {sp["card_pad_h"]}px; display: flex; flex-direction: column; gap: {sp["s"]}px; color: {v["text"]}; }}
 .kv-card-h {{ display: flex; justify-content: space-between; align-items: baseline; gap: {sp["m"]}px; }}

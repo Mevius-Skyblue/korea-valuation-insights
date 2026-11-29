@@ -22,9 +22,15 @@ from app.wb import fields as FD
 from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import nav
+from app.wb.i18n import t
 
 PENDING = "sens_apply"
-COMPONENTS = [("mrp", "MRP"), ("srp", "SRP"), ("beta_u", "베타")]
+COMPONENTS = [("mrp", "MRP"), ("srp", "SRP"), ("beta_u", "베타")]  # labels on screen: _comp_label (by key)
+
+
+def _comp_label(field: str, lab: str) -> str:
+    """KVI2 R3-4: a WACC component's label in the screen language (베타 / Beta)."""
+    return t("sens.beta") if field == "beta_u" else lab
 
 
 def _vtxt(field: str, v) -> str:
@@ -46,7 +52,12 @@ def wacc_moves(d: dict, dw: float) -> list[dict]:
     for f, lab in COMPONENTS:
         v = vals[f]
         ok = v is not None and M.spec.check(f, v)[0]
-        why = "" if ok else (f"{lab} {_vtxt(f, v)} — 허용 범위 {FD.rng_text(f)} 밖" if v is not None else f"{lab}: 계산 불가")
+        lab = _comp_label(f, lab)
+        why = (
+            ""
+            if ok
+            else (t("sens.out_range", lab=lab, v=_vtxt(f, v), rng=FD.rng_text(f)) if v is not None else t("sens.na_lab", lab=lab))
+        )
         out.append({"field": f, "label": lab, "value": v, "ok": ok, "why": why})
     return out
 
@@ -69,7 +80,7 @@ def _fields(kind: str, d: dict, i: int, j: int) -> tuple[dict, str, str, str]:
         if abs(dw) > 1e-12:
             m = _pick(kind, wacc_moves(d, dw))
             if m is None:
-                return out, lab, "WACC 이동을 옮길 수 있는 값이 없음(MRP·SRP·베타 모두 허용 범위 밖)", reason
+                return out, lab, t("sens.no_move"), reason
             out[m["field"]] = float(m["value"])
             reason = f"민감도 표 WACC {F.p1(g['wacc0'] + dw)} 반영 ({m['label']}로 환산) · g {F.p1(gv)}"
         return out, lab, "", reason
@@ -82,7 +93,7 @@ def _fields(kind: str, d: dict, i: int, j: int) -> tuple[dict, str, str, str]:
         out["normal_margin"] = float(dr["m0"] + ms)
     lab = f"출발 성장률 {F.p1(dr['g0'] + gs)} · 정상 이익률 {F.p1(dr['m0'] + ms)}"
     bad = [f for f, v in out.items() if not M.spec.check(f, v)[0]]
-    why = ("허용 범위 밖: " + ", ".join(M.spec.LABEL[f] for f in bad)) if bad else ""
+    why = t("sens.bad", f=", ".join(M.spec.LABEL[f] for f in bad)) if bad else ""
     return out, lab, why, f"민감도 표 {lab} 반영"
 
 
@@ -117,32 +128,32 @@ def table(
             for j, x in enumerate(rv):
                 tag = ("_base" if (i, j) == tuple(center) else "") + ("_sel" if sel == (i, j) else "")
                 rc[j + 1].button(
-                    F.won0(x) if F.ok(x) else "계산 불가",
+                    F.won0(x) if F.ok(x) else t("sens.na"),
                     key=f"sc_{kind}_{i}_{j}_v{v}{tag}",
                     on_click=_select,
                     args=(kind, v, i, j),
                     disabled=not F.ok(x),
                     width="stretch",
-                    help=f"{rows_lab[i]} · {cols[j]} → 주당 {F.won0(x)}원",
+                    help=t("sens.cell_help", r=rows_lab[i], c=cols[j], ps=F.won0(x)),
                 )
     if not sel:
         return
     i, j = sel
     val = vals[i][j]
     now = M.result(c.o, c.s, c.mode).get("per_share")
-    dtxt = F.signed(val - now) + "원" if F.ok(val) and F.ok(now) else "—"
+    dtxt = t("sens.won", v=F.signed(val - now)) if F.ok(val) and F.ok(now) else "—"
     moves = None
     if kind == "wg" and abs(d["grids"]["wacc_steps"][j]) > 1e-12:
         moves = wacc_moves(d, d["grids"]["wacc_steps"][j])
     fields, lab, why, reason = _fields(kind, d, i, j)
     st.markdown(
-        f"<div class='wb-sens-pv'>{ui.esc(lab)} → 주당 <b>{F.won0(val)}원</b> · 현재 대비 {ui.esc(dtxt)}"
-        f" <span class='wb-kpi-note'>엔진 값(표)</span>{' · ' + ui.esc(why) if why else ''}</div>",
+        f"<div class='wb-sens-pv'>{ui.esc(lab)} → {ui.esc(t('sens.ps'))} <b>{ui.esc(t('sens.won', v=F.won0(val)))}</b> · {ui.esc(t('sens.vs_now'))} {ui.esc(dtxt)}"
+        f" <span class='wb-kpi-note'>{ui.esc(t('sens.engine'))}</span>{' · ' + ui.esc(why) if why else ''}</div>",
         unsafe_allow_html=True,
     )
     if moves:  # P7-U2F D3: which component carries the WACC move
         chosen = _pick(kind, moves)
-        st.markdown("<div class='wb-sg-r'>WACC 이동을 반영할 값</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='wb-sg-r'>{ui.esc(t('sens.move_to'))}</div>", unsafe_allow_html=True)
         cc = st.columns(3, gap="small")
         for k_, m in enumerate(moves):
             on = chosen is not None and chosen["field"] == m["field"]
@@ -154,7 +165,7 @@ def table(
                 disabled=not m["ok"],
                 type="primary" if on else "secondary",
                 width="stretch",
-                help=m["why"] or f"{m['label']}을(를) {_vtxt(m['field'], m['value'])}로 바꾸면 WACC가 표의 값이 됨",
+                help=m["why"] or t("sens.move_help", lab=m["label"], v=_vtxt(m["field"], m["value"])),
             )
         bad = [m["why"] for m in moves if not m["ok"]]
         if bad:
@@ -162,14 +173,14 @@ def table(
     b, x, _r = st.columns([2.2, 0.8, 3], vertical_alignment="center")  # buttons on their own line (narrow cards)
     if fields and not why:
         b.button(
-            "가정에 적용",
+            t("sens.apply"),
             key=f"sens_go_{kind}",
             type="primary",
             on_click=_carry,
             args=(c.sid, kind, lab, fields, val, reason),
             width="stretch",
         )
-    x.button("✕", key=f"sens_x_{kind}", on_click=_clear, args=(kind,), help="미리보기 닫기")
+    x.button("✕", key=f"sens_x_{kind}", on_click=_clear, args=(kind,), help=t("sens.close"))
 
 
 def _clear(kind: str) -> None:
@@ -213,19 +224,15 @@ def apply_line(c: nav.Ctx) -> None:
             f"{M.spec.LABEL[f]} {_vtxt(f, v) if f in dict(COMPONENTS) else M.spec.fmt(f, v)}" for f, v in p["fields"].items()
         )
         a.markdown(
-            f"<div class='wb-sens-pv'><b>민감도에서 가져온 조합</b> {ui.esc(p['label'])} ({ui.esc(ftxt)}) · 표 값 {F.won0(p['table_ps'])}원"
-            f" · 반영 시 {F.won0(after)}원"
-            + (
-                " <span class='wb-kpi-note'>영구성장률은 예측 성장 경로 끝값에도 쓰여 표 값과 다를 수 있음</span>"
-                if "g_terminal" in p["fields"]
-                else ""
-            )
+            f"<div class='wb-sens-pv'><b>{ui.esc(t('sens.carried'))}</b> {ui.esc(p['label'])} ({ui.esc(ftxt)}) · {ui.esc(t('sens.table_v', v=F.won0(p['table_ps'])))}"
+            f" · {ui.esc(t('sens.after_v', v=F.won0(after)))}"
+            + (f" <span class='wb-kpi-note'>{ui.esc(t('sens.g_note'))}</span>" if "g_terminal" in p["fields"] else "")
             + "</div>",
             unsafe_allow_html=True,
         )
-        b.text_input("변경 이유", key="sens_reason", placeholder=p.get("reason") or "예: 민감도 표 조합 검토")
-        d.button("반영", key="sens_do", type="primary", on_click=_do, args=(c.sid,), width="stretch")
-        e.button("취소", key="sens_cancel", on_click=lambda: st.session_state.pop(PENDING, None), width="stretch")
+        b.text_input(t("sens.reason"), key="sens_reason", placeholder=p.get("reason") or t("sens.reason_ph"))
+        d.button(t("sens.do"), key="sens_do", type="primary", on_click=_do, args=(c.sid,), width="stretch")
+        e.button(t("sens.cancel"), key="sens_cancel", on_click=lambda: st.session_state.pop(PENDING, None), width="stretch")
 
 
 def _do(sid: str) -> None:
@@ -246,4 +253,4 @@ def _do(sid: str) -> None:
         s = M.load(sid)
     st.session_state["sens_reason"] = ""
     if msgs:
-        st.session_state["judge_flash"] = (False, "반영 안 됨 — " + " · ".join(msgs))
+        st.session_state["judge_flash"] = (False, t("sens.not_applied", why=" · ".join(msgs)))

@@ -140,7 +140,9 @@ def applied(r: dict, cd: dict) -> bool:
 
 
 def _cand_label(c: nav.Ctx, cd: dict, compact: bool = False) -> tuple[str, bool, str]:
-    val = M.spec.fmt(cd["field"], cd["value"]) if cd["field"] != "peers" else f"{len(cd['value'])}곳"
+    from app.wb.pages.judge import value_text  # KVI2 R3-4 0-8: amounts by the screen unit (억원 / 백만원)
+
+    val = value_text(cd["field"], cd["value"], c.mn) if cd["field"] != "peers" else f"{len(cd['value'])}곳"
     pv = M.candidate_preview(c.o, c.s, c.mode, cd["field"], cd["value"])
     ok = pv.get("after") is not None or "시세 입력" in str(pv.get("error"))
     full = f"{tx.plain_words(cd['label'])} {val} · " + (

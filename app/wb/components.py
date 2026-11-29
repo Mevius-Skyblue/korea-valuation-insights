@@ -309,12 +309,17 @@ b.onclick = async () => {{
 </script></body></html>"""
 
 
-def copy_btn(text: str, label: str = "복사", done: str = "복사됨", title: str = "표 복사 → 엑셀·PPT에 붙여넣기") -> None:
+def copy_btn(text: str, label: str | None = None, done: str | None = None, title: str | None = None) -> None:
     """Copy button (clipboard = tab-separated text of a table this app drew). st.iframe with the app's own HTML
     (same origin), with the textarea fallback; '</' is escaped so a cell text cannot close the script. KVI2 R3-2: the
     labels can come from the dictionary (the v4 summary in English)."""
     import json as _json
 
+    from app.wb.i18n import t  # KVI2 R3-4: the labels by key on every screen (Korean = the old literals)
+
+    label = t("sum.copy") if label is None else label
+    done = t("sum.copy_done") if done is None else done
+    title = t("copy.title") if title is None else title
     payload = _json.dumps(text, ensure_ascii=False).replace("</", "<\\/")
     html = COPY_HTML.replace("__TEXT__", payload)
     if (label, done, title) != ("복사", "복사됨", "표 복사 → 엑셀·PPT에 붙여넣기"):  # KVI2 R3-2: dictionary labels (EN)

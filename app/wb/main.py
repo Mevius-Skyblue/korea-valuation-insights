@@ -73,13 +73,13 @@ def run(public: bool = False) -> None:
         rail.fill(c, slot)
         return
     is_ref = c.page.startswith("ref_")
-    style.inject("ref" if is_ref else "work")
+    style.inject("work")  # KVI2 R3-4: reference / document pages in the v4 frame too (the old "ref" sheet: white page, 1080 px)
     if not is_ref:
         from app.wb import client
 
         client.inject()  # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document)
     ph = None
-    if c.sid and c.page in ("summary", "result", "assume", "export"):  # KVI2 R3-2 / R3-3: skeleton while the session opens
+    if c.sid and c.page in ("summary", "result", "assume", "export", *TAB_V4):  # KVI2 R3-2~R3-4: skeleton while opening
         from app.wb.pages import summary
 
         ph = st.empty()
@@ -109,15 +109,22 @@ def run(public: bool = False) -> None:
 def _body(c: nav.Ctx, ph=None) -> None:
     if c.page == "calc":
         from app.wb import public_ui
+        from app.wb import workhead as W
+        from app.wb.pages import summary
 
-        public_ui.calculator(c.mode)
+        st.markdown(f"<style>{W.css()}{summary.css()}{tab_css()}</style>", unsafe_allow_html=True)
+        with st.container(key="wpage"):
+            public_ui.calculator(c.mode)
         return
-    if c.page.startswith("ref_"):
-        _pages()[c.page](c)
-        return
-    if c.page == "sessions":
-        _pages()["sessions"](c)
-        ui.footer(c.mode, M.AS_OF)
+    if c.page.startswith("ref_") or c.page == "sessions":  # KVI2 R3-4: v4 page head + cards (container 'wpage')
+        from app.wb import workhead as W
+        from app.wb.pages import summary
+
+        st.markdown(f"<style>{W.css()}{summary.css()}{tab_css()}</style>", unsafe_allow_html=True)
+        with st.container(key="wpage"):
+            _pages()[c.page](c)
+        if c.page == "sessions":
+            ui.footer(c.mode, M.AS_OF)
         return
     if c.o is None:
         if ph is not None:
@@ -134,67 +141,109 @@ def _body(c: nav.Ctx, ph=None) -> None:
         summary.page(c, ph)
         ui.footer(c.mode, M.AS_OF)
         return
-    if c.page in V4_PAGES:  # KVI2 R3-3: 가정·판단 and 확정 · 내보내기 in the v4 look (no old top row / KPI band)
-        shell.toast(c)
-        v4_page(c, ph)
-        ui.footer(c.mode, M.AS_OF)
-        return
-    st.session_state["_price_at"] = "kpi"
-    shell.top(c)
+    # KVI2 R3-3 / R3-4: every other open-company page in the v4 look - 가정·판단 and 확정 · 내보내기 draw their own head,
+    # the other tabs and 변경 이력 the shared v4 head (no old top row / KPI band any more, config/r3_4.yaml item 1)
     shell.toast(c)
-    shell.kpi_band(c)
-    shell.tabs(c)
-    bar = c.page in shell.BAR_TABS
-    if bar:
-        shell.mini_bar(c)
-    from app.wb import client
-
-    client.state(c.page, bar, shell.dirty(c.s), c.mode == "public")
-    page = c.page if c.page in _pages() else "summary"
-    st_ = M.status(c.o, c.s)
-    if st_["hold"] and st_["label"] != "확정" and page in nav.TAB_IDS and page != "summary":
-        st.markdown(
-            "<div class='wb-band-top'>평가 보류 — 아래 숫자는 보류 전 계산값(대표값 아님). 확인 뒤 확정하면 확정값이 대표값</div>",
-            unsafe_allow_html=True,
-        )
-    with ui.card(f"tab_{page}", plain=True):
-        _pages()[page](c)
-    if page != "assume":
-        from app.wb import values as V
-
-        V.warm_deltas(c.o, c.s, c.mode)  # P7-U2: the 가정·판단 tab's Δ column, ready before it is opened
+    v4_page(c, ph)
     ui.footer(c.mode, M.AS_OF)
 
 
-V4_PAGES = ("assume", "export")
+V4_PAGES = ("assume", "export")  # pages that draw their own head
+TAB_V4 = ("dcf", "rel", "premium", "fin", "events", "history")  # KVI2 R3-4: the shared v4 head (workhead.top)
 
 
 def v4_page(c: nav.Ctx, ph=None) -> None:
-    """A v4 page other than the summary: the page draws its own head; the hidden old tab row (1~7 keys), the hold notice
-    on the 가정·판단 tab, a screen-level error card if the page fails (spec 5.4)."""
+    """A v4 page other than the summary: its head (the page's own, or the shared one for TAB_V4), the hidden old tab row
+    (1~7 keys), the hold notice, the fixed scroll bar on the tabs of config/p7u2.yaml, a screen-level error card if the
+    page fails (spec 5.4)."""
     from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
 
     from app.wb import client
+    from app.wb import workhead as W
+    from app.wb.i18n import t
     from app.wb.pages import summary
 
     st.session_state["_price_at"] = "top"
+    page = c.page if c.page in _pages() else "summary"
     if ph is None:
         ph = st.empty()
-    ph.markdown(summary.skeleton(2, c.page), unsafe_allow_html=True)
+    ph.markdown(summary.skeleton(2, page), unsafe_allow_html=True)
     try:
-        if st.session_state.get("wb_inject") == c.page:  # test hook (as components.card)
+        if st.session_state.get("wb_inject") == page:  # test hook (as components.card)
             raise RuntimeError("시험용 예외 주입")
         st_ = M.status(c.o, c.s)
-        ph.empty()
-        if c.page == "assume" and st_["hold"] and st_["label"] != "확정":
-            from app.wb.i18n import t
+        held = st_["hold"] and st_["label"] != "확정"
+        if page in TAB_V4:
+            st.markdown(f"<style>{W.css()}{summary.css()}{tab_css()}</style>", unsafe_allow_html=True)
+            d = W.data(c)
+            ph.empty()
+            with st.container(key="wtab"):
+                W.top(c, hold=held, page=page)
+                if held:
+                    st.markdown(f"<div class='kv-tabhold kv-root'>{ui.esc(t('tab.hold_band'))}</div>", unsafe_allow_html=True)
+                # the old tab wrapper's boundary (components.card): a missing public input (NeedInput, e.g. a listed
+                # associate's close) or a public-data gap shows its note instead of the screen error card
+                with ui.card(f"tab_{page}", plain=True):
+                    _pages()[page](c)
+            W.mini(c, d)
+            from app.wb import values as V
 
-            st.markdown(f"<div class='wb-band-top'>{ui.esc(t('judge.hold_band'))}</div>", unsafe_allow_html=True)
-        _pages()[c.page](c)
+            V.warm_deltas(c.o, c.s, c.mode)  # P7-U2: the 가정·판단 tab's Δ column, ready before it is opened (off in public)
+        else:
+            ph.empty()
+            if page == "assume" and held:
+                st.markdown(f"<div class='wb-band-top'>{ui.esc(t('judge.hold_band'))}</div>", unsafe_allow_html=True)
+            _pages()[page](c)
         shell.tabs(c, scen_row=False)
-        client.state(c.page, False, shell.dirty(c.s), c.mode == "public")
+        bar = page in shell.BAR_TABS
+        if bar:
+            if page not in TAB_V4:  # 가정·판단: the same five numbers as the other tabs' bar
+                W.mini(c, W.data(c))
+            shell.mini_bar(c)  # shown by client.py when the head scrolls out of view
+        client.state(page, bar, shell.dirty(c.s), c.mode == "public")
     except (RerunException, StopException):
         raise
     except Exception as e:  # noqa: BLE001 - the screen says why; the menu and the other tabs go on
         ph.empty()
         summary.error_card(e)
+
+
+def tab_css() -> str:
+    """KVI2 R3-4: the v4 look of the shared helpers (components.h2 / cells / lines / tbl / title_copy) inside the converted
+    tabs (container key 'wtab') and the pages without a company (key 'wpage': 세션 관리, 참고 데이터, 문서, 간이 계산기): v4 cards (spec 3), card title 13/700, tables with 12 px grey heads, 40 px rows, tabular
+    right-aligned numbers, the hold notice. The old stylesheet itself is not touched (R2: byte for byte)."""
+    from app.wb import tokens as K
+
+    v, r = K.V4, K.V4_RADIUS
+    return f"""
+:is(.st-key-wtab, .st-key-wpage), :is(.st-key-wtab, .st-key-wpage) * {{ font-variant-numeric: tabular-nums; }}
+:is(.st-key-wtab, .st-key-wpage) {{ gap: 14px; }}
+:is(.st-key-wtab, .st-key-wpage) [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+:is(.st-key-wtab, .st-key-wpage) [class*="st-key-card_"] {{ background: {v["card"]}; border: 1px solid {v["card_line"]}; border-radius: {r["card"]}px;
+  box-shadow: none; padding: 14px 16px; gap: 8px; }}
+:is(.st-key-wtab, .st-key-wpage) [class*="st-key-plain_"] {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-h2 {{ font-size: 13px !important; font-weight: 700 !important; color: {v["text"]} !important; margin: 0 !important; line-height: 1.4; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-h2-sub {{ font-size: 12px; font-weight: 400; color: {v["text_2"]}; margin-left: 8px; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-kpi-note {{ font-size: 12px !important; color: {v["text_2"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t {{ font-size: 13px; color: {v["text"]}; border-collapse: collapse; width: 100%; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t th {{ font-size: 12px !important; font-weight: 500 !important; color: {v["text_2"]} !important; background: {v["card"]};
+  height: 32px; border-bottom: 1px solid {v["card_line"]} !important; text-align: right; padding: 0 8px; white-space: nowrap; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t td {{ height: 36px; border-bottom: 1px solid {v["card_line_in"]}; text-align: right; padding: 0 8px; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t th.l, :is(.st-key-wtab, .st-key-wpage) .wb-t td.l {{ text-align: left; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t .sh {{ background: {v["bg"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t tr.strong td {{ font-weight: 700; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t td.neg {{ color: {v["fail"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-cells {{ gap: 8px; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-cells > div {{ background: {v["bg"]}; border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-cells .k {{ font-size: 12px; color: {v["text_2"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-cells .v {{ font-size: 13px; font-weight: 700; color: {v["text"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-lines > div {{ border-bottom: 1px solid {v["card_line_in"]}; font-size: 13px; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-lines > div > span:last-child {{ text-align: right; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t td.hl {{ background: {v["accent_bg"]}; color: {v["accent_bg_text"]}; font-weight: 700; }}
+/* section links 「→ 탭」 on a card head (tertiary buttons): small grey text, underline on hover (as the summary's) */
+:is(.st-key-wtab, .st-key-wpage) [data-testid="stButton"] button[kind="tertiary"] {{ min-height: 26px; padding: 0 2px; }}
+:is(.st-key-wtab, .st-key-wpage) [data-testid="stButton"] button[kind="tertiary"] p {{ font-size: 12px !important; color: {v["text_2"]} !important; white-space: nowrap; }}
+:is(.st-key-wtab, .st-key-wpage) [data-testid="stButton"] button[kind="tertiary"]:hover p {{ text-decoration: underline; color: {v["accent_hover"]} !important; }}
+.kv-tabhold {{ background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; border-radius: {r["card"]}px; color: {v["hold"]};
+  font-size: 13px; font-weight: 500; padding: 8px 14px; }}
+"""

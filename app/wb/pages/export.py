@@ -628,11 +628,20 @@ def confirm_card(c: nav.Ctx) -> None:
     except M.NeedInput:
         ps = ps0 = None
     d = f" · {kit.esc(t('ex.vs_v0'))} <b>{kit.esc(F.signed(ps - ps0))}</b>" if v and F.ok(ps) and F.ok(ps0) else ""
-    st.markdown(
-        f'<div class="kv-xval kv-root"><span class="b">{kit.esc(F.won_l(ps))}</span>'
-        f'<span class="s">{kit.esc(t("ex.value_sub"))}{d}</span></div>',
-        unsafe_allow_html=True,
-    )
+    st_ = M.status(c.o, s)
+    if st_["hold"] and st_["label"] != "확정":  # KVI2 R3-4 0-5: as the summary key figure - grey + 보류 (not a headline)
+        held = kit.tip_wrap(f'<span class="b kv-held">{kit.esc(F.won_l(ps))}</span>', t("sum.kpi.ps_hold_tip"))
+        st.markdown(
+            f'<div class="kv-xval kv-root">{held}<span class="kv-held-b">{kit.esc(t("status.hold"))}</span>'
+            f'<span class="s">{kit.esc(t("ex.value_held"))}{d}</span></div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f'<div class="kv-xval kv-root"><span class="b">{kit.esc(F.won_l(ps))}</span>'
+            f'<span class="s">{kit.esc(t("ex.value_sub"))}{d}</span></div>',
+            unsafe_allow_html=True,
+        )
     if c.mode == "pc":
         _confirm(c)
     else:
@@ -763,6 +772,15 @@ def css() -> str:
 .kv-xcmp > * {{ text-align: right; }}
 .kv-xcmp > :nth-child(3n+1) {{ text-align: left; color: {v["text_2"]}; }}
 .kv-xcmp .h {{ color: {v["text_3"]}; }}
+.kv-xval .b.kv-held {{ color: {v["text_3"]}; }}
+/* KVI2 R3-4 0-10: 「변경 이력 →」 at the right end of the card head */
+.st-key-ex_to_history {{ display: flex; justify-content: flex-end; }}
+.st-key-ex_to_history button {{ padding-right: 0 !important; }}
+/* KVI2 R3-4 0-4 (spec 5.6): the right column follows the scroll (sticky) instead of ending half-way down the page */
+@media (min-width: 1101px) {{
+  .st-key-wxrow > div > div[data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+  .st-key-wxrow > div > div > div[data-testid="stColumn"]:last-child > div[data-testid="stVerticalBlock"] {{ position: sticky; top: 16px; }}
+}}
 @media (max-width: 1100px) {{
   .st-key-wxrow > div > div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
   .st-key-wxrow > div > div > div[data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100% !important; width: 100% !important; }}

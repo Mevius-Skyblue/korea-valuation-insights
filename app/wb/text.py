@@ -140,8 +140,73 @@ MARKET_AMOUNT = re.compile(r"(시가총액|시가|종가|시장가)(\s*(?:합계
 
 def public_mask(s: str) -> str:
     """Public mode: amounts that come from market prices in auto-draft texts ('우선주 시가 12억', '종가 12,345원') are not
-    shown (the user's inputs are shown elsewhere)."""
-    return MARKET_AMOUNT.sub(lambda m: f"{m.group(1)}{m.group(2)}(공개 모드 비표시)", str(s or ""))
+    shown (the user's inputs are shown elsewhere); KVI2 R3-4 0-1: nor ratios to the as-of market cap (public_ratio_mask)."""
+    return public_ratio_mask(MARKET_AMOUNT.sub(lambda m: f"{m.group(1)}{m.group(2)}(공개 모드 비표시)", str(s or "")))
+
+
+# KVI2 R3-4 0-1 (config/r3_4.yaml): engine texts with a ratio to the as-of market cap (KRX file of the as-of date, not
+# the example price). Next to a value the snapshot shows (cash-like, revenue, NCI book) the ratio gives the market cap
+# back, so public texts keep the meaning and the rule's threshold only - never the company's own ratio.
+_PCT = r"-?[\d,]+(?:\.\d+)?\s*%"
+_CMP = {"<": "미만", "≥": "이상", ">=": "이상", ">": "초과", "≤": "이하", "<=": "이하"}
+RATIO_RULES = [
+    # human_review 비영업·현금성 분류(추가): src/pipeline/draft.py (cash-like >= 50% of the market cap)
+    (
+        re.compile(r"현금성\s*자산\s*=\s*시가총액의\s*" + _PCT),
+        "현금성 자산 비중이 큼(시가총액의 50% 이상) — 영업용 현금인지 확인",
+    ),
+    # 'X ÷ 시가총액 33.3% ≥ 10%' / '매출 ÷ 시가총액 2.0% < 5%' (made-up numbers) (draft.py NCI note, gate.loss_eligible): keep the threshold
+    (
+        re.compile(r"([÷/]\s*시가총액)\s*" + _PCT + r"\s*(<=|>=|<|≥|>|≤)\s*(" + _PCT + ")"),
+        lambda m: f"{m.group(1)} {m.group(3).replace(' ', '')} {_CMP[m.group(2)]}",
+    ),
+    # gate.loss_eligible pass note '매출 1,234억, 시가총액의 44%' (made-up)
+    (re.compile(r"(매출\s*[\d,]+(?:\.\d+)?\s*억\s*,\s*)시가총액의\s*" + _PCT), r"\1매출 ÷ 시가총액 기준 이상"),
+    # anything else of the same kind: the number goes
+    (re.compile(r"시가총액의\s*" + _PCT), "시가총액 대비 비율(공개 비표시)"),
+    (re.compile(r"([÷/]\s*시가총액)\s*" + _PCT), r"\1 (공개 비표시)"),
+    (re.compile(r"((?:시가총액|시총|주가|종가|시장가)\s*대비)\s*" + r"-?[\d,]+(?:\.\d+)?\s*(%|배)"), r"\1 (공개 비표시)"),
+    (re.compile(r"((?:시총|주가|종가|시장가)의)\s*" + r"-?[\d,]+(?:\.\d+)?\s*(%|배)"), r"\1 (공개 비표시)"),
+]
+# the forms the bundle check looks for (scripts/bundle_check/wording.py): a number right after a market-cap ratio phrase
+# Only market-cap forms: a screen line 「주가 대비 −22.4%」 compares with the price the person typed (public mode), which
+# gives nothing back; engine texts with a close ratio would still be masked by RATIO_RULES above.
+RATIO_HIT = [
+    re.compile(r"시가총액의\s*" + _PCT),
+    re.compile(r"[÷/]\s*시가총액\s*" + _PCT + r"(?!\s*(?:미만|이상|초과|이하))"),
+    re.compile(r"(?:시가총액|시총)\s*대비\s*-?[\d,]+(?:\.\d+)?\s*(?:%|배)"),
+    re.compile(r"시총의\s*-?[\d,]+(?:\.\d+)?\s*(?:%|배)"),
+]
+RATIO_OK = re.compile(
+    r"시가총액의\s*50%\s*이상|100억원?,\s*시가총액의 5%|매출 ÷ 시가총액 [\d.]+% (?:미만|이상)|÷ 시가총액 [\d.]+% (?:미만|이상|초과|이하)"
+)
+
+
+def public_ratio_mask(s: str) -> str:
+    """One pass: rule-threshold texts and the phrases the first three rules write are kept apart (placeholders) so the
+    general rules after them do not mask a threshold again; the same text twice gives the same result (idempotent)."""
+    s = str(s or "")
+    if "시가총액" not in s and "시총" not in s and "주가" not in s and "종가" not in s and "시장가" not in s:
+        return s
+    kept: list[str] = []
+
+    def keep(txt: str) -> str:
+        kept.append(txt)
+        return f"\x00{len(kept) - 1}\x00"
+
+    s = RATIO_OK.sub(lambda m: keep(m.group(0)), s)
+    for i, (pat, rep) in enumerate(RATIO_RULES):
+        if i < 3:
+            s = pat.sub(lambda m, rep=rep: keep(rep(m) if callable(rep) else m.expand(rep)), s)
+        else:
+            s = pat.sub(rep, s)
+    return re.sub(r"\x00(\d+)\x00", lambda m: kept[int(m.group(1))], s)
+
+
+def ratio_hits(s: str) -> list[str]:
+    """Market-cap ratio numbers left in a text (the rule thresholds written by public_ratio_mask are not hits)."""
+    s = RATIO_OK.sub(" ", str(s or ""))
+    return [m.group(0) for p in RATIO_HIT for m in p.finditer(s)]
 
 
 PRICE_JUDGED = "(기준일 실제 종가로 PC에서 판정 · 예시 주가와 무관)"

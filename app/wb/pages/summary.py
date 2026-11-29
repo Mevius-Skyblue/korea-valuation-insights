@@ -37,6 +37,8 @@ SKELETON_ROWS = {  # bar widths per row in the place of each page's real layout
     "summary": [[100], [100], [15, 15, 15, 15, 15, 15], [70, 28], [70, 28]],
     "assume": [[100], [100], [14, 60, 24], [100]],
     "export": [[100], [60, 38], [60, 38], [100]],
+    # KVI2 R3-4: the other tabs (head, cards) and 변경 이력
+    **{k: [[100], [100], [49, 49], [100]] for k in ("dcf", "rel", "premium", "fin", "events", "history")},
 }
 
 
@@ -186,7 +188,7 @@ def chart(c: nav.Ctx, d: dict) -> None:
         "peer": (V4["chart_peer"], V4["chart_line"]),
         "block": (V4["chart_peer"], V4["chart_line"]),
     }
-    html = ['<div class="kv-ff kv-root">']
+    html = ['<div class="kv-ff kv-fill kv-root">']  # KVI2 R3-4 0-4: the rows take the stretched room
     for rr in ff["rows"]:
         bar = mark = ""
         if F.ok(rr["lo"]) and F.ok(rr["hi"]):
@@ -414,7 +416,7 @@ def top_judgements(c: nav.Ctx, n: int, title_key: str = "sum.top.title", warn_ht
     imax = max((abs(r["impact"]) for r in ranked if F.ok(r.get("impact"))), default=0) or 1
     with st.container(key="wstop5"):
         st.markdown(
-            '<div class="kv-jh kv-root"><span>#</span><span>{}</span><span>{}</span><span>{}</span><span>{}</span></div>'.format(
+            '<div class="kv-jh kv-fill-rows kv-root"><span>#</span><span>{}</span><span>{}</span><span>{}</span><span>{}</span></div>'.format(
                 kit.esc(t("sum.top.col.item")),
                 kit.esc(t("sum.top.col.cand")),
                 kit.tip_wrap(kit.esc(t("sum.top.col.impact")), t("sum.top.impact_tip")),

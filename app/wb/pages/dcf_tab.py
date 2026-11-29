@@ -1,92 +1,222 @@
 """DCF tab (P7-U1, in the order of a valuation model): one line of conventions -> ① forecast drivers -> ② FCFF forecast
 (FY actuals + explicit years + fade range) -> ③ terminal value as numbers (+ exit multiple reference) -> ④ EV -> equity
 bridge · WACC build-up · working capital -> scenario comparison and the two sensitivity tables. Every number comes from
-values.dcf_detail (engine functions on the session's company)."""
+values.dcf_detail (engine functions on the session's company).
+
+KVI2 R3-4 (config/r3_4.yaml item 1): drawn under the shared v4 head (workhead.top, title 「DCF」) inside the container
+'wtab'. The conventions line is a row of grey chips under the head, the cards keep their ①~⑥ order, card heads that point
+to another tab have a tertiary button (「가정·판단 탭 →」, 「재무 탭 →」, nav.go), the fade-jump notice is a v4 tooltip, a held
+company's per-share values are grey + 「보류」, a per share at or below 0 is 「0 이하」 + tooltip. Texts by key (i18n_x_dcf);
+amounts in the screen language (Korean = the old whole-number 억원 / 백만원, English = KRW bn / mn)."""
 
 from __future__ import annotations
+
+import re
 
 import streamlit as st
 
 from app.wb import components as ui
 from app.wb import fmt as F
+from app.wb import kit, nav
 from app.wb import model as M
-from app.wb import nav
 from app.wb import text as tx
+from app.wb import tokens as K
 from app.wb import values as V
+from app.wb.i18n import lang, t
 
 
 def render(c: nav.Ctx) -> None:
+    st.markdown(f"<style>{css()}</style>", unsafe_allow_html=True)
     d = V.dcf_detail(c.o, c.s, c.mode)
     if d.get("error"):
         with ui.card("dcf_err"):
-            st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(tx.plain_words(d['error']))}</p>", unsafe_allow_html=True)
+            st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(_eng(c, d['error']))}</p>", unsafe_allow_html=True)
         return
-    mt = d["meta"]
-    fd = mt["fade"]
-    st.markdown(
-        f"<div class='wb-subrow'>평가기준일 <b>{mt['as_of']}</b> · 재무 {mt['bs_date']} · {'기중 할인 (Mid-year)' if mt['mid_year'] else '기말 할인'} · "
-        f"명시 {mt['explicit'][0]}~{mt['explicit'][1]} · 수렴 구간 (Fade) {fd[0]}–{fd[1] if fd else ''} · 영구가치 (TV) 항상성장모형 (Gordon Growth)</div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(sub_line(d["meta"]), unsafe_allow_html=True)
     with ui.card("drivers"):
         drivers(c, d)
     with ui.card("fcff"):
         fcff(c, d)
-    a, b = st.columns(2, gap="medium")
+    with st.container(key="dcfrow2"):
+        a, b = st.columns(2, gap="medium")
+        with a:
+            with ui.card("tv"):
+                tv(c, d)
+            with ui.card("wacc"):
+                wacc(c, d)
+        with b:
+            with ui.card("bridge"):
+                bridge(c, d)
+            with ui.card("nwc"):
+                nwc(c, d)
+    with st.container(key="dcfrow3"):
+        x, y, z = st.columns(3, gap="medium")
+        with x:
+            with ui.card("scen"):
+                scenarios(c, d)
+        with y:
+            with ui.card("sens_wg"):
+                sens_wg(c, d)
+        with z:
+            with ui.card("sens_gm"):
+                sens_gm(c, d)
+
+
+# ---------------------------------------------------------------- screen-language number helpers (formatting only)
+
+
+def _en() -> bool:
+    return lang() == "en"
+
+
+def _a(x, mn: bool, paren: bool = True) -> str:
+    """An amount (given in 억원) without its unit: Korean = F.amt (the old screen: whole 억원 / 백만원, negatives in
+    parentheses); English = the number of F.amt_l (KRW bn one decimal / KRW mn whole)."""
+    if not _en() or not F.ok(x):
+        return F.amt(x, mn, paren)
+    s = re.sub(r"^KRW |bn$|mn$", "", F.amt_l(x, mn=mn))
+    return f"({s[1:]})" if paren and s.startswith(F.MINUS) else s
+
+
+def _p() -> str:
+    """The prefix of an amount with its unit ('' / 'KRW ')."""
+    return "KRW " if _en() else ""
+
+
+def _u(mn: bool) -> str:
+    """The unit right after an amount: 억 / 백만 (the old screen) or bn / mn."""
+    if _en():
+        return "mn" if mn else "bn"
+    return F.unit(mn).replace("원", "")
+
+
+def _au(x, mn: bool, paren: bool = True) -> str:
+    """An amount with its unit: '1,234억' / 'KRW 123.4bn'."""
+    return f"{_p()}{_a(x, mn, paren)}{_u(mn)}"
+
+
+def _w(v) -> str:
+    """A per-share value with its unit: '7,361원' / 'KRW 7,361'."""
+    return t("dcf.won", v=F.won0(v))
+
+
+def _x(v) -> str:
+    """A multiple (F.x_), 'n/m' in English when it cannot be computed."""
+    return F.x_(v) if F.ok(v) and float(v) > 0 else t("dcf.na")
+
+
+def _days(v) -> str:
+    return t("dcf.days", n=f"{v:.0f}")
+
+
+def _eng(c: nav.Ctx, x) -> str:
+    """An engine sentence as before (tx.plain_words); in public mode first tx.public_mask (market amounts and ratios to the
+    as-of market cap, config/r3_4.yaml 0-1), as the 가정·판단 tab does."""
+    return tx.plain_words(tx.public_mask(x) if c.mode == "public" else x)
+
+
+def _held(c: nav.Ctx) -> bool:
+    """The company is on hold (as main.v4_page: auto hold and the current version not confirmed)."""
+    st_ = M.status(c.o, c.s)
+    return bool(st_["hold"]) and st_["label"] != "확정"
+
+
+def _head_link(title: str, key: str, page: str, label_key: str, sub: str = "", note: str = "") -> None:
+    """A card title with a section link on the right (spec 5.5: 「→ 탭」 as a tertiary button, nav.go)."""
+    a, b = st.columns([3, 1.3], vertical_alignment="center")
     with a:
-        with ui.card("tv"):
-            tv(c, d)
-        with ui.card("wacc"):
-            wacc(c, d)
-    with b:
-        with ui.card("bridge"):
-            bridge(c, d)
-        with ui.card("nwc"):
-            nwc(c, d)
-    x, y, z = st.columns(3, gap="medium")
-    with x:
-        with ui.card("scen"):
-            scenarios(c, d)
-    with y:
-        with ui.card("sens_wg"):
-            sens_wg(c, d)
-    with z:
-        with ui.card("sens_gm"):
-            sens_gm(c, d)
+        ui.h2(title, sub, note)
+    b.button(t(label_key), key=key, type="tertiary", on_click=nav.go, args=(page,))
+
+
+def _lines(rows: list[tuple]) -> None:
+    """components.lines with one addition: a 5th item True means the value is ready HTML (the held / 「0 이하」 per share)."""
+    out = []
+    for r in rows:
+        lab, val = r[0], r[1]
+        top = len(r) > 2 and r[2]
+        tipx = r[3] if len(r) > 3 else ""
+        html = len(r) > 4 and r[4]
+        out.append(
+            f'<div class="{"top" if top else ""}"><span>{ui.tip_span(lab, tipx)}</span><span>{val if html else ui.esc(val)}</span></div>'
+        )
+    st.markdown(f'<div class="wb-lines">{"".join(out)}</div>', unsafe_allow_html=True)
+
+
+def _ps_html(v, held: bool) -> str:
+    """The per-share value of the bridge: 「0 이하」 + tooltip at or below 0 (spec 5.3), grey + 「보류」 for a held company."""
+    txt, tip = F.per_share_l(v)
+    h = kit.tip_wrap(kit.esc(txt), tip) if tip else kit.esc(txt)
+    if held:
+        h = f'<span class="kv-held">{h}</span> <b class="kv-held-b">{kit.esc(t("status.hold"))}</b>'
+    return h
+
+
+def _ps_cell(v):
+    """A per-share table cell: the old whole-원 number, or (「0 이하」, tooltip) at or below 0."""
+    if F.ok(v) and float(v) <= 0:
+        return F.per_share_l(v)
+    return F.won0(v)
+
+
+# ---------------------------------------------------------------- the conventions line (under the shared head)
+
+
+def sub_line(mt: dict) -> str:
+    fd = mt["fade"]
+    items = [
+        f"{kit.esc(t('dcf.sub.as_of'))} <b>{kit.esc(mt['as_of'])}</b>",
+        kit.esc(t("dcf.sub.bs", d=mt["bs_date"])),
+        kit.esc(t("dcf.sub.mid") if mt["mid_year"] else t("dcf.sub.end")),
+        kit.esc(t("dcf.sub.explicit", a=mt["explicit"][0], b=mt["explicit"][1])),
+        kit.esc(t("dcf.sub.fade", a=fd[0] if fd else "", b=fd[1] if fd else "")),
+        kit.esc(t("dcf.sub.tv")),
+    ]
+    return '<div class="kv-dcfsub kv-root">' + "".join(f"<span>{x}</span>" for x in items) + "</div>"
+
+
+# ---------------------------------------------------------------- ① drivers
 
 
 def drivers(c: nav.Ctx, d: dict) -> None:
     v = d["drivers"]
-    ui.h2("① 추정 가정")
+    _head_link(t("dcf.drv.title"), "dcf_go_assume_drv", "assume", "dcf.go.assume")
     ui.cells(
         [
-            {"k": "매출 성장률", "v": f"{F.p1(v['g0'])} → {F.p1(v['gT'])} ({v['g_to']})"},
-            {"k": "정상화 영업이익률", "v": f"{F.p1(v['m0'])} → {F.p1(v['m_end'])} ({v['m_end_year']})"},
+            {"k": t("dcf.drv.growth"), "v": f"{F.p1(v['g0'])} → {F.p1(v['gT'])} ({v['g_to']})"},
+            {"k": t("dcf.drv.margin"), "v": f"{F.p1(v['m0'])} → {F.p1(v['m_end'])} ({v['m_end_year']})"},
             {
-                "k": "Peer 영업이익률 수렴",
-                "v": f"{F.p1(v['conv_share'], 0)} · Peer 중앙값 {F.p1(v['peer_margin'])}" if F.ok(v["conv_share"]) else "—",
+                "k": t("dcf.drv.conv"),
+                "v": t("dcf.drv.conv_v", share=F.p1(v["conv_share"], 0), m=F.p1(v["peer_margin"]))
+                if F.ok(v["conv_share"])
+                else "—",
             },
-            {"k": "법인세율", "v": f"{F.p1(v['tax_marginal'])} (한계)"},
+            {"k": t("dcf.drv.tax"), "v": t("dcf.drv.tax_v", v=F.p1(v["tax_marginal"]))},
             {
-                "k": "D&A ÷ 매출",
-                "v": F.p1(v["dna_ratio"]) + (" (확정값)" if F.ok(v["auto_ratios"].get("dna_ratio")) else " (3년 평균)"),
-            },
-            {
-                "k": "CAPEX ÷ 매출",
-                "v": F.p1(v["capex_ratio"]) + (" (확정값)" if F.ok(v["auto_ratios"].get("capex_ratio")) else " (3년 평균)"),
-            },
-            {
-                "k": "운전자본 회전일수",
-                "v": f"재고자산 {v['dio']:.0f}일 · 매출채권 {v['dso']:.0f}일 · 매입채무 {v['dpo']:.0f}일",
-                "tip": "DIO · DSO · DPO",
+                "k": t("dcf.drv.dna"),
+                "v": F.p1(v["dna_ratio"])
+                + (t("dcf.drv.fixed") if F.ok(v["auto_ratios"].get("dna_ratio")) else t("dcf.drv.avg3")),
             },
             {
-                "k": "수렴 구간 (Fade)",
-                "v": f"영구성장률 {F.p1(v['gT'])} · RONIC {F.p1(v['ronic'])}",
-                "tip": tx.plain_words(v.get("ronic_why") or ""),
+                "k": t("dcf.drv.capex"),
+                "v": F.p1(v["capex_ratio"])
+                + (t("dcf.drv.fixed") if F.ok(v["auto_ratios"].get("capex_ratio")) else t("dcf.drv.avg3")),
+            },
+            {
+                "k": t("dcf.drv.nwc"),
+                "v": t("dcf.drv.nwc_v", dio=f"{v['dio']:.0f}", dso=f"{v['dso']:.0f}", dpo=f"{v['dpo']:.0f}"),
+                "tip": t("dcf.drv.nwc_tip"),
+            },
+            {
+                "k": t("dcf.drv.fade"),
+                "v": t("dcf.drv.fade_v", g=F.p1(v["gT"]), r=F.p1(v["ronic"])),
+                "tip": _eng(c, v.get("ronic_why") or ""),
             },
         ]
     )
+
+
+# ---------------------------------------------------------------- ② FCFF
 
 
 def _fmt_row(vals, kind: str, mn: bool) -> list:
@@ -99,8 +229,26 @@ def _fmt_row(vals, kind: str, mn: bool) -> list:
         elif kind == "dec3":
             out.append(f"{x:.3f}" if F.ok(x) else "")
         else:
-            out.append(F.amt(x, mn))
+            out.append(_a(x, mn))
     return out
+
+
+FCFF_ROWS = [  # (key, engine field, kind, strong, rule above)
+    ("revenue", "revenue", "amt", False, False),
+    ("growth", "growth", "pct", False, False),
+    ("ebitda", "ebitda", "amt", False, False),
+    ("ebit", "ebit", "amt", True, True),
+    ("margin", "margin", "pct", False, False),
+    ("tax", "tax", "amt", False, False),
+    ("nopat", "nopat", "amt", True, True),
+    ("dna", "dna", "amt", False, False),
+    ("capex", "capex", "amt", False, False),
+    ("dnwc", "dnwc", "amt", False, False),
+    ("reinvest", "reinvest", "amt", False, False),
+    ("fcff", "fcff", "amt", True, True),
+    ("df", "df", "dec3", False, False),
+    ("pv", "pv", "amt", True, False),
+]
 
 
 def fcff(c: nav.Ctx, d: dict) -> None:
@@ -108,7 +256,9 @@ def fcff(c: nav.Ctx, d: dict) -> None:
     cols = d["hist"] + d["explicit"]
     fd = d["fade"]
     head = (
-        [F.unit(mn)] + [x["label"] for x in cols] + [f"수렴 구간 {fd[0]['label']}–{fd[-1]['label'][2:]}" if fd else "수렴 구간"]
+        [F.unit_l(mn=mn)]
+        + [x["label"] for x in cols]
+        + [t("dcf.fcff.fade_col", a=fd[0]["label"], b=fd[-1]["label"][2:]) if fd else t("dcf.fcff.fade_col0")]
     )
 
     def rng(k, kind="amt"):
@@ -121,118 +271,89 @@ def fcff(c: nav.Ctx, d: dict) -> None:
             return f"{F.p1(a)} → {F.p1(b)}" if abs(a - b) > 1e-9 else F.p1(a)
         if kind == "dec3":
             return f"{a:.3f} → {b:.3f}"
-        return f"{F.amt(a, mn)} → {F.amt(b, mn)}"
+        return f"{_a(a, mn)} → {_a(b, mn)}"
 
-    spec = [
-        ("매출", "revenue", "amt", False, False),
-        ("매출 성장률", "growth", "pct", False, False),
-        ("EBITDA", "ebitda", "amt", False, False),
-        ("EBIT", "ebit", "amt", True, True),
-        ("영업이익률", "margin", "pct", False, False),
-        ("(−) 법인세", "tax", "amt", False, False),
-        ("세후영업이익 (NOPAT)", "nopat", "amt", True, True),
-        ("(+) 감가상각비 (D&A)", "dna", "amt", False, False),
-        ("(−) 자본적지출 (CAPEX)", "capex", "amt", False, False),
-        ("(−) 순운전자본 증가", "dnwc", "amt", False, False),
-        ("(−) 재투자", "reinvest", "amt", False, False),
-        ("FCFF", "fcff", "amt", True, True),
-        ("할인계수", "df", "dec3", False, False),
-        ("FCFF 현재가치 (PV)", "pv", "amt", True, False),
-    ]
     rows = []
-    for lab, k, kind, strong, top in spec:
+    for key, k, kind, strong, top in FCFF_ROWS:
         vals = [x.get(k) for x in cols]
         if k == "ebitda":
             last = ""
         elif k == "reinvest":
             last = rng("reinvest")
         elif k == "pv":
-            last = f"{F.amt(d['pv_fade'], mn)} (합계)"
+            last = t("dcf.fcff.sum", v=_a(d["pv_fade"], mn))
         elif k in ("dna", "capex", "dnwc"):
             last = ""
         else:
             last = rng(k, kind)
         if k == "reinvest":
             vals = [None] * len(cols)
-        rows.append({"c": [lab] + _fmt_row(vals, kind, mn) + [last], "strong": strong, "top": top})
+        rows.append({"c": [t(f"dcf.fcff.row.{key}")] + _fmt_row(vals, kind, mn) + [last], "strong": strong, "top": top})
     n_hist = len(d["hist"])
     shade = tuple(range(1, n_hist + 1)) + (len(head) - 1,)
     fj = d.get("fade_jump") or {}
     jump_txt = (
-        f"{fj['ratio']:.2f}배"
+        t("dcf.times", r=f"{fj['ratio']:.2f}")
         if fj.get("ratio") is not None
-        else ("부호 바뀜(음 → 양)" if fj.get("sign_flip") else "계산 불가(마지막 명시 FCFF ≤ 0)")
+        else (t("dcf.fj.flip") if fj.get("sign_flip") else t("dcf.fj.na"))
     )
     lin = d.get("fade_rule") == "linear"
     tip = (
-        f"명시 → 수렴 FCFF 배수 {jump_txt}(첫 수렴 연도 ÷ 마지막 명시 연도). "
-        f"CAPEX ÷ 매출 {F.p1(d['drivers']['capex_ratio'])} vs D&A ÷ 매출 {F.p1(d['drivers']['dna_ratio'])} · "
-        + (
-            "수렴 구간 재투자율: 마지막 명시 연도 값에서 g ÷ RONIC로 선형 수렴(사람 선택)"
-            if lin
-            else "수렴 구간 재투자 = NOPAT × g ÷ RONIC(첫해부터)"
-        )
-        + (
-            " · 불연속 → 가정·판단의 'CAPEX ÷ 매출' 후보(A 마지막 해 = 수렴 규칙, B 5년 평균, C 선형 수렴)"
-            if fj.get("jump")
-            else ""
-        )
+        t("dcf.fj.tip", j=jump_txt, capex=F.p1(d["drivers"]["capex_ratio"]), dna=F.p1(d["drivers"]["dna_ratio"]))
+        + (t("dcf.fj.rule_linear") if lin else t("dcf.fj.rule_default"))
+        + (t("dcf.fj.jump_tail") if fj.get("jump") else "")
     )
-    mark = f"ⓘ 불연속 {jump_txt}" if fj.get("jump") else f"ⓘ 배수 {jump_txt}"
+    mark = t("dcf.fj.mark_jump", j=jump_txt) if fj.get("jump") else t("dcf.fj.mark", j=jump_txt)
     ui.title_copy(
-        f"② FCFF 추정 <span class='wb-help{' wb-warn' if fj.get('jump') else ''}' title='{ui.attr(tip)}'>{ui.esc(mark)}</span>",
+        f"{kit.esc(t('dcf.fcff.title'))} <span class='kv-fj{' warn' if fj.get('jump') else ''}'>{kit.tip_wrap(kit.esc(mark), tip)}</span>",
         "",
-        ui.esc(
-            f"{F.unit(mn)} · 기중 할인 (Mid-year) · 수렴 구간 (Fade) {fd[0]['label']}–{fd[-1]['label']}" if fd else F.unit(mn)
-        ),
+        ui.esc(t("dcf.fcff.note", unit=F.unit_l(mn=mn), a=fd[0]["label"], b=fd[-1]["label"]) if fd else F.unit_l(mn=mn)),
         ui.tsv(head, rows),
     )
-    ui.tbl(head, rows, shade=shade, min_width=1020)
+    ui.tbl(head, rows, shade=shade, min_width=1020, tips=not _en())
+
+
+# ---------------------------------------------------------------- ③ terminal value
 
 
 def tv(c: nav.Ctx, d: dict) -> None:
-    t, mn = d["tv"], c.mn
-    u = F.unit(mn).replace("원", "")
-    ui.h2("③ 영구가치 (TV) · 항상성장모형 (Gordon Growth)")
+    tv_, mn = d["tv"], c.mn
+    ui.h2(t("dcf.tv.title"))
     rows = [
-        (f"FCFF {t['year']} = NOPAT × (1 − g ÷ RONIC)", F.amt(t["fcf_next"], mn) + u),
-        ("g · 신규투자수익률 (RONIC)", f"{F.p1(t['g'])} · {F.p1(t['ronic'])}", False, tx.plain_words(t.get("ronic_why") or "")),
-        ("TV = FCFF ÷ (WACC − g)", F.amt(t["tv_plain"], mn) + u),
+        (t("dcf.tv.fcf", year=tv_["year"]), _au(tv_["fcf_next"], mn)),
+        (t("dcf.tv.g"), f"{F.p1(tv_['g'])} · {F.p1(tv_['ronic'])}", False, _eng(c, tv_.get("ronic_why") or "")),
+        (t("dcf.tv.plain"), _au(tv_["tv_plain"], mn)),
     ]
-    if t["mid_year"]:
-        rows.append(("× (1 + WACC)^0.5 (기중)", F.amt(t["tv"], mn) + u))
+    if tv_["mid_year"]:
+        rows.append((t("dcf.tv.mid"), _au(tv_["tv"], mn)))
     rows += [
-        (f"× 할인계수 ({t['t_n']:.1f}년)", f"{t['dfn']:.3f}"),
-        ("= 영구가치 현재가치 (PV of TV)", F.amt(t["pv_tv"], mn) + u, True),
-        ("내재 영구가치 배수", F.x_(t.get("implied_multiple"))),
+        (t("dcf.tv.df", n=f"{tv_['t_n']:.1f}"), f"{tv_['dfn']:.3f}"),
+        (t("dcf.tv.pv"), _au(tv_["pv_tv"], mn), True),
+        (t("dcf.tv.implied"), _x(tv_.get("implied_multiple"))),
     ]
-    if t.get("ps_exit"):
+    if tv_.get("ps_exit"):
         rows.append(
-            (
-                f"참고: 출구 배수법 (Exit Multiple) {F.x_(t['exit_mult'])}",
-                f"TV {F.amt(t['tv_exit'], mn)}{u} · {F.won0(t['ps_exit'])}원",
-            )
+            (t("dcf.tv.exit", m=_x(tv_["exit_mult"])), t("dcf.tv.exit_v", tv=_au(tv_["tv_exit"], mn), ps=_w(tv_["ps_exit"])))
         )
     else:
-        rows.append(("참고: 출구 배수법 (Exit Multiple)", "Peer EV/EBITDA 계산 불가"))
+        rows.append((t("dcf.tv.exit0"), t("dcf.tv.exit_na")))
     ui.lines(rows)
+
+
+# ---------------------------------------------------------------- ④ bridge
 
 
 def _dilution_row(dl: dict | None, mn: bool, u: str) -> tuple:
     """P7-U1F D-3: the dilutive-securities line (0 in the calculation; balances already in total debt)."""
-    base = "주식 수는 발행 − 자기주식 기준. 전환·행사 희석은 반영하지 않음. CB·BW·EB 장부 금액(잔액)은 위 차입금에 포함. 전환형 = 전환사채·신주인수권·교환 관련 공시"
+    base = t("dcf.br.dil_base")
     if dl is None:
-        return ("희석증권 (CB·BW·EB·스톡옵션)", "자료 없음(초안을 다시 만들면 표시)", False, base)
-    val = f"잔액 {F.amt(dl['balance_eok'], mn)}{u}" + (
-        f" · 주식가치의 {F.p1(dl['share_of_equity'])}" if F.ok(dl.get("share_of_equity")) and dl["balance_eok"] else ""
+        return (t("dcf.br.dil"), t("dcf.br.dil_none"), False, base)
+    val = t("dcf.br.dil_bal", v=f"{_p()}{_a(dl['balance_eok'], mn)}{u}") + (
+        t("dcf.br.dil_share", p=F.p1(dl["share_of_equity"])) if F.ok(dl.get("share_of_equity")) and dl["balance_eok"] else ""
     )
-    val += f" · {dl['years']}년 공시 스톡옵션 {dl['stock_option_n']} · 전환형 {dl['convertible_n']}"
-    tip = (
-        base
-        + " · 공시 건수는 거래소공시의 조정·행사·취득 공시 기준(발행결정은 대부분 빠짐)"
-        + (" · 판단 목록 '희석증권' 확인 항목" if dl.get("item") else "")
-    )
-    return ("희석증권 (CB·BW·EB·스톡옵션) — 반영 안 함", val, False, tip)
+    val += t("dcf.br.dil_count", y=dl["years"], so=dl["stock_option_n"], cv=dl["convertible_n"])
+    tip = base + t("dcf.br.dil_tip_tail") + (t("dcf.br.dil_tip_item") if dl.get("item") else "")
+    return (t("dcf.br.dil_off"), val, False, tip)
 
 
 def _dilution_links(dl: dict | None) -> None:
@@ -243,146 +364,164 @@ def _dilution_links(dl: dict | None) -> None:
     links = " · ".join(
         f"<a href='{VIEW}{x['rcept_no']}' target='_blank'>{ui.esc(x['date'])} {ui.esc(x['name'][:24])}</a>" for x in dl["recent"]
     )
-    st.markdown(f"<p class='wb-kpi-note'>희석증권 관련 최근 공시(원문): {links}</p>", unsafe_allow_html=True)
+    st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('dcf.br.dil_links'))}{links}</p>", unsafe_allow_html=True)
 
 
 def bridge(c: nav.Ctx, d: dict) -> None:
     o, s, mn = c.o, c.s, c.mn
     br, sh = d["bridge"], d["shares"]
-    u = F.unit(mn).replace("원", "")
-    ui.h2("④ EV → 주주가치 조정 (Bridge)", "", ui.esc(f"재무 {d['meta']['bs_date']} 장부"))
+    u = _u(mn)
+    ui.h2(t("dcf.br.title"), "", ui.esc(t("dcf.br.note", d=d["meta"]["bs_date"])))
     rows = [
         (
-            f"FCFF 현재가치 (명시 {F.amt(d['pv_explicit'], mn)} + 수렴 {F.amt(d['pv_fade'], mn)}) + 영구가치 현재가치",
-            f"{F.amt(d['pv_explicit'] + d['pv_fade'], mn)} + {F.amt(d['tv']['pv_tv'], mn)}{u}",
+            t("dcf.br.pv", a=_a(d["pv_explicit"], mn), b=_a(d["pv_fade"], mn)),
+            f"{_p()}{_a(d['pv_explicit'] + d['pv_fade'], mn)} + {_a(d['tv']['pv_tv'], mn)}{u}",
         ),
         (
-            f"= EV ({d['meta']['bs_date'][5:]} → {d['meta']['as_of'][5:]} 이월)",
-            f"{F.amt(d['ev_bs'], mn)} → {F.amt(d['ev'], mn)}{u}",
+            t("dcf.br.ev", a=d["meta"]["bs_date"][5:], b=d["meta"]["as_of"][5:]),
+            f"{_p()}{_a(d['ev_bs'], mn)} → {_a(d['ev'], mn)}{u}",
             True,
         ),
         (
-            "+ 현금성자산" + (" (영업용 현금 차감)" if M.version(s)["overrides"].get("cash_adjust_mn") else ""),
-            F.amt(br["cash_like"], mn) + u,
+            t("dcf.br.cash") + (t("dcf.br.cash_adj") if M.version(s)["overrides"].get("cash_adjust_mn") else ""),
+            _au(br["cash_like"], mn),
             False,
-            tx.plain_words(str(br.get("cash_detail") or ""))[:300],
+            _eng(c, str(br.get("cash_detail") or ""))[:300],
         ),
-        ("+ 비영업자산", F.amt(br["non_operating"], mn) + u, False, tx.plain_words(str(br.get("nonop_detail") or ""))[:300]),
+        (t("dcf.br.nonop"), _au(br["non_operating"], mn), False, _eng(c, str(br.get("nonop_detail") or ""))[:300]),
     ]
     if br.get("sotp"):
         sp = br["sotp"]
-        for k, lab in (("listed", "  상장 종속회사 지분 시가"), ("unlisted", "  비상장 지분 장부")):
+        for k, lab in (("listed", "dcf.br.listed"), ("unlisted", "dcf.br.unlisted")):
             if F.ok(sp.get(k)):
-                rows.append((lab, F.amt(sp[k], mn) + u))
+                rows.append((t(lab), _au(sp[k], mn)))
     if br.get("assoc"):
-        rows.append(("  상장 관계기업 지분 시가", F.amt(br["assoc"].get("market") or br["assoc"].get("add"), mn) + u))
+        rows.append((t("dcf.br.assoc"), _au(br["assoc"].get("market") or br["assoc"].get("add"), mn)))
     rows += [
         (
-            "− 차입금 (리스 포함) · 비지배지분",
-            f"({F.amt(br['total_debt'], mn, paren=False)}) · ({F.amt(br['nci'], mn, paren=False)}){u}",
+            t("dcf.br.debt"),
+            f"{_p()}({_a(br['total_debt'], mn, paren=False)}) · ({_a(br['nci'], mn, paren=False)}){u}",
         ),
-        (f"= 주주가치 (Equity) ÷ {sh['out']:,.0f}주", F.amt(d["equity"], mn) + u, True),
+        (t("dcf.br.equity", n=f"{sh['out']:,.0f}"), _au(d["equity"], mn), True),
         (
-            "유통주식수 = 발행 − 자사주" + (" + 우선주" if sh.get("pref_out") else ""),
+            t("dcf.br.shares") + (t("dcf.br.shares_pref") if sh.get("pref_out") else ""),
             f"{(sh.get('common_issued') or 0):,} − {(sh.get('common_treasury') or 0):,}"
             + (f" + {sh['pref_out']:,}" if sh.get("pref_out") else ""),
             False,
-            tx.plain_words(sh.get("source") or ""),
+            _eng(c, sh.get("source") or ""),
         ),
         _dilution_row(d.get("dilution"), mn, u),
-        ("= 주당가치", F.won0(d["per_share"]) + "원", True),
+        (t("dcf.br.ps"), _ps_html(d["per_share"], _held(c)), True, "", True),
     ]
-    ui.lines(rows)
+    _lines(rows)
     _dilution_links(d.get("dilution"))
     bi = M.bridge_info(o)
     cf = bi.get("customer_funds") or {}
     if bi.get("affiliate_loans"):
         st.markdown(
-            f"<p class='wb-kpi-note wb-warn'>계열사 대여금: {ui.esc(tx.plain_words(str(bi['affiliate_loans'])))}</p>",
+            f"<p class='wb-kpi-note wb-warn'>{ui.esc(t('dcf.br.aff', x=_eng(c, str(bi['affiliate_loans']))))}</p>",
             unsafe_allow_html=True,
         )
     if cf.get("items") or bi.get("items"):
-        with st.expander("고객 자금 성격 부채 · 비영업 판단 항목"):
+        with st.expander(t("dcf.br.funds")):
             if cf.get("items"):
                 ui.tbl(
-                    ["항목", "금액(억원)", "출처"],
-                    [[str(x["label"])[:40], F.amt(x["amount"] / 100), str(x.get("source", ""))[:40]] for x in cf["items"]],
+                    [t("dcf.br.funds_item"), t("dcf.br.funds_amt"), t("dcf.br.funds_src")],
+                    [[str(x["label"])[:40], _a(x["amount"] / 100, False), str(x.get("source", ""))[:40]] for x in cf["items"]],
                     tips=False,
                 )
                 st.markdown(
-                    f"<p class='wb-kpi-note'>현금성에서 빼면 주당 {F.signed(cf.get('diff'))}원(자동 초안 기준)</p>",
+                    f"<p class='wb-kpi-note'>{ui.esc(t('dcf.br.funds_diff', d=F.signed(cf.get('diff'))))}</p>",
                     unsafe_allow_html=True,
                 )
             for j in bi.get("items") or []:
-                st.markdown(
-                    f"<p class='wb-kpi-note'>{ui.esc(tx.plain_words(j['item']))} — 주당 {F.signed(j.get('impact'))} (대안: {ui.esc(tx.plain_words(j.get('alternative') or ''))})</p>",
-                    unsafe_allow_html=True,
+                line = t(
+                    "dcf.br.judge_line",
+                    item=_eng(c, j["item"]),
+                    impact=F.signed(j.get("impact")),
+                    alt=_eng(c, j.get("alternative") or ""),
                 )
+                st.markdown(f"<p class='wb-kpi-note'>{ui.esc(line)}</p>", unsafe_allow_html=True)
     if c.mode == "public" and (o.subs or getattr(o, "assocs", []) or o.prefs):
-        with st.expander("상장 종속회사·관계기업·우선주 종가 입력 (공개 모드)", expanded=bool(M.public_missing(o, s))):
+        with st.expander(t("dcf.br.pub"), expanded=bool(M.public_missing(o, s))):
             from app.wb import shell
 
             shell.public_form(c, "bridge", target_only=False)
 
 
+# ---------------------------------------------------------------- WACC · working capital
+
+
 def wacc(c: nav.Ctx, d: dict) -> None:
     w = d["wacc"]
-    ui.h2("WACC")
+    _head_link(t("dcf.wacc.title"), "dcf_go_assume_wacc", "assume", "dcf.go.assume")
     ui.lines(
         [
-            (f"무위험이자율 (Rf) · 국고채 {w['tenor']}년", F.p1(w["rf"], 2)),
-            (f"베타 βu → βL (부채비율 D/E {F.p1(w['de'])})", f"{w['beta_u']:.2f} → {w['beta_l']:.2f}"),
-            ("시장·규모위험프리미엄 (MRP · SRP)", f"{F.p1(w['mrp'])} · {F.p1(w['srp'], 2)}"),
-            ("자기자본비용 (Ke)", F.p1(w["ke"], 2)),
+            (t("dcf.wacc.rf", n=w["tenor"]), F.p1(w["rf"], 2)),
+            (t("dcf.wacc.beta", de=F.p1(w["de"])), f"{w['beta_u']:.2f} → {w['beta_l']:.2f}"),
+            (t("dcf.wacc.prem"), f"{F.p1(w['mrp'])} · {F.p1(w['srp'], 2)}"),
+            (t("dcf.wacc.ke"), F.p1(w["ke"], 2)),
             (
-                f"타인자본비용 (Kd) · 세전 {F.p1(w['kd'], 2)} · 세율 {F.p1(w['t_kd'])}",
+                t("dcf.wacc.kd", kd=F.p1(w["kd"], 2), t=F.p1(w["t_kd"])),
                 F.p1(w["kd_after"], 2),
                 False,
-                tx.plain_words(w.get("kd_label") or ""),
+                _eng(c, w.get("kd_label") or ""),
             ),
-            (f"부채 비중 D/V {F.p1(w['wd'])}", ""),
-            ("WACC", F.p1(w["wacc"], 2), True),
+            (t("dcf.wacc.wd", wd=F.p1(w["wd"])), ""),
+            (t("dcf.wacc.wacc"), F.p1(w["wacc"], 2), True),
         ]
     )
 
 
 def nwc(c: nav.Ctx, d: dict) -> None:
     n, mn = d["nwc"], c.mn
-    u = F.unit(mn).replace("원", "")
-    ui.h2(f"순운전자본 ({d['meta']['bs_date'][5:].replace('-', '/')})")
+    _head_link(t("dcf.nwc.title", d=d["meta"]["bs_date"][5:].replace("-", "/")), "dcf_go_fin_nwc", "fin", "dcf.go.fin")
     zero = n["rec"] == 0 and n["pay"] == 0
     ui.lines(
         [
-            ("매출채권 · 매출채권 회전일수", f"{F.amt(n['rec'], mn)}{u} · {n['dso']:.0f}일" + (" ⚠" if n["rec"] == 0 else "")),
-            ("재고자산 · 재고자산 회전일수", f"{F.amt(n['inv'], mn)}{u} · {n['dio']:.0f}일"),
-            ("매입채무 · 매입채무 회전일수", f"{F.amt(n['pay'], mn)}{u} · {n['dpo']:.0f}일" + (" ⚠" if n["pay"] == 0 else "")),
-            ("= 순운전자본", F.amt(n["nwc"], mn) + u, True),
+            (t("dcf.nwc.rec"), f"{_au(n['rec'], mn)} · {_days(n['dso'])}" + (" ⚠" if n["rec"] == 0 else "")),
+            (t("dcf.nwc.inv"), f"{_au(n['inv'], mn)} · {_days(n['dio'])}"),
+            (t("dcf.nwc.pay"), f"{_au(n['pay'], mn)} · {_days(n['dpo'])}" + (" ⚠" if n["pay"] == 0 else "")),
+            (t("dcf.nwc.total"), _au(n["nwc"], mn), True),
         ]
-        + ([("데이터 검증", "매출채권·매입채무 0 — 원문 확인(데이터 점검 D-1)")] if zero else [])
+        + ([(t("dcf.nwc.check"), t("dcf.nwc.check_v"))] if zero else [])
     )
+
+
+# ---------------------------------------------------------------- scenarios · sensitivity
 
 
 def scenarios(c: nav.Ctx, d: dict) -> None:
     sc, mn = d["scenarios"], c.mn
+    held = _held(c)
     names = [k for k in ("pessimistic", "base", "optimistic") if k in sc]
-    lab = {"pessimistic": "Bear", "base": "Base", "optimistic": "Bull"}
+    lab = {"pessimistic": t("dcf.sc.bear"), "base": t("dcf.sc.base"), "optimistic": t("dcf.sc.bull")}
     head = [""] + [lab[k] for k in names]
     rows = [
-        ["출발 성장률"] + [F.p1(sc[k]["g_start"]) for k in names],
-        ["정상화 영업이익률"] + [F.p1(sc[k]["margin"]) for k in names],
-        [f"EV ({F.unit(mn)})"] + [F.amt(sc[k]["ev"], mn) for k in names],
-        ["영구가치 비중 (TV)"] + [F.p1(sc[k]["tv_share"]) for k in names],
-        ["내재 영구가치 배수"] + [F.x_(sc[k]["implied_multiple"]) for k in names],
-        {"c": ["주당가치 · 항상성장모형"] + [F.won0(sc[k]["per_share"]) for k in names], "strong": True, "top": True},
-        ["주당가치 · 출구 배수법"] + [F.won0(sc[k]["per_share_exit"]) if sc[k]["per_share_exit"] else "계산 불가" for k in names],
+        [t("dcf.sc.g")] + [F.p1(sc[k]["g_start"]) for k in names],
+        [t("dcf.sc.margin")] + [F.p1(sc[k]["margin"]) for k in names],
+        [t("dcf.sc.ev", unit=F.unit_l(mn=mn))] + [_a(sc[k]["ev"], mn) for k in names],
+        [t("dcf.sc.tv")] + [F.p1(sc[k]["tv_share"]) for k in names],
+        [t("dcf.sc.implied")] + [_x(sc[k]["implied_multiple"]) for k in names],
+        {"c": [t("dcf.sc.ps")] + [_ps_cell(sc[k]["per_share"]) for k in names], "strong": True, "top": True, "dim": held},
+        {
+            "c": [t("dcf.sc.ps_exit")]
+            + [_ps_cell(sc[k]["per_share_exit"]) if sc[k]["per_share_exit"] else t("dcf.na") for k in names],
+            "dim": held,
+        },
     ]
     srp = M.result(c.o, c.s, c.mode).get("srp", 0)
-    ui.title_copy("시나리오 비교", f"SRP {F.p1(srp, 2)}", "", ui.tsv(head, rows))
-    ui.tbl(head, rows)
+    ui.title_copy(
+        t("dcf.sc.title"), t("dcf.sc.srp", x=F.p1(srp, 2)), ui.esc(t("dcf.held_note")) if held else "", ui.tsv(head, rows)
+    )
+    ui.tbl(head, rows, tips=not _en())
     cols = M.srp_columns(c.o, c.s, c.mode)
     st.markdown(
-        "<p class='wb-kpi-note'>Base · SRP 열: "
-        + " · ".join(f"{F.p1(x['srp'], 2)} {F.won0(x['per_share'])}원" + (" (선택)" if x["chosen"] else "") for x in cols)
+        f"<p class='wb-kpi-note{' kv-held' if held else ''}'>"
+        + ui.esc(t("dcf.sc.srp_cols"))
+        + " · ".join(
+            ui.esc(f"{F.p1(x['srp'], 2)} {_w(x['per_share'])}" + (t("dcf.sc.chosen") if x["chosen"] else "")) for x in cols
+        )
         + "</p>",
         unsafe_allow_html=True,
     )
@@ -407,11 +546,13 @@ def _grid(
     rows = []
     for i, (rl, rv) in enumerate(zip(rows_lab, vals)):
         rows.append(
-            {"c": [rl] + [F.won0(v) if F.ok(v) else "계산 불가" for v in rv], "hl": {center[1] + 1} if i == center[0] else set()}
+            {"c": [rl] + [F.won0(v) if F.ok(v) else t("dcf.na") for v in rv], "hl": {center[1] + 1} if i == center[0] else set()}
         )
+    held = _held(c)
     ui.title_copy(title, "", ui.esc(sub), ui.tsv(head, rows))
     sens.table(c, d, kind, cols, rows_lab, vals, center, corner)  # P7-U2: a cell click previews and can carry the combination
-    st.markdown(f"<p class='wb-kpi-note'>{ui.esc(note)} · 칸을 누르면 미리보기</p>", unsafe_allow_html=True)
+    pre = f"{t('dcf.held_note')} · " if held else ""
+    st.markdown(f"<p class='wb-kpi-note'>{ui.esc(pre + note + t('dcf.sens.click'))}</p>", unsafe_allow_html=True)
 
 
 def sens_wg(c: nav.Ctx, d: dict) -> None:
@@ -426,17 +567,17 @@ def sens_wg(c: nav.Ctx, d: dict) -> None:
     mid = vals[ci][cj] if ci is not None and cj is not None else None
     spread = (max(r[cj] for r in vals if F.ok(r[cj])) - min(r[cj] for r in vals if F.ok(r[cj]))) / 2 if cj is not None else None
     note = (
-        f"RONIC 하한 = WACC → g 영향 ±{abs(spread) / mid * 100:.1f}%"
+        t("dcf.sens.wg_note", p=f"{abs(spread) / mid * 100:.1f}")
         if mid and spread is not None and d["drivers"]["ronic"] == w0
-        else "원/주 · Base"
+        else t("dcf.sens.per_share_base")
     )
     _grid(
         c,
         d,
         "wg",
-        "민감도 · WACC × 영구성장률 (g)",
-        "원/주 · Base",
-        "g \\ WACC",
+        t("dcf.sens.wg_title"),
+        t("dcf.sens.per_share_base"),
+        t("dcf.sens.wg_corner"),
         cols,
         rl,
         vals,
@@ -449,27 +590,69 @@ def sens_gm(c: nav.Ctx, d: dict) -> None:
     g = d["grids"]
 
     def pp(x):
-        return "0" if abs(x) < 1e-12 else f"{x * 100:+.0f}%p".replace("-", "−")
+        return "0" if abs(x) < 1e-12 else t("dcf.pp", v=f"{x * 100:+.0f}".replace("-", "−"))
 
     cols = [pp(x) for x in g["margin_shifts"]]
     rl = [pp(x) for x in g["growth_shifts"]]
     ci = next((i for i, x in enumerate(g["growth_shifts"]) if abs(x) < 1e-12), -1)
     cj = next((j for j, x in enumerate(g["margin_shifts"]) if abs(x) < 1e-12), -1)
     vals = g["growth_margin"]
-    note = "원/주 · 기준 대비"
+    note = t("dcf.sens.per_share_rel")
     if ci >= 0 and cj >= 0 and cj + 1 < len(vals[ci]) and F.ok(vals[ci][cj + 1]) and F.ok(vals[ci][cj]):
         step = g["margin_shifts"][cj + 1] - g["margin_shifts"][cj]
-        note = f"영업이익률 ±{step * 100:.0f}%p ≈ ±{abs(vals[ci][cj + 1] - vals[ci][cj]):,.0f}원"
+        note = t("dcf.sens.gm_note", s=f"{step * 100:.0f}", v=f"{abs(vals[ci][cj + 1] - vals[ci][cj]):,.0f}")
     _grid(
         c,
         d,
         "gm",
-        "민감도 · 영업이익률 × 매출 성장률",
-        "원/주 · 기준 대비",
-        "성장 \\ 이익률",
+        t("dcf.sens.gm_title"),
+        t("dcf.sens.per_share_rel"),
+        t("dcf.sens.gm_corner"),
         cols,
         rl,
         vals,
         (ci, cj),
         note,
     )
+
+
+# ---------------------------------------------------------------- stylesheet (scoped to the tab, v4 tokens only)
+
+
+def css() -> str:
+    v, r = K.V4, K.V4_RADIUS
+    row = ", ".join(f".st-key-dcfrow{n}" for n in (2, 3))  # the two column rows (a joined literal looked like a key)
+    return f"""
+.kv-dcfsub {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }}
+.kv-dcfsub span {{ font-size: 12px; color: {v["text_2"]}; background: {v["card"]}; border: 1px solid {v["card_line"]};
+  border-radius: {r["chip"]}px; padding: 2px 8px; white-space: nowrap; }}
+.kv-dcfsub b {{ color: {v["text"]}; font-weight: 500; }}
+.st-key-wtab .kv-fj {{ font-size: 12px; font-weight: 500; color: {v["text_2"]}; margin-left: 6px; }}
+.st-key-wtab .kv-fj.warn {{ color: {v["hold"]}; }}
+.st-key-wtab [class*="st-key-dcf_go_"] {{ display: flex; justify-content: flex-end; }}
+.st-key-wtab [class*="st-key-dcf_go_"] button {{ min-height: 26px; padding: 0 2px !important; }}
+.st-key-wtab [class*="st-key-dcf_go_"] button p {{ font-size: 12px; color: {v["text_2"]}; white-space: nowrap; }}
+.st-key-wtab [class*="st-key-dcf_go_"] button:hover p {{ color: {v["accent_hover"]}; }}
+.st-key-wtab .wb-t tr.dim td, .st-key-wtab .wb-kpi-note.kv-held {{ color: {v["text_3"]}; }}
+.st-key-wtab .wb-lines .kv-held-b {{ margin-left: 4px; }}
+.st-key-wtab [class*="st-key-sensgrid_"] {{ overflow-x: auto; }}
+.st-key-wtab [class*="st-key-sc_"] button {{ border-radius: {r["chip"]}px !important; border: 1px solid {v["card_line"]} !important;
+  background: {v["card"]} !important; }}
+.st-key-wtab [class*="st-key-sc_"] button p {{ font-size: 12px !important; color: {v["text"]} !important; }}
+.st-key-wtab [class*="st-key-sc_"][class*="_base"] button {{ background: {v["accent_bg"]} !important; border-color: {v["accent"]} !important; }}
+.st-key-wtab [class*="st-key-sc_"][class*="_base"] button p {{ color: {v["accent_bg_text"]} !important; font-weight: 700; }}
+.st-key-wtab [class*="st-key-sc_"][class*="_sel"] button {{ border: 2px solid {v["accent"]} !important; }}
+.st-key-wtab [class*="st-key-sc_"] button:disabled p {{ color: {v["text_3"]} !important; }}
+.st-key-wtab .wb-sg-h, .st-key-wtab .wb-sg-r {{ font-size: 12px; color: {v["text_2"]}; }}
+.st-key-wtab .wb-sens-pv {{ font-size: 13px; background: {v["bg"]}; border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
+/* spec 5.6: the columns of a row end at the same height (the last card of a column fills it) */
+:is({row}) > div > div[data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+:is({row}) > div > div > div[data-testid="stColumn"] {{ display: flex; flex-direction: column; }}
+:is({row}) > div > div > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {{ flex: 1 1 auto; }}
+:is({row}) > div > div > div[data-testid="stColumn"] > div > div:last-child {{ flex: 1 1 auto; display: flex; flex-direction: column; }}
+:is({row}) > div > div > div[data-testid="stColumn"] > div > div:last-child > [class*="st-key-card_"] {{ flex: 1 1 auto; }}
+@media (max-width: 1100px) {{  /* spec 5.7: two- and three-column rows stack */
+  :is({row}) > div > div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
+  :is({row}) > div > div > div[data-testid="stColumn"] {{ flex: 1 1 100% !important; min-width: 100% !important; width: 100% !important; }}
+}}
+"""

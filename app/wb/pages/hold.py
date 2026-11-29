@@ -152,7 +152,7 @@ def composition(c: nav.Ctx) -> None:
         return (x - lo) / (hi - lo) * 100
 
     col = {"add": V4["chart_peer"], "sub": V4["chart_neg"], "total": V4["chart_market"]}
-    html = ['<div class="kv-wf kv-root">']
+    html = ['<div class="kv-wf kv-fill kv-root">']
     for r in rows:
         v = r["value"] / 100  # 백만원 -> 억원 (amt_l takes 억원)
         sign = (r["sign"] + " ") if r["sign"] else ""
@@ -163,6 +163,12 @@ def composition(c: nav.Ctx) -> None:
             f'<span class="v">{kit.esc(bare_amount(v, c.mn))}</span></div>'
         )
     html.append("</div>")
+    # KVI2 R3-4 0-4: the legend of the three bar colours at the card's bottom (the stretched room holds the rows)
+    html.append(
+        f'<div class="kv-lg kv-root"><span><i class="sw" style="background:{col["add"]}"></i>{kit.esc(t("hold.c.lg_add"))}</span>'
+        f'<span><i class="sw" style="background:{col["sub"]}"></i>{kit.esc(t("hold.c.lg_sub"))}</span>'
+        f'<span><i class="sw" style="background:{col["total"]}"></i>{kit.esc(t("hold.c.lg_total"))}</span></div>'
+    )
     cash = share.get("cash_like")
     if F.ok(cash):
         html.append(f'<p class="kv-note">{kit.esc(t("hold.c.cash_share", p=F.pct_l(cash, d=0)))}</p>')
@@ -173,6 +179,8 @@ def bare_amount(v: float, mn: bool) -> str:
     """An amount in 억원 without its unit (the unit is in the card head): '34,229' / EN '3,422.9' (bn) / '3,422,900' (mn)."""
     import re
 
+    if F.ok(v) and abs(v * (100 if mn else 1)) < 0.5:  # KVI2 R3-4 0-8: zero as 0 like the other (whole-number) rows
+        return "0"
     return re.sub(r"^KRW |억원$|백만원$|bn$|mn$", "", F.amt_l(v, mn=mn))
 
 
