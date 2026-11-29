@@ -298,7 +298,9 @@ def render(c: nav.Ctx) -> None:
         _picked(c, code, {r["code"]: r for r in allr})
 
 
-TABLE_TOP = 214  # px above the table on a 1440 screen (page padding, title row, filter row) + the count line below
+TABLE_GAP = 26  # KVI2 R3-6 0-1: space above the table - its hover toolbar box (about 43 px tall incl. padding, ending 4 px
+# into the grid) covered the bottom of 「KOSDAQ」; 26 px keeps the whole box below the filter row (browser check, fix F6)
+TABLE_TOP = 214 + TABLE_GAP  # px above the table on a 1440 screen (page padding, title row, filter row) + the count line below
 
 
 def css() -> str:
@@ -309,6 +311,8 @@ def css() -> str:
 .kv-home-h {{ font-size: {K.V4_TYPE["title"][0]}px !important; font-weight: 700 !important; color: {v["text"]} !important;
   margin: 0 !important; padding: 0 !important; }}
 .kv-home-asof {{ text-align: right; font-size: 12px; color: {v["text_2"]}; font-variant-numeric: tabular-nums; }}
+/* KVI2 R3-6: the data-basis tooltip at the right edge opens to the left (its hidden box widened the page's scroll area) */
+.kv-home-asof .kv-tip-b {{ left: auto; right: 0; transform: none; }}
 .st-key-home_tabs [data-testid="stButtonGroup"] button p, .st-key-home_mkt [data-testid="stButtonGroup"] button p {{
   font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }}
 .st-key-home_tabs [data-testid="stButtonGroup"] {{ gap: 4px; }}
@@ -335,6 +339,12 @@ def css() -> str:
 .st-key-home_out_see [data-testid="stElementContainer"] {{ width: auto !important; }}
 .st-key-home_out_see button {{ min-height: 30px; border-radius: {K.V4_RADIUS["control"]}px; }}
 .st-key-home_out_see button p {{ font-size: 12px; }}
+/* KVI2 R3-6 0-1 (fix F6): the market filter stays on one line - at 1100 px its column was narrower than the three buttons,
+   「KOSDAQ」 wrapped to a second line right above the table and under its hover toolbar; the status tabs may wrap instead */
+.st-key-home_mkt [data-testid="stButtonGroup"] > div {{ flex-wrap: nowrap !important; justify-content: flex-end; }}
+[data-testid="stColumn"]:has(.st-key-home_mkt) {{ flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; }}
+/* KVI2 R3-6 0-1: the table's hover toolbar (view · download · search · full screen) sits above the grid - room for it */
+.st-key-kvtablefill {{ margin-top: {TABLE_GAP}px; }}
 /* KVI2 R3-2 step 0: the table ends at the bottom of the screen (spec 5.6); the grid scrolls inside, header fixed */
 .st-key-kvtablefill [data-testid="stElementContainer"], .st-key-kvtablefill [data-testid="stFullScreenFrame"],
 .st-key-kvtablefill [data-testid="stDataFrame"], .st-key-kvtablefill [data-testid="stDataFrameResizable"] {{

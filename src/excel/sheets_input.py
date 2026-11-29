@@ -109,7 +109,7 @@ def cover(c: Ctx):
     rows = [
         ("평가대상", cover_target(m)),
         ("평가기준일", m["as_of"]),
-        ("재무 기준일", f"{m['bs_date']} (반기보고서) · {fs_basis(m)}"),
+        ("재무 기준일", f"{m['bs_date']} · {fs_basis(m).removeprefix('재무 기준: ')}"),  # R3-6 0-3: the basis once
         ("기준가치", "주당 내재가치 추정(가치산정, 가정 하의 예시). '공정가치'(K-IFRS 1113·자본시장법 공정가액)가 아님"),
         ("평가 전제", (d.get("engagement") or {}).get("premise", "계속기업")),
         ("목적", (d.get("engagement") or {}).get("excel_purpose", "방법론 예시·교육(실제 거래·공시용 아님)")),

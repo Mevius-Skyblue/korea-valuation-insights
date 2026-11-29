@@ -152,6 +152,14 @@ def brand_html() -> str:
     )
 
 
+def _brand_button(pre: str) -> None:
+    """KVI2 R3-6 (config/r3_6.yaml item1.place): a button laid over the logo + name (CSS: transparent, the whole block) -
+    a button, not a link, so the move keeps this browser session (the public workspace with the open company)."""
+    from app.wb.pages import landing
+
+    st.button(t("landing.to_landing"), key=f"{pre}_brand", on_click=landing.to_landing, help=t("landing.to_landing"))
+
+
 def path_key(summ: dict | None, cfg: dict | None) -> str | None:
     """'general' | 'sotp' | 'loss' | 'nci' - the same rule as the public index (scripts/build_public_snapshots.path_label)."""
     if not summ or not cfg:
@@ -309,7 +317,9 @@ def show_keys_dialog() -> None:
 def items(c: nav.Ctx, pre: str) -> None:
     """One copy of the menu (prefix 'rail' in the sidebar, 'drawer' in the narrow-screen drawer)."""
     d = _Dyn()
-    st.markdown(brand_html(), unsafe_allow_html=True)
+    with st.container(key=f"{pre}_brandbox"):  # KVI2 R3-6: the logo + name go to the landing page (a button over them)
+        st.markdown(brand_html(), unsafe_allow_html=True)
+        _brand_button(pre)
     _item(
         d, pre, "home", t("rail.home"), ":material/table_view:", on=c.page == "start", count=len(M.universe()),
         on_click=_home,
@@ -376,11 +386,13 @@ def fill(c: nav.Ctx, slot) -> None:
     show_keys_dialog()
     with slot:
         a, b = st.columns([5, 1.3], vertical_alignment="center")
-        a.markdown(
-            f'<div class="kv-railtop-b">{K.logo(22, t("app.logo_label"))}<b>{kit.esc(t("app.name"))}</b>'
-            f"<span>{kit.esc(page_title(c))}</span></div>",
-            unsafe_allow_html=True,
-        )
+        with a, st.container(key="railtop_brandbox"):
+            st.markdown(
+                f'<div class="kv-railtop-b">{K.logo(22, t("app.logo_label"))}<b>{kit.esc(t("app.name"))}</b>'
+                f"<span>{kit.esc(page_title(c))}</span></div>",
+                unsafe_allow_html=True,
+            )
+            _brand_button("railtop")
         op = bool(st.session_state.get("drawer_open"))
         b.button(
             t("rail.menu"),
@@ -475,6 +487,15 @@ def rail_css() -> str:
 .kv-rail-links {{ display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }}
 .kv-rail-links a {{ font-size: 11px; color: {v["rail_text_2"]} !important; text-decoration: none; white-space: nowrap; }}
 .kv-rail-links a:hover {{ color: {v["rail_text"]} !important; }}
+/* KVI2 R3-6: the logo + name block is a button to the landing page (transparent button over the block, focus ring kept) */
+[class*="_brandbox"] {{ position: relative; }}
+.st-key-rail_brand, .st-key-drawer_brand, .st-key-railtop_brand {{ position: absolute !important; inset: 0; width: 100% !important; height: 100%; z-index: 2; }}
+.st-key-rail_brand button, .st-key-drawer_brand button, .st-key-railtop_brand button {{ width: 100%; height: 100% !important; min-height: 0 !important;
+  background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }}
+.st-key-rail_brand button p, .st-key-drawer_brand button p, .st-key-railtop_brand button p {{ opacity: 0; }}
+.st-key-rail_brand button:hover, .st-key-drawer_brand button:hover, .st-key-railtop_brand button:hover {{ outline: 1px solid {v["rail_text_3"]}; outline-offset: -1px; border-radius: 8px; }}
+.st-key-rail_brand [data-testid="stTooltipHoverTarget"], .st-key-railtop_brand [data-testid="stTooltipHoverTarget"],
+.st-key-drawer_brand [data-testid="stTooltipHoverTarget"] {{ width: 100%; height: 100%; }}
 .st-key-railtop {{ display: none !important; }}
 /* Streamlit's empty header toolbar lies over the top-right corner (the menu button) and took its clicks */
 .stApp header[data-testid="stHeader"], .stApp [data-testid="stToolbar"] {{ pointer-events: none !important; }}

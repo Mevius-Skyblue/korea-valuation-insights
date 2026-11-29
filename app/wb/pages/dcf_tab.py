@@ -164,9 +164,8 @@ def _ps_cell(v):
 
 def sub_line(mt: dict) -> str:
     fd = mt["fade"]
+    # KVI2 R3-6 0-3: the valuation date and the financial basis are in the shared head line above (once on the screen)
     items = [
-        f"{kit.esc(t('dcf.sub.as_of'))} <b>{kit.esc(mt['as_of'])}</b>",
-        kit.esc(t("dcf.sub.bs", d=mt["bs_date"])),
         kit.esc(t("dcf.sub.mid") if mt["mid_year"] else t("dcf.sub.end")),
         kit.esc(t("dcf.sub.explicit", a=mt["explicit"][0], b=mt["explicit"][1])),
         kit.esc(t("dcf.sub.fade", a=fd[0] if fd else "", b=fd[1] if fd else "")),

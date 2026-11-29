@@ -37,6 +37,8 @@ def render(c: nav.Ctx) -> None:
         vs(c)
     with ui.card("rel_peers"):
         peer_set(c)
+    with ui.card("rel_overview"):
+        overview(c)
 
 
 def _mx(v) -> str:
@@ -194,16 +196,23 @@ def peer_set(c: nav.Ctx) -> None:
                 min_width=640,
             )
             st.markdown(f"<p class='kv-note'>{kit.esc(t('rel.tbl.src'))}</p>", unsafe_allow_html=True)
-        st.markdown(
-            '<div class="kv-rpeers kv-root">'
-            + "".join(
-                f"<div><b>{ui.esc(r['name'])}</b> — {ui.esc(tx.plain_words(r['reason'].split(' — ')[0]))}"
-                f"{tx.quote(r['overview'], 220) if r['overview'] else ''}</div>"
-                for r in rows
-            )
-            + "</div>",
-            unsafe_allow_html=True,
+
+
+def overview(c: nav.Ctx) -> None:
+    """KVI2 R3-6 0-2 (spec 5.6 balance rule): the per-peer reason and business overview, folded inside the Peer Set card
+    before, as its own visible card - the space under the Peer Set was empty (audit A); real content, not a spacer."""
+    rows = M.peer_rows(c.o, c.s, c.mode)
+    ui.h2(t("rel.ov.title"), "", ui.esc(t("rel.ov.sub")))
+    st.markdown(
+        '<div class="kv-rpeers kv-root">'
+        + "".join(
+            f"<div><b>{ui.esc(r['name'])}</b> — {ui.esc(tx.plain_words(r['reason'].split(' — ')[0]))}"
+            f"{tx.quote(r['overview'], 220) if r['overview'] else ''}</div>"
+            for r in rows
         )
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def _apply(sid: str, key: str, cur: list[str]) -> None:

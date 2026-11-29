@@ -26,8 +26,8 @@ KO: dict[str, str] = {
     "chart.year": "연도",
     "chart.median": "중앙값",
     # ---------------------------------------------------------------- shell.public_form
-    "pub.example_tip": "대상 종가 {tc}원, 20일 VWAP {tv}원, 상장 종속회사·관계기업·우선주 종가 {oc}원(둥근 예시 값, 실제 종가 아님)",
-    "pub.vwap_tip": "거래량 가중 평균 주가(20거래일)",
+    "pub.example_tip": "대상 종가 {tc}원, 20일 VWAP {tv}원, 상장 종속회사·관계기업·우선주 종가 {oc}원으로 계산합니다(둥근 예시 값이며 실제 종가가 아닙니다).",
+    "pub.vwap_tip": "20거래일의 거래량 가중 평균 주가입니다.",
     "pub.sub_close": "상장 종속회사 종가(원): {name}({code})",
     "pub.assoc_close": "상장 관계기업 종가(원): {name}({code})",
     "pub.pref_close": "상장 우선주 {p} 종가(원)",
@@ -60,8 +60,8 @@ KO: dict[str, str] = {
     "basis.p.fy": "{y} 사업연도",
     "basis.line": "평가기준일 {d}",
     "snap.changed": "자료가 바뀌었습니다 — 다시 확인 후 확정 ({w})",
-    "basis.tip": "재무 = DART 정기보고서 {fs} · 시세 기준일 {px} · 금리 기준일 {rate}(한국은행 ECOS) · 자동 갱신 없음(R7 예정)",
-    "basis.tip_public": "재무 = DART 정기보고서 {fs} · 시세 = 사용자 입력(기준일 {px}) · 금리 기준일 {rate}(한국은행 ECOS) · 자동 갱신 없음(R7 예정)",
+    "basis.tip": "재무는 DART 정기보고서 {fs} 기준입니다. 시세 기준일은 {px}, 금리 기준일은 {rate}(한국은행 ECOS)입니다. 자동 갱신 기능은 준비 중입니다.",
+    "basis.tip_public": "재무는 DART 정기보고서 {fs} 기준입니다. 시세는 사용자가 입력한 값(기준일 {px})이고, 금리 기준일은 {rate}(한국은행 ECOS)입니다. 자동 갱신 기능은 준비 중입니다.",
 }
 
 EN: dict[str, str] = {
@@ -115,8 +115,8 @@ EN: dict[str, str] = {
     "basis.p.fy": "FY{y}",
     "basis.line": "Valuation date {d}",
     "snap.changed": "The data changed — check again before confirming ({w})",
-    "basis.tip": "Financials = DART periodic reports {fs} · price date {px} · rate date {rate} (Bank of Korea ECOS) · no automatic update (planned in R7)",
-    "basis.tip_public": "Financials = DART periodic reports {fs} · prices = user input (date {px}) · rate date {rate} (Bank of Korea ECOS) · no automatic update (planned in R7)",
+    "basis.tip": "Financials come from DART periodic reports ({fs}). Prices are as of {px} and rates as of {rate} (Bank of Korea ECOS). Automatic updates are in the works.",
+    "basis.tip_public": "Financials come from DART periodic reports ({fs}). Prices are your input (date {px}); rates are as of {rate} (Bank of Korea ECOS). Automatic updates are in the works.",
 }
 
 # English of each Korean glossary tooltip text (term tooltips of the tables' first column)

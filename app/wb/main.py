@@ -59,6 +59,11 @@ def run(public: bool = False) -> None:
     st.session_state["_run_no"] = st.session_state.get("_run_no", 0) + 1  # P7-U2F: one-per-run notices
     st.session_state["_copy_n"] = 0  # P7-U3: copy-button keys count from 0 in every run (stable keys)
     c = nav.state(public)
+    if c.page == "landing":  # KVI2 R3-6: the landing page - its own top bar, no left menu, no company table (light)
+        from app.wb.pages import landing
+
+        landing.render(c)
+        return
     if c.page == "kit":  # KVI2 R2: the hidden parts sample page (no session, no menu)
         from app.wb.pages import kit
 

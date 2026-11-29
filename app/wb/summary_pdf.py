@@ -283,9 +283,13 @@ def button(c, where: str, labels: tuple[str, str] | None = None) -> None:
                 st.session_state["_pdf"], st.session_state["_pdf_key"] = data, key
                 have = data
             except M.NeedInput:
-                st.info("공개 모드: 시세를 입력하면 만들 수 있습니다")
+                from app.wb.i18n import t
+
+                st.info(t("pdf.need_input"))  # R3-6 F5: by key (EN screens)
             except Exception as e:  # noqa: BLE001 - shown instead of a stack trace
-                st.error(f"Summary PDF를 만들지 못했습니다: {type(e).__name__}")
+                from app.wb.i18n import t
+
+                st.error(t("pdf.fail", e=type(e).__name__))
     if have is not None:
         st.download_button(
             dl,

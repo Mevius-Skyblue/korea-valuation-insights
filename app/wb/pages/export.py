@@ -233,7 +233,7 @@ def _summary_pdf(c: nav.Ctx) -> None:
 
     a, _b = st.columns([1.3, 1])  # P7-U3 U3-3d: wide enough for the whole label
     with a:
-        summary_pdf.button(c, "export")
+        summary_pdf.button(c, "export", labels=(t("ex.pdf_make"), t("ex.pdf_dl")))  # R3-6 F5: in the screen language
 
 
 def _session_file(c: nav.Ctx, key: str) -> None:

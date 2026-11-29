@@ -299,64 +299,80 @@ def _premium(c: nav.Ctx) -> None:
 # ---------------------------------------------------------------- 문서 (bodies stay Korean until R4)
 
 GUIDE_LEAD = (
-    "공개 자료와 정한 규칙으로 상장사 주식가치 초안을 만들고, 사람이 판단할 곳을 주당 영향이 큰 순서로 "
-    "보여 주는 작업 도구입니다. 결과는 가정 하의 추정 내재가치(예시)이며 투자 권유가 아닙니다."
+    "처음 쓰시는 분을 위한 안내입니다. Korea Valuation Insights는 공개 자료와 정해 둔 규칙으로 상장사 주식가치 초안을 "
+    "만들고, 사람이 판단해야 할 곳을 주당 영향이 큰 순서로 보여 드리는 작업 도구입니다. 결과는 가정 하의 추정 "
+    "내재가치(예시)이며 투자 권유가 아닙니다."
 )
+# KVI2 R3-6 2-3: the 「처음 쓰시는 분」 flow at the top of the page (the landing's 이용 안내 link lands here)
+GUIDE_START_TITLE = "처음 쓰시는 분"
+GUIDE_START = [
+    (
+        "회사 찾기",
+        "대문이나 회사 목록의 검색창에 회사 이름 또는 종목코드를 넣습니다. 회사를 고르면 자동 초안이 열리고 요약 화면부터 보입니다.",
+    ),
+    (
+        "판단 저장",
+        "가정·판단 탭에서 주당 영향이 큰 항목부터 후보를 고르고, 적용 미리보기로 결과를 확인한 뒤 「저장」을 누릅니다. 저장할 때마다 새 버전이 생깁니다.",
+    ),
+    (
+        "확정·내려받기",
+        "확정 · 내보내기에서 확정하면 수식이 살아 있는 엑셀 모델과 보고서 초안, 1쪽 요약을 내려받을 수 있습니다. 주가는 넣지 않아도 됩니다.",
+    ),
+]
 GUIDE_SECS = [
     (
-        "쓰는 법",
+        "보류 사례: DL이앤씨",
         [
-            "회사 목록에서 회사를 골라 엽니다(자동 초안 → 새 세션). 처음은 요약 화면입니다",
-            "가정·판단 탭에서 판단 항목의 후보를 고르거나 직접 입력하거나 그대로 유지하고 저장합니다(DCF·상대가치·재무 탭에서 근거 확인)",
-            "확정 · 내보내기에서 주가·VWAP을 넣고 확정하면 수식이 살아 있는 엑셀 모델과 보고서 초안을 내려받습니다",
+            "DL이앤씨는 자동 결과가 「보류」로 나오는 예시입니다. Peer 범위를 해석할 수 없고 DCF 주당가치와 시장가의 차이가 3배 이상이라, 대표값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 PC에서 한 결과이며 예시 주가와 무관합니다.",
+            "보류 화면에는 사유 칩, 원인 분해(가치 구성), Peer 선정 기록, 먼저 볼 판단이 나옵니다. 1순위 판단부터 확인하고 고친 뒤 확정하면 그 값이 대표값이 됩니다.",
+            "보류는 틀린 숫자를 내는 대신 평가할 수 없다고 알리는 장치입니다. 이 사례는 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다.",
         ],
     ),
     (
         "데이터 출처",
         [
-            "재무·공시: DART 전자공시(금융감독원) — 숫자마다 공시 접수번호 링크",
-            "금리: 한국은행 ECOS(국고채·회사채 금리, 기준일 값)",
-            "재무 기준: 2026 반기(LTM, 직전 사업연도 + 올해 반기 − 작년 반기). 자동 갱신 기능은 아직 없음(R7 예정). 현재 값은 2026-09-30 기준",
-            "시세: 한국거래소 시세는 이 공개 화면에 없습니다. 대상 회사 종가·20일 VWAP(그리고 상장 종속회사·우선주 종가)은 사용하는 사람이 직접 넣습니다",
-            "Peer 정보는 이름·포함 여부와 집계값(무부채 베타 중앙값·배수 사분위 등)만 보여 줍니다",
+            "재무와 공시는 DART 전자공시(금융감독원)에서 가져오며, 숫자마다 공시 접수번호 링크가 있습니다.",
+            "금리는 한국은행 ECOS의 국고채·회사채 금리(기준일 값)를 씁니다.",
+            "재무 기준은 2026 반기 LTM(직전 사업연도 + 올해 반기 − 작년 반기)입니다. 모든 값은 2026-09-30 기준이며, 자동 갱신 기능은 준비 중입니다.",
+            "한국거래소 시세는 이 공개 화면에 없습니다. 대상 회사 종가·20일 VWAP(그리고 상장 종속회사·우선주 종가)은 사용하시는 분이 직접 넣습니다.",
+            "Peer 정보는 이름·포함 여부와 집계값(무부채 베타 중앙값·배수 사분위 등)만 보여 드립니다.",
         ],
     ),
     (
         "직접 넣은 시세",
         [
-            "넣은 값의 정확성과 출처 확인은 입력한 사람의 책임입니다",
-            "넣은 값은 이 브라우저 작업 공간과 내려받은 파일에만 남습니다",
+            "넣은 값이 정확한지와 출처 확인은 입력하신 분의 책임입니다.",
+            "넣은 값은 이 브라우저의 작업 공간과 내려받은 파일에만 남습니다.",
         ],
     ),
     (
         "공개 범위",
         [
-            "회사 목록은 개발·검증에 이미 쓴 회사로 한정합니다(평가 가능 회사와 자동 평가 범위 밖 회사). 새 회사의 초안은 PC 모드에서 만듭니다",
-            "경영권 프리미엄은 집계(건수·분위수·구간 표)만 보여 주고 거래별 값·거래 이름은 보이지 않습니다. 시총 백분위는 기준일 값으로 "
-            "고정되고(입력한 주가로 바뀌지 않음), 블록 1주당 가격은 20일 VWAP을 넣을 때만 계산합니다",
-            "Peer 구성을 바꾸는 계산(Peer 빼기)은 Peer별 시세가 있어야 해서 PC 모드에서만 합니다. 무부채 베타·D/E는 직접 넣을 수 있습니다",
+            "회사 목록은 개발·검증에 이미 쓴 회사로 한정합니다(평가 가능 회사와 자동 평가 범위 밖 회사). 새 회사의 초안은 PC 모드에서 만듭니다.",
+            "경영권 프리미엄은 집계(건수·분위수·구간 표)만 보여 드리고, 거래별 값과 거래 이름은 보이지 않습니다. 시총 백분위는 기준일 값으로 "
+            "고정되며(입력한 주가로 바뀌지 않습니다), 블록 1주당 가격은 20일 VWAP을 넣었을 때만 계산합니다.",
+            "Peer 구성을 바꾸는 계산(Peer 빼기)은 Peer별 시세가 필요해 PC 모드에서만 합니다. 무부채 베타·D/E는 직접 넣을 수 있습니다.",
         ],
     ),
     (
         "저장",
         [
-            "세션은 이 브라우저 창의 임시 작업 공간에만 있고, 새로 고치거나 6시간 동안 쓰지 않으면 지워집니다",
-            "메뉴 세션 관리의 세션 파일 내려받기·불러오기로 이어서 작업합니다(파일에 서명이 있어 바뀐 파일은 불러오지 않습니다)",
+            "세션은 이 브라우저 창의 임시 작업 공간에만 있으며, 새로 고치거나 6시간 동안 쓰지 않으면 지워집니다.",
+            "메뉴 세션 관리의 세션 파일 내려받기·불러오기로 이어서 작업할 수 있습니다. 파일에 서명이 있어 바뀐 파일은 불러오지 않습니다.",
         ],
     ),
     (
         "면책",
         [
-            "투자 권유가 아닙니다. 특정 종목의 가치·가격에 대한 의견이 아니며 정확성·완전성을 보증하지 않습니다",
-            "자동 생성 초안이므로 평가방법 선택 근거·주요 가정의 합리성·평가상 한계는 사람이 작성합니다",
-            "금융투자업(투자자문·투자일임) 등록·신고를 하지 않은 개인 학습·포트폴리오 프로젝트입니다",
+            "투자 권유가 아닙니다. 특정 종목의 가치·가격에 대한 의견이 아니며, 정확성·완전성을 보증하지 않습니다.",
+            "자동 생성 초안이므로 평가방법 선택 근거, 주요 가정의 합리성, 평가상 한계는 사람이 작성합니다.",
+            "금융투자업(투자자문·투자일임) 등록·신고를 하지 않은 개인 학습·포트폴리오 프로젝트입니다.",
         ],
     ),
-    ("문의", ["GitHub 저장소의 이슈로 남겨 주세요(개인 연락처는 받지 않습니다)"]),
+    ("문의", ["GitHub 저장소의 Issues에 남겨 주세요. 개인 연락처는 받지 않습니다."]),
 ]
 GUIDE_KEYS_TITLE = "단축키"
-GUIDE_KEYS_NOTE = "회사 검색 키는 회사 목록(홈)의 검색창에서 동작합니다"
-
+GUIDE_KEYS_NOTE = "회사 검색 키는 회사 목록의 검색창에서 동작합니다."
 
 def _guide(c: nav.Ctx) -> None:
     """이용 안내 (config/p7c3.yaml public_app.notice)."""
@@ -365,6 +381,15 @@ def _guide(c: nav.Ctx) -> None:
 
     W.page_head(t("doc.guide.title"), t("app.name"))
     _doc_lead("guide", kit.esc(GUIDE_LEAD))
+    with ui.card("guide_start", kit.esc(GUIDE_START_TITLE)):  # KVI2 R3-6: the first-time flow (회사 찾기 -> 판단 저장 -> 확정)
+        st.markdown(
+            "<div class='kv-flow kv-root'>"
+            + "<span class='a'>→</span>".join(
+                f"<div class='b'><b>{i}. {kit.esc(a)}</b><div>{kit.esc(b)}</div></div>" for i, (a, b) in enumerate(GUIDE_START, start=1)
+            )
+            + "</div>",
+            unsafe_allow_html=True,
+        )
     secs = list(GUIDE_SECS)
     secs.insert(1, (GUIDE_KEYS_TITLE, [f"{k} — {d}" for k, d in rail.key_rows()] + [GUIDE_KEYS_NOTE]))
     _doc_cards("guide", secs)
@@ -377,73 +402,72 @@ def _guide(c: nav.Ctx) -> None:
 
 
 METHOD_LEAD = (
-    "이 도구는 정답 주가를 자동으로 내는 기계가 아니라, 공개 자료로 초안을 빠르게 만들고 "
-    "사람이 판단할 곳을 주당 영향이 큰 순서로 보여 주는 작업 도구입니다."
+    "이 도구는 정답 주가를 자동으로 내는 기계가 아닙니다. 공개 자료로 초안을 빠르게 만들고, "
+    "사람이 판단할 곳을 주당 영향이 큰 순서로 보여 드리는 작업 도구입니다."
 )
 METHOD_SECS = [
     (
         "1. 흐름",
         [
-            "회사 선택 → 자동 초안(공시 수집·Peer 선택·평가) → 판단 목록 처리 → 확정 → 엑셀 모델·보고서 초안",
-            "변경 1건마다 새 버전이 생기고 감사 기록(시각·항목·전 → 후·이유)이 남습니다. 같은 버전은 언제 다시 계산해도 같은 결과입니다",
+            "회사를 고르면 자동 초안(공시 수집 · Peer 선택 · 평가)을 만들고, 판단 목록을 처리한 뒤 확정하면 엑셀 모델과 보고서 초안이 나옵니다.",
+            "변경 1건마다 새 버전이 생기고 감사 기록(시각 · 항목 · 전 → 후 · 이유)이 남습니다. 같은 버전은 언제 다시 계산해도 같은 결과입니다.",
         ],
     ),
     (
         "2. 자동 평가 가능 여부(사전 규칙 9개)",
         [
-            "금융업, 금융회사형 재무구조 → 범위 밖(현금흐름 할인이 맞지 않음). 비금융 지주회사는 재무구조로 판단",
-            "최근 3년 적자 → 매출 기준(100억원, 시가총액의 5%)을 넘으면 적자 경로, 아니면 범위 밖",
-            "매출 100억원 미만, 12월 결산 아님 → 범위 밖",
-            "상장 종속회사가 있으면 SOTP 경로, 필수 재무 없음 → 범위 밖, Peer 3곳 미만 → Peer 배수는 계산 불가 + 판단 1순위",
+            "금융업과 금융회사형 재무구조는 현금흐름 할인이 맞지 않아 범위 밖입니다. 비금융 지주회사는 재무구조로 판단합니다.",
+            "최근 3년 적자인 회사는 매출 기준(100억원, 시가총액의 5%)을 넘으면 적자 경로로, 넘지 못하면 범위 밖으로 둡니다.",
+            "매출 100억원 미만이거나 12월 결산이 아닌 회사는 범위 밖입니다.",
+            "상장 종속회사가 있으면 SOTP 경로로 갑니다. 필수 재무가 없으면 범위 밖이고, Peer가 3곳 미만이면 Peer 배수를 계산하지 않고 판단 1순위로 올립니다.",
         ],
     ),
     (
         "3. 평가 경로",
         [
-            "일반: 연결 DCF − 비지배지분(장부). 기본 예측은 5년 중앙값 이익률에서 Peer 이익률 쪽으로 수렴, 출발 성장률은 자기 CAGR과 Peer 성장률의 평균",
-            "SOTP: 모회사 별도 DCF(배당금수익 제외) + 상장 종속회사 지분 × 종가(할인 기본 0%) + 비상장 지분 장부",
-            "적자 경로: Peer EV/Sales 사분위 범위 + 전환 DCF(최근 이익률에서 명시 기간 끝(기준일 다음 6년) Peer 이익률로) + 자금 소요 표시",
-            "상장 관계기업(지분 20% 이상, 연결 밖): 보유 주식 × 종가(할인 기본 0%)로 더하고 관계기업 장부는 뺍니다. 영업이익 안 지분법 손익은 뺍니다",
-            "영구 구간 새 투자 수익률(RONIC)은 자본비용(WACC)보다 낮게 두지 않습니다. 과거 수익률이 더 낮으면 그 값은 판단 후보로",
+            "일반 경로는 연결 DCF에서 비지배지분(장부)을 뺍니다. 기본 예측은 5년 중앙값 이익률에서 Peer 이익률 쪽으로 수렴하고, 출발 성장률은 자기 CAGR과 Peer 성장률의 평균입니다.",
+            "SOTP 경로는 모회사 별도 DCF(배당금수익 제외)에 상장 종속회사 지분 × 종가(할인 기본 0%)와 비상장 지분 장부를 더합니다.",
+            "적자 경로는 Peer EV/Sales 사분위 범위와 전환 DCF(최근 이익률에서 명시 기간 끝, 곧 기준일 다음 6년의 Peer 이익률로)를 함께 보여 주고 자금 소요를 표시합니다.",
+            "상장 관계기업(지분 20% 이상, 연결 밖)은 보유 주식 × 종가(할인 기본 0%)로 더하고 관계기업 장부는 뺍니다. 영업이익 안의 지분법 손익도 뺍니다.",
+            "영구 구간의 새 투자 수익률(RONIC)은 자본비용(WACC)보다 낮게 두지 않습니다. 과거 수익률이 더 낮으면 그 값은 판단 후보로 보여 드립니다.",
         ],
     ),
     (
         "4. Peer 고르기와 완화",
         [
-            "KSIC 업종 코드 → 시가총액 0.3~3배 → 3년 흑자 → 지주형 제외. 모자라면 0.1~10배, 그다음 업종 코드를 한 자리씩 넓힘",
-            "Peer 사업 개요(공시 첫 문단)를 함께 보여 주고, 유사성은 사람이 판단합니다",
+            "KSIC 업종 코드, 시가총액 0.3~3배, 3년 흑자, 지주형 제외 순으로 고릅니다. 모자라면 시가총액 폭을 0.1~10배로 넓히고, 그다음 업종 코드를 한 자리씩 넓힙니다.",
+            "Peer 사업 개요(공시 첫 문단)를 함께 보여 드리며, 비슷한 회사인지는 사람이 판단합니다.",
         ],
     ),
     (
         "5. 보류(틀린 숫자보다 평가 불가)",
         [
-            "주식가치 ≤ 0, 영구가치 비중 > 85%, Peer 중앙값·시장가 양쪽과 3배 이상 차이, 핵심 지표 결측이면 '자동 결과 보류'",
-            "보류여도 초안은 만들고, 원인 분해(가치 구성·역산)와 1순위 판단을 결과 위에 보여 줍니다. 사람이 확정하면 확정값이 대표값",
+            "주식가치 ≤ 0, 영구가치 비중 > 85%, Peer 중앙값·시장가 양쪽과 3배 이상 차이, 핵심 지표 결측이면 「자동 결과 보류」를 표시합니다.",
+            "보류여도 초안은 만들고, 원인 분해(가치 구성 · 역산)와 1순위 판단을 결과 위에 보여 드립니다. 사람이 확정하면 확정값이 대표값이 됩니다.",
         ],
     ),
     (
         "6. 판단 목록",
         [
-            "항목마다 주당 영향을 계산해 큰 순서로 정렬(상위 5개가 전체 영향의 대부분을 차지하도록)",
-            "후보 값(이미 계산한 대안)을 누르면 채택, 직접 입력하면 수정, 자동값이 맞으면 그대로 유지. 처리 상태와 전 → 후 주당이 남습니다",
+            "항목마다 주당 영향을 계산해 큰 순서로 정렬합니다. 상위 5개가 전체 영향의 대부분을 차지하도록 구성했습니다.",
+            "후보 값(이미 계산한 대안)을 고르면 채택, 직접 입력하면 수정, 자동값이 맞으면 그대로 유지로 기록됩니다. 처리 상태와 전 → 후 주당이 남습니다.",
         ],
     ),
     (
         "7. 모드",
         [
-            "PC 모드: 한국거래소 통계정보(시세)를 포함한 전체 화면",
-            "공개 모드: 시세는 사용자가 넣은 값만 쓰고 보여 줍니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만. 내보낸 파일은 한국거래소 원값 검사 0건일 때만 내려받기",
+            "PC 모드는 한국거래소 통계정보(시세)를 포함한 전체 화면입니다.",
+            "공개 모드는 사용자가 넣은 시세만 쓰고 보여 드립니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만 보여 드리며, 내보낸 파일은 한국거래소 원값 검사가 0건일 때만 내려받을 수 있습니다.",
         ],
     ),
     (
         "8. 숫자의 출처",
         [
-            "재무: DART 공시(접수번호 링크), 금리: 한국은행 ECOS, 시세: 한국거래소 통계정보(PC) 또는 사용자 입력(공개)",
-            "엑셀 모델은 수식이 살아 있고, 엑셀 수식으로 다시 계산한 값이 계산 엔진 값과 같은지 대조합니다",
+            "재무는 DART 공시(접수번호 링크), 금리는 한국은행 ECOS, 시세는 한국거래소 통계정보(PC) 또는 사용자 입력(공개)입니다.",
+            "엑셀 모델은 수식이 살아 있으며, 엑셀 수식으로 다시 계산한 값이 계산 엔진의 값과 같은지 대조합니다.",
         ],
     ),
 ]
-
 
 def _method(c: nav.Ctx) -> None:
     W.page_head(t("doc.method.title"), t("app.name"))
@@ -458,7 +482,11 @@ def _validation() -> dict:
     import re
 
     # P7-U1 glossary on screen: the published texts keep their wording; the screen shows 'Peer' (not inside names)
-    return json.loads(re.sub(r"(?<![가-힣A-Za-z0-9])피어", "Peer", (M.APP_DATA / "validation.json").read_text(encoding="utf-8")))
+    from app.wb import limits
+
+    # KVI2 R3-6 2-4: developer words in the published texts in plain Korean on the screen (limits.PLAIN; the file stays)
+    txt = re.sub(r"(?<![가-힣A-Za-z0-9])피어", "Peer", (M.APP_DATA / "validation.json").read_text(encoding="utf-8"))
+    return json.loads(limits.plain(txt))
 
 
 def _valid(c: nav.Ctx) -> None:
@@ -504,13 +532,13 @@ def _valid(c: nav.Ctx) -> None:
                 for r in v["rows"]
             ],
             min_width=720,
-            caption="숫자는 최종 재확인 보고서의 칸 그대로입니다(다시 계산하거나 반올림을 바꾸지 않음). 속도는 개발 PC 값입니다.",
+            caption="숫자는 마지막 홀드아웃 시험 보고서의 칸 그대로입니다(다시 계산하거나 반올림을 바꾸지 않았습니다). 속도는 개발 PC 값입니다.",
         )
     with ui.card("valid_miss", kit.esc("미달·미측정 이유")):
         st.markdown(
-            "<div class='kv-doc kv-root'><p>점수표는 측정한 그대로 공개합니다. 남은 미달은 구조적이거나 외부 관행·대리 지표라 홀드아웃 반복은 "
-            "여기서 멈춥니다. 3번의 검사 칸 수식 오류만 내려받는 엑셀에 보이는 제품 결함이라 측정 뒤 고쳤고(값 불변), 점수표는 바꾸지 "
-            "않았습니다(새 표본으로 다시 재지 않음).</p><ul>"
+            "<div class='kv-doc kv-root'><p>점수표는 측정한 그대로 공개합니다. 남은 미달은 구조적이거나 외부 관행·간접 지표에 관한 것이라 "
+            "홀드아웃 반복은 여기서 멈췄습니다. 3번의 검사 칸 수식 오류만은 내려받는 엑셀에 보이는 제품 결함이라 측정 뒤 고쳤고(값 불변), "
+            "점수표는 바꾸지 않았습니다(새 표본으로 다시 재지 않았습니다).</p><ul>"
             + "".join(
                 f"<li><b>{kit.esc(r['metric'])}</b> ({kit.esc(r['verdict'])}): {kit.esc(r['reason'])}</li>"
                 for r in v["rows"]
@@ -543,7 +571,7 @@ def _valid(c: nav.Ctx) -> None:
             unsafe_allow_html=True,
         )
         _table(["보류 사유", "회사 수", "쉬운 말"], [[x["reason"], x["n"], x["plain"]] for x in hr["rows"]], num=(1,))
-    _known(v, "알려진 한계")
+    _known(v, "점검 기록 — 알려진 한계와 고친 항목")
 
 
 def _known(v: dict, title: str = "") -> None:
@@ -552,7 +580,7 @@ def _known(v: dict, title: str = "") -> None:
             ["무엇", "영향", "지금 막는 장치", "상태"],
             [[x["title"], x["effect"], x["safeguard"], x.get("status") or "열림"] for x in v["known_issues"]],
             min_width=640,
-            caption="회사 이름이 나오는 항목은 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다.",
+            caption="회사 이름이 나오는 항목은 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다. 지금 남은 한계는 문서 → 알려진 한계에 있습니다.",
         )
         st.markdown(
             f"<p class='wb-kpi-note'>검증 기록·알려진 한계 전체: <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' "
@@ -562,17 +590,34 @@ def _known(v: dict, title: str = "") -> None:
         )
 
 
-LIMITS_LEAD = (
-    "지금 알고 있는 한계와 그것을 막는 장치입니다. 측정 결과 전체는 문서 → 검증 결과에 있습니다. "
-    "자동 갱신 기능은 아직 없음(R7 예정). 현재 값은 2026-09-30 기준."
-)
+from app.wb.limits import LEAD as LIMITS_LEAD  # noqa: E402 - KVI2 R3-6: one source with KNOWN_ISSUES.md
 
 
 def _limits(c: nav.Ctx) -> None:
-    """KVI2 R3-1: 알려진 한계 (menu 문서) - the same table as on 검증 결과, from app/data/validation.json."""
+    """KVI2 R3-6 2-2: 알려진 한계 (menu 문서) - the current limits only, in four groups, each item 「무엇이 안 되나 → 영향 →
+    대응」 (app/wb/limits.py, also KNOWN_ISSUES.md). The full table with the fixed items stays on 검증 결과."""
+    from app.wb import limits as LM
+
     W.page_head(t("doc.limits.title"), t("app.name"))
-    _doc_lead("limits", kit.esc(LIMITS_LEAD))
-    _known(_validation())
+    _doc_lead("limits", kit.esc(LM.LEAD))
+    for g, xs in LM.GROUPS:
+        with ui.card(f"limits_{LM.GROUPS.index((g, xs))}", kit.esc(g)):
+            st.markdown(
+                "<div class='kv-limits kv-root'>"
+                + "".join(
+                    f"<div class='it'><b>{kit.esc(x['title'])}</b><dl>"
+                    + "".join(f"<dt>{kit.esc(k)}</dt><dd>{kit.esc(x[f])}</dd>" for k, f in zip(LM.COLS, ("what", "effect", "action"), strict=True))
+                    + "</dl></div>"
+                    for x in xs
+                )
+                + "</div>",
+                unsafe_allow_html=True,
+            )
+    st.markdown(
+        f"<p class='wb-kpi-note'>{kit.esc(t('doc.limits.files'))} <a href='{REPO_URL}/blob/main/KNOWN_ISSUES.md' target='_blank' "
+        f"rel='noopener'>KNOWN_ISSUES.md</a> · <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' rel='noopener'>VALIDATION.md</a></p>",
+        unsafe_allow_html=True,
+    )
 
 
 # ---------------------------------------------------------------- CSS (scoped under the page container)
@@ -587,6 +632,14 @@ def css() -> str:
   border-left: 3px solid {v["card_line"]}; }}
 {p} .kv-rfind b {{ font-size: 20px; font-weight: 700; color: {v["text"]}; line-height: 1.3; }}
 {p} .kv-rfind span {{ font-size: 12px; line-height: 1.5; color: {v["text_2"]}; }}
+{p} .kv-limits {{ display: flex; flex-direction: column; }}
+{p} .kv-limits .it {{ padding: 10px 0 12px; border-bottom: 1px solid {v["card_line_in"]}; }}
+{p} .kv-limits .it:last-child {{ border-bottom: none; padding-bottom: 0; }}
+{p} .kv-limits .it > b {{ display: block; font-size: 14px; font-weight: 700; color: {v["text"]}; margin-bottom: 6px; }}
+{p} .kv-limits dl {{ display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 12px; margin: 0; }}
+{p} .kv-limits dt {{ font-size: 12px; color: {v["text_2"]}; line-height: 1.65; }}
+{p} .kv-limits dd {{ font-size: 13px; color: {v["text"]}; line-height: 1.65; margin: 0; }}
+@media (max-width: 640px) {{ {p} .kv-limits dl {{ grid-template-columns: minmax(0, 1fr); gap: 0; }} {p} .kv-limits dd {{ margin-bottom: 6px; }} }}
 {p} .kv-doc p, {p} .kv-doc li {{ font-size: 13px; line-height: 1.65; color: {v["text"]}; }}
 {p} .kv-doc p {{ margin: 0 0 6px; }}
 {p} .kv-doc ul {{ margin: 0; padding-left: 18px; }}
