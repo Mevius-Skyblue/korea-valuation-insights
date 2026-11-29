@@ -143,7 +143,14 @@ _FAQ_JS = r"""
   function sync() { D.querySelectorAll('.kv-lp-faq details').forEach(function (d) {
     var s = d.querySelector('summary'); if (s) s.setAttribute('aria-expanded', d.open ? 'true' : 'false'); }); }
   D.addEventListener('toggle', function (e) { if (e.target.closest && e.target.closest('.kv-lp-faq')) sync(); }, true);
-  new window.MutationObserver(sync).observe(D.body, { childList: true, subtree: true });
+  // leaving the landing (a button moved to another page): start that page at the top, not at the landing's scroll position
+  var on = !!D.querySelector('.st-key-lp_root');
+  new window.MutationObserver(function () {
+    sync();
+    var now = !!D.querySelector('.st-key-lp_root');
+    if (on && !now) { var m = D.querySelector('section.stMain') || D.querySelector('[data-testid="stMain"]'); if (m) m.scrollTop = 0; window.scrollTo(0, 0); }
+    on = now;
+  }).observe(D.body, { childList: true, subtree: true });
   sync();
 })();
 """
