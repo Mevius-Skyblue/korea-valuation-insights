@@ -15,7 +15,7 @@ import streamlit as st
 
 from app.wb import components as ui
 from app.wb import model as M
-from app.wb import nav, shell, style
+from app.wb import nav, shell, style, tabtitle
 
 
 def _pages() -> dict:
@@ -73,6 +73,7 @@ def run(public: bool = False) -> None:
         from app.wb import rail
         from app.wb.pages import changelog
 
+        tabtitle.apply(c)
         slot = rail.head(c)
         changelog.render(c)
         rail.fill(c, slot)
@@ -101,6 +102,7 @@ def run(public: bool = False) -> None:
                 ui._log("open_session", e)
                 st.error(f"세션을 열지 못했습니다(실패). 사유: {type(e).__name__}: {e}")
             c.s, c.o = None, None
+    tabtitle.apply(c)  # KVI2 R3-7: the browser tab says what this screen shows (after the session is open: company name)
     from app.wb import rail
 
     # KVI2 R3-1: the menu's CSS and the narrow-screen top bar's place first, the page, then the menu items. Streamlit

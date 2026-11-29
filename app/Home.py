@@ -32,7 +32,7 @@ from src.workbench.public_deploy import boot  # noqa: E402
 
 boot()  # snapshot replay: no DB in this process
 
-from app.wb import main, public_ui  # noqa: E402
+from app.wb import main, public_ui, tabtitle  # noqa: E402
 
 
 def workbench():
@@ -40,14 +40,17 @@ def workbench():
 
 
 def rates():
+    tabtitle.apply_text(tabtitle.of(t("rail.ref.rates")))  # KVI2 R3-7: 「what - app name」 also on the old addresses
     public_ui.moved("ref_rates", "실무 할인율 관행")
 
 
 def accuracy():
+    tabtitle.apply_text(tabtitle.of(t("rail.ref.accuracy")))
     public_ui.moved("ref_accuracy", "추정 vs 실적")
 
 
 def calculator():
+    tabtitle.apply_text(tabtitle.of(t("rail.ref.calc")))
     public_ui.calculator()
 
 

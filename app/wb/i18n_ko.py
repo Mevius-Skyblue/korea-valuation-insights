@@ -5,7 +5,7 @@ KO = {
     "app.name": "Korea Valuation Insights",
     "app.subtitle": "상장사 가치평가 워크벤치",
     "app.page_title.pc": "Korea Valuation Insights",
-    "app.page_title.public": "Korea Valuation Insights — 공개(예시)",
+    "app.page_title.public": "Korea Valuation Insights",  # R3-7: the first title before the screen sets its own (tabtitle)
     "app.logo_label": "Korea Valuation Insights 로고",
     "app.footer": "추정 내재가치(예시) · 투자 권유 아님 · 출처 DART · ECOS",
     # language and units

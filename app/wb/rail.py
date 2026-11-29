@@ -411,6 +411,52 @@ def render(c: nav.Ctx) -> None:
     fill(c, head(c))
 
 
+BRAND_COPIES = ("rail", "drawer", "railtop")  # the logo button in the left menu, the narrow drawer, the narrow top bar
+BRAND_PAD = 6  # px around the left-menu block: the hover plate's margin around the logo and text
+# the block's margin: the left menu's block reaches 10 px into the menu's side padding on both sides, because the subtitle
+# and its ⓘ on one line next to the logo (about 28 + 8 + 124 px) are wider than the menu column (151 px), and the focus ring (2 px inside) must clear the ⓘ - before R3-7
+# the subtitle's end and the ⓘ stood outside the block (and outside the old click area)
+BRAND_MARGIN = {"rail": "0 -10px 8px", "drawer": "0 0 8px", "railtop": "0"}
+# the block's width: the left menu's 20 px wider than its column (the margin above); the narrow top bar's hugs the logo,
+# name and screen name (its column runs to the 「메뉴」 button); the drawer's is the full row like the drawer's items
+BRAND_WIDTH = {
+    "rail": " width: calc(100% + 20px) !important; max-width: none !important;",
+    "railtop": " width: fit-content !important; max-width: 100% !important;",
+}
+
+
+def brand_css() -> str:
+    """KVI2 R3-7 (config/r3_7.yaml item1): the logo + name + subtitle block as one button to the landing page.
+
+    Layers: the button lies UNDER the block (z 0) and fills it - every wrapper Streamlit puts around a button (stButton,
+    the tooltip spans, the copy without tooltip for touch screens) takes the full size; the block's text lies over it
+    (z 1) and lets the pointer through, so a click anywhere on the three lines is the button's and its hover plate sits
+    behind the text (a plate on a button above the text would hide the text). The ⓘ takes the pointer back: its own tip,
+    no move. The ring is drawn only for the keyboard (:focus-visible), not on a mouse press."""
+    v = V
+    out = []
+    for p in BRAND_COPIES:
+        bb, bt = f".st-key-{p}_brandbox", f".st-key-{p}_brand"
+        btn = f"{bt} button"
+        out.append(f"""
+{bb} {{ position: relative; margin: {BRAND_MARGIN[p]};{BRAND_WIDTH.get(p, '')} }}
+{bb} > [data-testid="stElementContainer"]:not({bt}) {{ position: relative; z-index: 1; pointer-events: none; }}
+{bb} .kv-tip-i {{ pointer-events: auto; }}
+{bb} .kv-rail-brand {{ gap: {8 if p == 'rail' else 10}px; }}
+{bb} [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
+{bt} {{ position: absolute !important; inset: 0; width: 100% !important; height: 100%; z-index: 0; }}
+{bt} [data-testid="stButton"], {bt} [data-testid="stButton"] > div, {bt} [data-testid="stTooltipIcon"],
+{bt} [data-testid="stTooltipHoverTarget"] {{ width: 100% !important; height: 100% !important; }}
+{btn} {{ width: 100% !important; height: 100% !important; min-height: 0 !important; background: transparent !important;
+  border: none !important; box-shadow: none !important; padding: 0 !important; border-radius: {K.V4_RADIUS["chip"]}px !important;
+  cursor: pointer; outline: none; }}
+{btn} p {{ opacity: 0; }}
+{btn}:hover, {btn}:active, {bb}:has(.kv-tip-i:hover) {btn} {{ background: {v["rail_block_bg"]} !important; }}
+{btn}:focus-visible {{ outline: 2px solid {v["rail_text"]} !important; outline-offset: -2px; }}
+{btn}:focus:not(:focus-visible) {{ outline: none !important; }}""")
+    return "".join(out) + "\n"
+
+
 def rail_css() -> str:
     """The menu's static rules (v4 rail tokens). Selectors start with .stApp so they win over the old stylesheet's
     'section[data-testid=stSidebar] { display: none !important }' (app/wb/style.py, kept byte for byte)."""
@@ -424,7 +470,7 @@ def rail_css() -> str:
 {sb} [data-testid="stSidebarContent"] {{ background: {v["rail_bg"]}; width: {W}px !important; }}
 {sb} > div:not([data-testid="stSidebarContent"]) {{ display: none !important; }}
 .stApp [data-testid="stSidebarHeader"], .stApp [data-testid="stSidebarCollapseButton"], .stApp [data-testid="stSidebarResizeHandle"] {{ display: none !important; }}
-{sb} [data-testid="stSidebarUserContent"] {{ padding: 16px 12px 16px !important; }}
+{sb} [data-testid="stSidebarUserContent"] {{ padding: 10px 12px 16px !important; }}  /* R3-7: 16 - the brand plate padding 6 */
 {sb} [data-testid="stVerticalBlock"] {{ gap: 2px; }}
 {sb} p, {sb} span:not([data-testid="stIconMaterial"]), {sb} div, {sb} b {{ color: {v["rail_text"]}; }}
 {sb} [data-testid="stHorizontalBlock"] {{ gap: 4px; flex-wrap: nowrap !important; }}
@@ -445,7 +491,7 @@ def rail_css() -> str:
 {sb} [data-testid="stMarkdownContainer"], {sb} [data-testid="stMarkdownContainer"] p,
 .st-key-drawer_panel [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
 {sb} [data-testid="stDownloadButton"] button, {sb} [class*="st-key-pdf_"] button {{ background: transparent; border: 1px solid {v["rail_block_bg"]}; }}
-.kv-rail-brand {{ display: flex; align-items: flex-start; gap: 10px; padding: 0 4px 14px; }}
+.kv-rail-brand {{ display: flex; align-items: flex-start; gap: 10px; padding: {BRAND_PAD}px; }}
 .kv-rail-brand svg {{ flex: 0 0 auto; margin-top: 2px; }}
 .kv-rail-brand > div {{ flex: 1 1 auto; min-width: 0; }}
 .kv-rail-brand b {{ display: block; font-size: 14px; font-weight: 700; line-height: 1.25; color: {v["rail_text"]}; white-space: nowrap; }}
@@ -487,21 +533,13 @@ def rail_css() -> str:
 .kv-rail-links {{ display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }}
 .kv-rail-links a {{ font-size: 11px; color: {v["rail_text_2"]} !important; text-decoration: none; white-space: nowrap; }}
 .kv-rail-links a:hover {{ color: {v["rail_text"]} !important; }}
-/* KVI2 R3-6: the logo + name block is a button to the landing page (transparent button over the block, focus ring kept) */
-[class*="_brandbox"] {{ position: relative; }}
-.st-key-rail_brand, .st-key-drawer_brand, .st-key-railtop_brand {{ position: absolute !important; inset: 0; width: 100% !important; height: 100%; z-index: 2; }}
-.st-key-rail_brand button, .st-key-drawer_brand button, .st-key-railtop_brand button {{ width: 100%; height: 100% !important; min-height: 0 !important;
-  background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }}
-.st-key-rail_brand button p, .st-key-drawer_brand button p, .st-key-railtop_brand button p {{ opacity: 0; }}
-.st-key-rail_brand button:hover, .st-key-drawer_brand button:hover, .st-key-railtop_brand button:hover {{ outline: 1px solid {v["rail_text_3"]}; outline-offset: -1px; border-radius: 8px; }}
-.st-key-rail_brand [data-testid="stTooltipHoverTarget"], .st-key-railtop_brand [data-testid="stTooltipHoverTarget"],
-.st-key-drawer_brand [data-testid="stTooltipHoverTarget"] {{ width: 100%; height: 100%; }}
-.st-key-railtop {{ display: none !important; }}
+/* KVI2 R3-6 / R3-7: the logo block button (brand_css) */
+{brand_css()}.st-key-railtop {{ display: none !important; }}
 /* Streamlit's empty header toolbar lies over the top-right corner (the menu button) and took its clicks */
 .stApp header[data-testid="stHeader"], .stApp [data-testid="stToolbar"] {{ pointer-events: none !important; }}
 .st-key-wbtabs {{ display: none !important; }}  /* the old tab row: the menu moves between tabs; kept for the 1~7 keys */
 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > style:only-child) {{ display: none; }}
-.kv-railtop-b {{ display: flex; align-items: center; gap: 8px; min-width: 0; }}
+.kv-railtop-b {{ display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 6px; }}
 .kv-railtop-b b {{ font-size: 14px; font-weight: 700; color: {v["rail_text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .kv-railtop-b span {{ font-size: 12px; color: {v["rail_text_2"]}; white-space: nowrap; }}
 .st-key-drawer_panel {{ background: {v["rail_bg"]}; width: 100%; padding: 8px 4px 12px; border-top: 1px solid {v["rail_block_bg"]}; }}

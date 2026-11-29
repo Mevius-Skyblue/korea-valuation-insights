@@ -5,7 +5,7 @@ EN = {
     "app.name": "Korea Valuation Insights",
     "app.subtitle": "Listed-company valuation workbench",
     "app.page_title.pc": "Korea Valuation Insights",
-    "app.page_title.public": "Korea Valuation Insights — Public (example)",
+    "app.page_title.public": "Korea Valuation Insights",  # R3-7: the first title before the screen sets its own (tabtitle)
     "app.logo_label": "Korea Valuation Insights logo",
     "app.footer": "Estimated intrinsic value (example) · Not investment advice · Sources DART · ECOS",
     "lang.ko": "한",
