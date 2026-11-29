@@ -240,6 +240,8 @@ def tab_css() -> str:
 :is(.st-key-wtab, .st-key-wpage) .wb-t tr.strong td {{ font-weight: 700; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-t td.neg {{ color: {v["text"]}; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells {{ gap: 8px; }}
+/* KVI2 R3-6 보정 C1: on a phone the four grey cells become two columns (a Korean word no longer has to break in a 49 px cell) */
+@media (max-width: 640px) {{ :is(.st-key-wtab, .st-key-wpage) .wb-cells {{ grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }} }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells > div {{ background: {v["bg"]}; border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells .k {{ font-size: 12px; color: {v["text_2"]}; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells .v {{ font-size: 13px; font-weight: 700; color: {v["text"]}; }}

@@ -351,6 +351,8 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] {{ gap: 0 !important; }}
 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > style:only-child) {{ display: none; }}
 .st-key-lp_root {{ gap: 0 !important; color: {v["text"]}; font-variant-numeric: tabular-nums; }}
+/* 보정 C1: Korean words wrap between words (「판단만」 not 「판/단만」); long English words and numbers may still break */
+.stApp, .st-key-lp_root, .st-key-lp_root * {{ word-break: keep-all !important; overflow-wrap: break-word !important; }}
 .st-key-lp_root [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
 .st-key-lp_root [data-testid="stMarkdownContainer"] p {{ margin: 0; }}
 .st-key-lp_root h1, .st-key-lp_root h2, .st-key-lp_root h3 {{ padding: 0 !important; }}
@@ -458,7 +460,9 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 .kv-lp-faq summary i::before {{ content: "+"; }}
 .kv-lp-faq details[open] summary i::before {{ content: "−"; }}
 .kv-lp-faq details p {{ margin: 0 !important; padding: 0 4px 18px; font-size: 15px; line-height: 1.75; color: {v["text_2"]}; }}
-.st-key-lp_cta {{ background: {v["rail_bg"]}; padding: 72px {x}; text-align: center; }}
+.st-key-lp_cta {{ background: {v["rail_bg"]}; padding: 72px {x}; text-align: center; align-items: center; }}
+.st-key-lp_cta > [data-testid="stElementContainer"], .st-key-lp_cta > [data-testid="stLayoutWrapper"] {{ width: 100% !important; }}
+.st-key-lp_cta [data-testid="stMarkdownContainer"], .st-key-lp_cta [data-testid="stMarkdownContainer"] * {{ text-align: center; }}
 .kv-lp-ctat {{ font-size: 30px; font-weight: 700; letter-spacing: -0.6px; color: {v["card"]}; }}
 .kv-lp-ctas {{ margin-top: 10px !important; font-size: 16px; color: {v["rail_text_2"]}; }}
 .st-key-lp_cta_b {{ margin-top: 24px; }}
@@ -472,7 +476,9 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 .st-key-lp_foot [data-testid="stElementContainer"]:has(.kv-lp-fl) {{ flex: 1 1 360px !important; min-width: 0; }}
 .kv-lp-fl {{ display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12.5px; color: {v["text_3"]}; }}
 .kv-lp-fl b {{ font-weight: 700; color: {v["text"]}; }}
-[data-testid="stLayoutWrapper"]:has(> .st-key-lp_foot_r), .st-key-lp_foot_r {{ margin-left: auto; }}
+/* 보정 C3: the right links end on the content's right line (the wrapper had flex 1 and its items sat on its left) */
+[data-testid="stLayoutWrapper"]:has(> .st-key-lp_foot_r) {{ flex: 0 0 auto !important; margin-left: auto; }}
+.st-key-lp_foot_r {{ margin-left: auto; justify-content: flex-end; }}
 .st-key-lp_foot_r {{ gap: 18px !important; }}
 .st-key-lp_limits button {{ padding: 0; min-height: 22px; }}
 .st-key-lp_limits button p, .kv-lp-fr a {{ font-size: 12.5px !important; color: {v["text_3"]} !important; text-decoration: none; white-space: nowrap; }}

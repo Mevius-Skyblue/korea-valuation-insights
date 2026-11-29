@@ -74,6 +74,8 @@ def css() -> str:
     seg_on = K.V4_SHADOW["segment_on"]
     return f"""
 .kv-root, .kv-root * {{ font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }}
+/* KVI2 R3-6 보정 C1: Korean words wrap between words, never inside one (long English / numbers may still break) */
+.stApp, .stApp * {{ word-break: keep-all !important; overflow-wrap: break-word !important; }}
 /* KVI2 R3-4 0-9: one link look (theme linkColor = accent, no underline; underline + darker on hover) */
 .stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"] a:hover {{ color: {v["accent_hover"]}; text-decoration: underline; }}
 /* KVI2 R3-4 0-4 (spec 5.6): a card stretched to its neighbour's height gives the extra room to the block marked .kv-fill
