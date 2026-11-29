@@ -5,7 +5,7 @@ When it shows (app/wb/nav.state): an address with neither `p` nor `sid` in publi
 logo + name at the top left of every screen, app/wb/rail.py). A bookmark with `sid` skips it; the menu's 회사 goes to the
 company list (?p=start).
 
-Order: top bar (logo, 회사 목록 · 이용 안내 · 방법론 · 검증 결과 / GitHub, [회사 찾아보기]) / hero (welcome line, two-line title,
+Order: top bar (logo, 회사 목록 · 이용 안내 · 방법론 · 검증 결과 / 한 | EN, GitHub, [회사 찾아보기]) / hero (welcome line, two-line title,
 sub, search + 찾기, examples, meta line, screenshot of the 유니셈 summary) / 얻는 것 3 / 흐름 3 rows (text + screenshot,
 alternating) + the 이용 안내 note / 공개 3 cards / 자주 묻는 질문 6 / closing call (dark band) / footer.
 
@@ -32,7 +32,7 @@ import streamlit as st
 
 from app.wb import kit, nav
 from app.wb import tokens as K
-from app.wb.i18n import lang, t
+from app.wb.i18n import lang, set_lang, t
 
 EXAMPLE = "036200"  # 유니셈 (the example company of the README and the usability tasks)
 FEEDBACK_URL = "/issues/new"  # appended to text.REPO_URL (has_issues = true, checked 2026-11-29)
@@ -184,11 +184,24 @@ def top_bar() -> None:
                 else:
                     st.button(t(f"landing.nav_{k}"), key=f"lp_nav_{k}", type="tertiary", on_click=_to, args=(page,))
         with st.container(key="lp_right", horizontal=True, vertical_alignment="center", gap="small"):
+            lang_switch()
             st.markdown(
                 f'<a class="kv-lp-gh" href="{tx.REPO_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.github"))}</a>',
                 unsafe_allow_html=True,
             )
             st.button(t("landing.open_app"), key="lp_open_top", type="primary", on_click=_list)
+
+
+def lang_switch() -> None:
+    """KVI2 R3-8: 「한 | EN」 in the top bar - the same control and value as the app menu's language (i18n.set_lang: the
+    session state and ?lang=en), so the company list and the work screens stay in the language picked here. A segmented
+    control, not a link: a link would reload the page and lose the browser session (module doc)."""
+    key = "lp_lang"
+    st.session_state[key] = lang()
+    st.segmented_control(
+        t("lang.label"), ["ko", "en"], format_func=lambda x: t(f"lang.{x}"), key=key,
+        on_change=lambda: set_lang(st.session_state.get(key) or "ko"), label_visibility="collapsed", required=True,
+    )  # fmt: skip
 
 
 def hero() -> None:
@@ -368,6 +381,14 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 .st-key-lp_nav button:hover p {{ color: {v["accent_hover"]} !important; text-decoration: underline; }}
 [data-testid="stLayoutWrapper"]:has(> .st-key-lp_right), .st-key-lp_right {{ margin-left: auto; }}
 .st-key-lp_right {{ gap: 14px !important; }}
+/* KVI2 R3-8: 한 | EN - the v4 kit's light segment (app/wb/kit.css kvseg rules: segment_bg frame, the chosen side on card);
+   the chosen side's edge is the card_line token (this page uses hex tokens only, no rgba: tests/test_r3_6.py 1-4) */
+.st-key-lp_lang [data-testid="stButtonGroup"] > div {{ background: {v["segment_bg"]}; border-radius: {r["control"]}px; padding: 2px; gap: 2px; flex-wrap: nowrap; }}
+.st-key-lp_lang button {{ min-height: 26px !important; height: 26px; padding: 0 10px !important; border: none !important;
+  border-radius: {r["chip"]}px !important; background: transparent !important; box-shadow: none !important; }}
+.st-key-lp_lang button p {{ font-size: 12.5px !important; font-weight: 500 !important; color: {v["text_2"]} !important; white-space: nowrap; }}
+.st-key-lp_lang button[data-selected="true"], .st-key-lp_lang button[aria-checked="true"] {{ background: {v["card"]} !important; box-shadow: 0 0 0 1px {v["card_line"]} !important; }}
+.st-key-lp_lang button[data-selected="true"] p, .st-key-lp_lang button[aria-checked="true"] p {{ color: {v["text"]} !important; font-weight: 700 !important; }}
 .kv-lp-gh {{ font-size: 13px; color: {v["text_2"]} !important; text-decoration: none; white-space: nowrap; }}
 .kv-lp-gh:hover {{ color: {v["accent_hover"]} !important; text-decoration: underline; }}
 .st-key-lp_open_top button {{ min-height: 38px; border-radius: 9px; padding: 0 16px; }}
@@ -519,7 +540,9 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
   .st-key-lp_sbox [data-testid="stFormSubmitButton"] button {{ padding: 0 16px; }}
 }}
 @media (max-width: 480px) {{
-  .kv-lp-brand b {{ font-size: 14px; }}
+  /* KVI2 R3-8: with 한 | EN in the bar the name no longer fits beside the logo and the button (390 px: the button was cut
+     at the right edge) - the logo stays, the name goes (GitHub already left the bar below 1180 px) */
+  .kv-lp-brand b {{ display: none; }}
   .st-key-lp_top {{ gap: 8px !important; }}
   .st-key-lp_open_top button {{ padding: 0 12px; }}
   .kv-lp-h1 {{ font-size: 28px !important; }}
