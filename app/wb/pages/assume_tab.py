@@ -221,7 +221,10 @@ def _item(c: nav.Ctx, r: dict) -> None:
         if fields:
             a, b, d = st.columns([2, 2, 1], vertical_alignment="bottom")
             fld = a.selectbox(
-                tr("judge.direct_field"), fields, format_func=lambda f: tx.plain_words(LABEL.get(f, M.spec.LABEL[f])), key=f"jf_f_{jid}"
+                tr("judge.direct_field"),
+                fields,
+                format_func=lambda f: tx.plain_words(LABEL.get(f, M.spec.LABEL[f])),
+                key=f"jf_f_{jid}",
             )
             if fld == "peers":
                 b.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")

@@ -673,9 +673,9 @@ div[class*="st-key-kvcands_"] {{ flex-wrap: wrap !important; gap: 6px !important
 [class*="st-key-jc_s_"][class*="_on"] button, [class*="st-key-jc_s_"][class*="_cur"] button {{ background: {v["accent_bg"]} !important; border-color: {v["accent"]} !important; }}
 [class*="st-key-jc_s_"][class*="_on"] button p, [class*="st-key-jc_s_"][class*="_cur"] button p {{ color: {v["accent_bg_text"]} !important; }}
 .kv-imp {{ display: flex; align-items: center; justify-content: flex-end; gap: 10px; }}
-.kv-imp .bar {{ width: 60px; height: 5px; background: {v["chart_bg"]}; border-radius: 3px; overflow: hidden; display: inline-block; }}
+.kv-imp .bar {{ width: 60px; flex: 0 1 60px; min-width: 16px; height: 5px; background: {v["chart_bg"]}; border-radius: 3px; overflow: hidden; display: inline-block; }}
 .kv-imp .bar i {{ display: block; height: 100%; border-radius: 3px; }}
-.kv-imp b {{ font-size: 13px; font-weight: 700; color: {v["text"]}; min-width: 56px; text-align: right; }}
+.kv-imp b {{ font-size: 13px; font-weight: 700; color: {v["text"]}; min-width: 56px; text-align: right; white-space: nowrap; }}
 .kv-ckn {{ margin-left: auto; font-size: 12px; white-space: nowrap; }}
 .kv-ckn .ok {{ color: {v["pass"]}; }}
 .kv-ckn .w {{ color: {v["hold"]}; }}

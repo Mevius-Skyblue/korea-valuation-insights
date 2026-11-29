@@ -84,15 +84,23 @@ def short(term: str) -> str:
     return _index().get(term, {}).get("short", term)
 
 
+def _gk(kind: str, term: str) -> str:
+    """Dictionary key of a tooltip: 'gl.term.<8 hex>' / 'gl.row.<8 hex>' - a short hash of the term, because dictionary
+    keys are lower-case ASCII (tests/test_r2.py) and the terms are Korean / symbols ('(−) 법인세', 'βu')."""
+    import hashlib
+
+    return f"gl.{kind}.{hashlib.sha1(term.encode('utf-8')).hexdigest()[:8]}"
+
+
 def tip_keys() -> dict[str, str]:
-    """Dictionary keys of the tooltips (KVI2 R3-5 0-2): 'gl.<short term>' for a glossary record (paired terms by their
-    abbreviation), 'gl.row.<label>' for a first-column formula tooltip -> the Korean tooltip (app/wb/i18n_x_r35.py)."""
+    """Dictionary keys of the tooltips (KVI2 R3-5 0-2): one per glossary record (paired terms by their abbreviation) and
+    one per first-column formula tooltip -> the Korean tooltip (app/wb/i18n_x_r35.py builds both languages)."""
     out: dict[str, str] = {}
     for rec in _index().values():
         if rec.get("tip"):
-            out.setdefault("gl." + rec["short"], rec["tip"])
+            out.setdefault(_gk("term", rec["short"]), rec["tip"])
     for k, v in ROW_TIPS.items():
-        out.setdefault("gl.row." + k, v)
+        out.setdefault(_gk("row", k), v)
     return out
 
 
@@ -108,21 +116,21 @@ def _lang_tip(key: str, ko: str) -> str:
 def tip(term: str) -> str:
     rec = _index().get(term, {})
     if rec.get("tip"):
-        return _lang_tip("gl." + rec["short"], rec["tip"])
-    return _lang_tip("gl.row." + term, ROW_TIPS.get(term, ""))
+        return _lang_tip(_gk("term", rec["short"]), rec["tip"])
+    return _lang_tip(_gk("row", term), ROW_TIPS.get(term, ""))
 
 
 def row_tip(text: str) -> str:
     t = str(text or "")
     if t in ROW_TIPS:
-        return _lang_tip("gl.row." + t, ROW_TIPS[t])
+        return _lang_tip(_gk("row", t), ROW_TIPS[t])
     rec = _index().get(t)
     if rec and rec.get("tip"):
-        return _lang_tip("gl." + rec["short"], rec["tip"])
+        return _lang_tip(_gk("term", rec["short"]), rec["tip"])
     m = re.search(r"\(([^()]+)\)\s*$", t)  # '세후영업이익 (NOPAT)' -> NOPAT
     if m and m.group(1) in _index():
         rec = _index()[m.group(1)]
-        return _lang_tip("gl." + rec["short"], rec.get("tip", ""))
+        return _lang_tip(_gk("term", rec["short"]), rec.get("tip", ""))
     return ""
 
 

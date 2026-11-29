@@ -4,7 +4,7 @@ first column (glossary.tip / row_tip) and the data-basis line. Korean (KO) and E
 into app/wb/i18n_ko.py / i18n_en.py. The Korean texts are the old screen literals (old tests search them).
 
 The glossary tooltips: KO is made from the glossary itself (config/p7u.yaml glossary + glossary.ROW_TIPS, one source),
-key 'gl.<short term>' (paired terms by their abbreviation) and 'gl.row.<first-column label>'. EN translates each Korean
+key 'gl.term.<hash>' / 'gl.row.<hash>' (glossary._gk). EN translates each Korean
 tooltip text once (TIP_EN, keyed by the Korean text) so the same tooltip has the same English everywhere."""
 
 KO: dict[str, str] = {
@@ -54,10 +54,10 @@ KO: dict[str, str] = {
     "doc.terms.def": "뜻",
     # ---------------------------------------------------------------- 3-2 data basis
     "basis.fs": "재무 기준: {fs}",
-    "basis.p.H1": "{y} 반기(LTM)",
-    "basis.p.Q1": "{y} 1분기(LTM)",
-    "basis.p.Q3": "{y} 3분기(LTM)",
-    "basis.p.FY": "{y} 사업연도",
+    "basis.p.h1": "{y} 반기(LTM)",
+    "basis.p.q1": "{y} 1분기(LTM)",
+    "basis.p.q3": "{y} 3분기(LTM)",
+    "basis.p.fy": "{y} 사업연도",
     "basis.line": "평가기준일 {d}",
     "snap.changed": "자료가 바뀌었습니다 — 다시 확인 후 확정 ({w})",
     "basis.tip": "재무 = DART 정기보고서 {fs} · 시세 기준일 {px} · 금리 기준일 {rate}(한국은행 ECOS) · 자동 갱신 없음(R7 예정)",
@@ -109,10 +109,10 @@ EN: dict[str, str] = {
     "doc.terms.term": "Term",
     "doc.terms.def": "Meaning",
     "basis.fs": "Financials: {fs}",
-    "basis.p.H1": "{y} H1 (LTM)",
-    "basis.p.Q1": "{y} Q1 (LTM)",
-    "basis.p.Q3": "{y} Q3 (LTM)",
-    "basis.p.FY": "FY{y}",
+    "basis.p.h1": "{y} H1 (LTM)",
+    "basis.p.q1": "{y} Q1 (LTM)",
+    "basis.p.q3": "{y} Q3 (LTM)",
+    "basis.p.fy": "FY{y}",
     "basis.line": "Valuation date {d}",
     "snap.changed": "The data changed — check again before confirming ({w})",
     "basis.tip": "Financials = DART periodic reports {fs} · price date {px} · rate date {rate} (Bank of Korea ECOS) · no automatic update (planned in R7)",

@@ -1,10 +1,10 @@
 # <img src="app/static/logo.svg" width="28" height="28" alt=""> Korea Valuation Insights
 
-**EN** — Drafts an equity valuation of a Korean listed company from public filings, ranks the judgement calls by per-share impact, and turns the analyst's decisions into a live-formula Excel model and a report draft (screens in Korean and English: menu → 언어 / EN).
-
 > 처음 열 때 로딩 화면에서 1분 넘게 멈추면 새로고침(F5)해 주세요. 무료 공개 서버라 첫 접속이 늦을 수 있고, 한 번 열리면 보통 몇 초 안에 열립니다.
 
 > If the first load hangs on the spinner for over a minute, please refresh — the free server can be slow on a first visit.
+
+**EN** — Drafts an equity valuation of a Korean listed company from public filings, ranks the judgement calls by per-share impact, and turns the analyst's decisions into a live-formula Excel model and a report draft (screens in Korean and English: menu → 언어 / EN).
 
 상장사 가치평가 워크벤치 · Listed-company valuation workbench
 

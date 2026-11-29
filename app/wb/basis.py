@@ -27,7 +27,7 @@ def info(cfg: dict | None = None) -> dict:
 
 def period(cfg: dict | None = None, lang: str | None = None) -> str:
     i = info(cfg)
-    return t(f"basis.p.{i['period']}", lang, y=i["year"])
+    return t(f"basis.p.{i['period'].lower()}", lang, y=i["year"])
 
 
 def label(cfg: dict | None = None, lang: str | None = None) -> str:
