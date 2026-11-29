@@ -3,8 +3,9 @@ and the wording checks.
 
     label(term)        screen label: 'Korean (abbr)' for paired terms, the term itself otherwise
     short(term)        the abbreviation alone (narrow cells, formulas, sub lines) - the tooltip carries the Korean term
-    tip(term)          one-line definition (tooltip)
+    tip(term)          one-line definition (tooltip), in the screen language (R3-5: English from the dictionary)
     row_tip(text)      tooltip of a table's first-column label (dotted underline), '' when the label has none
+    tip_keys()         dictionary keys of the tooltips -> Korean text (app/wb/i18n_x_r35.py builds both languages)
     violations(text)   screen-wording hits: forbidden spellings ('피어', 'Q1', '하위 25%', '회전율') and internal codes
                        (BU20, G1~G8, path names v1/v2, mechanical, session ids, stage codes) -> list of {kind, term, context}
     write_doc()        docs/glossary.md from the same table (python -m app.wb.glossary)
@@ -83,20 +84,45 @@ def short(term: str) -> str:
     return _index().get(term, {}).get("short", term)
 
 
+def tip_keys() -> dict[str, str]:
+    """Dictionary keys of the tooltips (KVI2 R3-5 0-2): 'gl.<short term>' for a glossary record (paired terms by their
+    abbreviation), 'gl.row.<label>' for a first-column formula tooltip -> the Korean tooltip (app/wb/i18n_x_r35.py)."""
+    out: dict[str, str] = {}
+    for rec in _index().values():
+        if rec.get("tip"):
+            out.setdefault("gl." + rec["short"], rec["tip"])
+    for k, v in ROW_TIPS.items():
+        out.setdefault("gl.row." + k, v)
+    return out
+
+
+def _lang_tip(key: str, ko: str) -> str:
+    """The tooltip in the screen language: Korean as before, English from the dictionary (same key)."""
+    if not ko:
+        return ""
+    from app.wb.i18n import lang, t
+
+    return ko if lang() == "ko" else t(key)
+
+
 def tip(term: str) -> str:
-    return _index().get(term, {}).get("tip", "") or ROW_TIPS.get(term, "")
+    rec = _index().get(term, {})
+    if rec.get("tip"):
+        return _lang_tip("gl." + rec["short"], rec["tip"])
+    return _lang_tip("gl.row." + term, ROW_TIPS.get(term, ""))
 
 
 def row_tip(text: str) -> str:
     t = str(text or "")
     if t in ROW_TIPS:
-        return ROW_TIPS[t]
+        return _lang_tip("gl.row." + t, ROW_TIPS[t])
     rec = _index().get(t)
     if rec and rec.get("tip"):
-        return rec["tip"]
+        return _lang_tip("gl." + rec["short"], rec["tip"])
     m = re.search(r"\(([^()]+)\)\s*$", t)  # '세후영업이익 (NOPAT)' -> NOPAT
     if m and m.group(1) in _index():
-        return _index()[m.group(1)].get("tip", "")
+        rec = _index()[m.group(1)]
+        return _lang_tip("gl." + rec["short"], rec.get("tip", ""))
     return ""
 
 

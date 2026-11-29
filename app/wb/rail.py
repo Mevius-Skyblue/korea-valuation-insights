@@ -143,7 +143,7 @@ def brand_html() -> str:
     """Logo 28 + name + subtitle, the version in the ⓘ (spec 2절)."""
     from app.wb import version
 
-    v = version.version() or ""
+    v = (version.version() or "") + (t("changelog.upcoming", v=version.upcoming()) if version.upcoming() else "")
     l1, _, l2 = t("app.name").rpartition(" ")  # KVI2 R3-2 step 0: two lines as in the mockup (Korea Valuation / Insights)
     name = f"{kit.esc(l1)}<br>{kit.esc(l2)}" if l1 else kit.esc(l2)
     return (

@@ -24,7 +24,9 @@ def render(c=None) -> None:
     st.markdown(f"<style>{W.css()}{main.tab_css()}{css()}</style>", unsafe_allow_html=True)
     with st.container(key="wpage"):
         v = version.version()
-        W.page_head(t("changelog.title"), t("changelog.version", v=v) if v else "")
+        nxt = version.upcoming()  # R3-5 3-5: '2.3.0 예정' until promote moves VERSION
+        sub = (t("changelog.version", v=v) if v else "") + (t("changelog.upcoming", v=nxt) if nxt else "")
+        W.page_head(t("changelog.title"), sub)
         text = version.changelog()
         with ui.card("changelog"):
             if not text:

@@ -104,7 +104,7 @@ def memos(c: nav.Ctx) -> None:
         for k, title, ph in MEMOS:
             hint = ph
             if k == "reason" and d:
-                hint = f"{ph}: " + ", ".join(f"{x['item']} {x['ours']}" for x in d)
+                hint = f"{t('ex.memo.reason_ph')}: " + ", ".join(f"{x['item']} {x['ours']}" for x in d)
             title, hint = t(f"ex.memo.{k}"), (hint if hint != ph else t(f"ex.memo.{k}_ph"))
             with st.expander(f"{title} · {t('ex.memo.done') if cur.get(k) else t('ex.memo.todo')}", expanded=False):
                 vals[k] = st.text_area(
@@ -642,6 +642,13 @@ def confirm_card(c: nav.Ctx) -> None:
             f'<span class="s">{kit.esc(t("ex.value_sub"))}{d}</span></div>',
             unsafe_allow_html=True,
         )
+    from app.wb import basis
+
+    st.markdown(  # R3-5 3-2: what the value is based on (valuation date · financial basis, tooltip with the dates)
+        f'<p class="kv-note kv-basis-line">{kit.esc(t("basis.line", d=c.o.cfg["meta"]["as_of"]))} · '
+        f"{basis.html(c.o.cfg, c.mode)}</p>",
+        unsafe_allow_html=True,
+    )
     if c.mode == "pc":
         _confirm(c)
     else:

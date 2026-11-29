@@ -175,7 +175,13 @@ def _header() -> str:
         q = st.text_input(
             t("home.search"), key="home_q", placeholder=t("home.search"), label_visibility="collapsed", icon=":material/search:"
         )
-    d.markdown(f'<div class="kv-home-asof">{kit.esc(t("home.asof", d=M.AS_OF))}</div>', unsafe_allow_html=True)
+    from app.wb import basis
+
+    mode = "public" if M.public_deploy() or st.query_params.get("m") == "public" else "pc"
+    d.markdown(  # R3-5 3-2: the data basis next to the valuation date
+        f'<div class="kv-home-asof">{kit.esc(t("home.asof", d=M.AS_OF))} · {basis.html(None, mode)}</div>',
+        unsafe_allow_html=True,
+    )
     return q or ""
 
 

@@ -341,8 +341,19 @@ def _brand_css() -> str:
 """
 
 
+def _r35_css() -> str:
+    """KVI2 R3-5 0-3: negative numbers in parentheses in the body colour on every table (「색은 상태에만」 - a negative
+    number is not a state). Appended after the old rule `table.wb-t td.neg` (red) with a higher specificity, so the old
+    stylesheet stays byte for byte (tests/test_r2.py) and this one wins everywhere."""
+    from app.wb.tokens import V4
+
+    return f"""
+.stApp table.wb-t td.neg, .stApp .wb-t td.neg {{ color: {V4["text"]}; }}
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}{_brand_css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

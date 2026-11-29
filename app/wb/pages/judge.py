@@ -431,8 +431,12 @@ def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
         if st.session_state.get("judge_open") == jid:
             st.session_state[xkey] = True
             st.session_state.pop("judge_open", None)
-        with st.expander(t("judge.more"), key=xkey):
-            detail(c, AT, r, ch)
+        # R3-5 0-5: the detail is drawn only while the row is open (the server knows the open state with on_change rerun);
+        # 33 folded rows no longer send their candidates, inputs and buttons on every run. Same values and widgets.
+        box = st.expander(t("judge.more"), key=xkey, on_change="rerun")
+        if box.open or st.session_state.get(xkey):
+            with box:
+                detail(c, AT, r, ch)
 
 
 def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
@@ -495,7 +499,7 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             elif fld == "fade_reinvest":
                 q.selectbox(t("judge.rule"), list(M.spec.FADE_REINVEST), format_func=M.spec.FADE_REINVEST.get, key=f"jv_f_{jid}")
             else:
-                unit = " (%)" if fld in FD.PCT_FIELDS else (" (백만원)" if fld.endswith("_mn") else "")
+                unit = " (%)" if fld in FD.PCT_FIELDS else (t("judge.unit_mn") if fld.endswith("_mn") else "")
                 q.text_input(t("judge.direct") + unit, value=FD.to_text(fld, M.current_value(c.o, c.s, fld)), key=f"jv_f_{jid}")
             d.button(
                 t("judge.apply"),

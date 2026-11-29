@@ -6,6 +6,7 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+from app.wb.i18n import t
 from app.wb.style import FONT_WORK, T
 
 
@@ -25,9 +26,10 @@ def _cfg(ch: alt.Chart) -> alt.Chart:
     )
 
 
-def football(rows: list[dict], market: float | None = None, market_label: str = "시장가") -> alt.Chart:
+def football(rows: list[dict], market: float | None = None, market_label: str | None = None) -> alt.Chart:
     """rows: {method, lo, hi, rep (optional), kind: dcf/peer/block}. Bars = ranges, black ticks = representative values,
     dashed vertical rule = market price (only when given)."""
+    market_label = market_label or t("chart.market")
     df = pd.DataFrame(rows)
     colors = {"dcf": T["accent"], "peer": T["bar_dark"], "block": T["block_bar"], "other": T["band"]}
     df["color"] = df.kind.map(colors).fillna(T["band"])
@@ -36,14 +38,14 @@ def football(rows: list[dict], market: float | None = None, market_label: str = 
     base = alt.Chart(df)
     bars = base.mark_bar(height=18, cornerRadius=9).encode(
         y=y,
-        x=alt.X("lo:Q", title="주당가치(원)", axis=alt.Axis(format=",.0f")),
+        x=alt.X("lo:Q", title=t("chart.ps_axis"), axis=alt.Axis(format=",.0f")),
         x2="hi:Q",
         color=alt.Color("color:N", scale=None),
         tooltip=[
-            alt.Tooltip("method:N", title="방법"),
-            alt.Tooltip("lo:Q", title="하단", format=",.0f"),
-            alt.Tooltip("rep:Q", title="대표", format=",.0f"),
-            alt.Tooltip("hi:Q", title="상단", format=",.0f"),
+            alt.Tooltip("method:N", title=t("chart.method")),
+            alt.Tooltip("lo:Q", title=t("chart.lo"), format=",.0f"),
+            alt.Tooltip("rep:Q", title=t("chart.rep"), format=",.0f"),
+            alt.Tooltip("hi:Q", title=t("chart.hi"), format=",.0f"),
         ],
     )
     layers = [bars]
@@ -52,7 +54,7 @@ def football(rows: list[dict], market: float | None = None, market_label: str = 
             base.transform_filter("isValid(datum.rep)").mark_tick(color=T["text"], thickness=4, size=26).encode(y=y, x="rep:Q")
         )
     if market:
-        mk = pd.DataFrame([{"x": market, "label": f"{market_label} {market:,.0f}원"}])
+        mk = pd.DataFrame([{"x": market, "label": t("chart.market_label", label=market_label, v=f"{market:,.0f}")}])
         layers.append(
             alt.Chart(mk)
             .mark_rule(color=T["text"], strokeDash=[5, 4], strokeWidth=2)
@@ -79,8 +81,8 @@ def band(value: float, q1: float, q3: float, lo: float, hi: float, fmt: str = ".
             x=x,
             x2="q3:Q",
             tooltip=[
-                alt.Tooltip("q1:Q", title="실무 1사분위", format=fmt),
-                alt.Tooltip("q3:Q", title="실무 3사분위", format=fmt),
+                alt.Tooltip("q1:Q", title=t("chart.q1"), format=fmt),
+                alt.Tooltip("q3:Q", title=t("chart.q3"), format=fmt),
             ],
         )
     )
@@ -88,7 +90,8 @@ def band(value: float, q1: float, q3: float, lo: float, hi: float, fmt: str = ".
         alt.Chart(v)
         .mark_tick(color=T["accent"], thickness=5, size=26)
         .encode(
-            x=alt.X("v:Q", scale=alt.Scale(domain=[lo, hi])), tooltip=[alt.Tooltip("v:Q", title=label or "이 평가", format=fmt)]
+            x=alt.X("v:Q", scale=alt.Scale(domain=[lo, hi])),
+            tooltip=[alt.Tooltip("v:Q", title=label or t("chart.this"), format=fmt)],
         )
     )
     return _cfg(alt.layer(a, b).properties(height=46, width="container"))
@@ -99,10 +102,11 @@ def year_bars(
 ) -> alt.Chart:
     """Bars by year; n < 10 drawn light (shown, flagged). Bars start at zero."""
     d = df.copy()
-    d["표본"] = d[n].map(lambda k: "n<10" if k < 10 else "n≥10")
+    lt, ge, gd, smp = t("chart.n_lt10"), t("chart.n_ge10"), t("chart.guidance"), t("chart.sample")
+    d[smp] = d[n].map(lambda k: lt if k < 10 else ge)
     if hl_from is not None:
-        d["표본"] = [("n<10" if k < 10 else ("가이던스 시기" if int(yv) >= hl_from else "n≥10")) for k, yv in zip(d[n], d[x])]
-    dom = ["n≥10", "가이던스 시기", "n<10"] if hl_from is not None else ["n≥10", "n<10"]
+        d[smp] = [(lt if k < 10 else (gd if int(yv) >= hl_from else ge)) for k, yv in zip(d[n], d[x])]
+    dom = [ge, gd, lt] if hl_from is not None else [ge, lt]
     rng = [T["bar_dark"], T["text"], T["band"]] if hl_from is not None else [T["bar_dark"], T["band"]]
     ch = (
         alt.Chart(d)
@@ -110,9 +114,9 @@ def year_bars(
         .encode(
             x=alt.X(f"{x}:O", title=None, axis=alt.Axis(labelAngle=0)),
             y=alt.Y(f"{y}:Q", title=title, axis=alt.Axis(format=fmt), scale=alt.Scale(zero=True)),
-            color=alt.Color("표본:N", scale=alt.Scale(domain=dom, range=rng), legend=alt.Legend(orient="top")),
+            color=alt.Color(f"{smp}:N", scale=alt.Scale(domain=dom, range=rng), legend=alt.Legend(orient="top")),
             tooltip=[
-                alt.Tooltip(f"{x}:O", title="연도"),
+                alt.Tooltip(f"{x}:O", title=t("chart.year")),
                 alt.Tooltip(f"{y}:Q", title=title, format=fmt),
                 alt.Tooltip(f"{n}:Q", title="n"),
             ],
@@ -131,7 +135,7 @@ def hbars(
         base.mark_bar(color=T["bar_dark"], height=16, cornerRadius=3).encode(
             y=y,
             x=alt.X(f"{val}:Q", title=title, axis=alt.Axis(format=fmt)),
-            tooltip=[alt.Tooltip(f"{cat}:N", title=""), alt.Tooltip(f"{val}:Q", title="중앙값", format=fmt)],
+            tooltip=[alt.Tooltip(f"{cat}:N", title=""), alt.Tooltip(f"{val}:Q", title=t("chart.median"), format=fmt)],
         )
     ]
     if lo and hi:

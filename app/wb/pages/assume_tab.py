@@ -221,17 +221,17 @@ def _item(c: nav.Ctx, r: dict) -> None:
         if fields:
             a, b, d = st.columns([2, 2, 1], vertical_alignment="bottom")
             fld = a.selectbox(
-                "직접 입력할 가정", fields, format_func=lambda f: tx.plain_words(LABEL.get(f, M.spec.LABEL[f])), key=f"jf_f_{jid}"
+                tr("judge.direct_field"), fields, format_func=lambda f: tx.plain_words(LABEL.get(f, M.spec.LABEL[f])), key=f"jf_f_{jid}"
             )
             if fld == "peers":
                 b.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")
             elif fld == "premium":
-                b.selectbox("지분 구간", ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
+                b.selectbox(tr("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
             elif fld == "fade_reinvest":  # P7-U1F D-2 (C): one of two named rules
-                b.selectbox("규칙", list(M.spec.FADE_REINVEST), format_func=M.spec.FADE_REINVEST.get, key=f"jv_f_{jid}")
+                b.selectbox(tr("judge.rule"), list(M.spec.FADE_REINVEST), format_func=M.spec.FADE_REINVEST.get, key=f"jv_f_{jid}")
             else:
-                unit = " (%)" if fld in FD.PCT_FIELDS else (" (백만원)" if fld.endswith("_mn") else "")
-                b.text_input(f"직접 입력{unit}", value=FD.to_text(fld, M.current_value(c.o, c.s, fld)), key=f"jv_f_{jid}")
+                unit = " (%)" if fld in FD.PCT_FIELDS else (tr("judge.unit_mn") if fld.endswith("_mn") else "")
+                b.text_input(tr("judge.direct") + unit, value=FD.to_text(fld, M.current_value(c.o, c.s, fld)), key=f"jv_f_{jid}")
             d.button(
                 tr("judge.apply"),
                 key=f"jd_f_{jid}",
@@ -242,28 +242,28 @@ def _item(c: nav.Ctx, r: dict) -> None:
             )
         if r["category"] == "희석증권":  # P7-U1F D-3: a check item - two ways of handling, neither changes a value
             a, b, d = st.columns([3, 1.4, 1.6], vertical_alignment="bottom")
-            a.text_input("메모 (기록)", key=f"jr_f_{jid}", placeholder="예: 전환가액·만기 확인, 내가격 아님")
+            a.text_input(tr("judge.memo_rec"), key=f"jr_f_{jid}", placeholder=tr("judge.memo_dil_ph"))
             b.button(
-                "부채 처리(지금)",
+                tr("judge.dil.keep"),
                 key=f"jk_f_{jid}",
                 on_click=_do,
                 args=(c.sid, jid, "keep"),
                 kwargs={"rkey": f"jr_f_{jid}"},
                 width="stretch",
-                help="CB·BW·EB 장부 금액을 총차입금에 두고 주식 수는 그대로(지금 모델). 그대로 유지로 기록",
+                help=tr("judge.dil.keep_tip"),
             )
             d.button(
-                "원문 확인 후 판단",
+                tr("judge.dil.note"),
                 key=f"jn_f_{jid}",
                 on_click=_do,
                 args=(c.sid, jid, "note"),
                 kwargs={"rkey": f"jr_f_{jid}"},
                 width="stretch",
-                help="메모만 감사 기록에 남기고 미처리로 둠(원문 확인 뒤 다시 처리)",
+                help=tr("judge.dil.note_tip"),
             )
             return
         a, b = st.columns([4, 1.4], vertical_alignment="bottom")
-        a.text_input("변경 이유 (기록)", key=f"jr_f_{jid}", placeholder="예: 주석 확인 결과 일회성 손익")
+        a.text_input(tr("judge.reason_rec"), key=f"jr_f_{jid}", placeholder=tr("judge.memo_ph"))
         b.button(
             tr("judge.keep"),
             key=f"jk_f_{jid}",

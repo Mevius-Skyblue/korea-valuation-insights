@@ -122,12 +122,20 @@ def top(c: nav.Ctx, hold: bool = False, page: str = "summary") -> None:
         if c.mode == "public" and shell.dirty(s)
         else ""
     )
+    from app.wb import basis
+
+    # R3-5 3-2: valuation date · financial basis under the title (the summary has them in its verdict line below)
+    bl = (
+        ""
+        if page == "summary"
+        else f'<div class="kv-wsbasis">{kit.esc(t("basis.line", d=c.o.cfg["meta"]["as_of"]))} · {basis.html(c.o.cfg, c.mode)}</div>'
+    )
     with st.container(key="wstop"):
         a, h, sc, p, e = st.columns([4.4, 1.15, 2.0, 1.4, 1.95], vertical_alignment="center")
         a.markdown(
             f'<div class="kv-wstitle kv-root"><h1>{kit.esc(page_title(page))}</h1>{chip}'
             f'<span class="wb-ver kv-ver {cls}" data-testid="wb-version" title="{kit.attr(txt)}"><span class="n">{kit.esc(txt)}</span>'
-            f'<span class="calc">{kit.esc(t("sum.calc"))}</span></span>{note}</div>',
+            f'<span class="calc">{kit.esc(t("sum.calc"))}</span></span>{note}</div>{bl}',
             unsafe_allow_html=True,
         )
         if v >= 1 and page != "history":  # spec 5.5: the earlier versions are in 변경 이력
@@ -286,8 +294,11 @@ def date_html(c: nav.Ctx) -> str:
     )
     href = tx.DART_VIEW + rc[0] if rc else "https://dart.fss.or.kr/"
     rtip = " · ".join(rc[:2])
+    from app.wb import basis
+
     return (
         f"{kit.tip_wrap(kit.esc(t('verdict.asof') + ' ' + cfg['meta']['as_of']), t('sum.asof_tip'))}"
+        f" · {basis.html(cfg, c.mode)}"  # R3-5 3-2: the financial basis next to the valuation date
         f' · <a href="{href}" target="_blank" rel="noopener" title="{kit.attr(rtip)}">DART ↗</a>'
     )
 
@@ -415,6 +426,8 @@ def css() -> str:
   border-radius: {r["control"]}px; padding: 3px 10px; font-size: 12px; font-weight: 500; color: {v["text"]}; white-space: nowrap; }}
 .kv-ver.warn {{ color: {v["hold"]}; border-color: {v["hold_line"]}; background: {v["hold_bg"]}; }}
 .kv-vernote {{ font-size: 11px; color: {v["text_2"]}; }}
+.kv-wsbasis {{ font-size: 12px; color: {v["text_2"]}; margin-top: 2px; font-variant-numeric: tabular-nums; }}
+.kv-basis {{ color: inherit; white-space: nowrap; }}
 .st-key-ws_hist button p {{ font-size: 12px !important; color: {v["text_2"]} !important; white-space: nowrap; }}
 .kv-price {{ text-align: right; font-size: 13px; font-weight: 500; color: {v["text"]}; white-space: nowrap; }}
 .st-key-wstop [data-testid="stPopover"] button {{ min-height: {sz["button_h"]}px; height: {sz["button_h"]}px; border-radius: {r["control"]}px;

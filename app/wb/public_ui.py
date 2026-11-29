@@ -229,7 +229,7 @@ def moved(page: str, title: str) -> None:
 
 
 def calculator(mode: str | None = None) -> None:
-    """The simple DCF calculator (P6 page 3, app/views/calculator.py) in the v4 look (KVI2 R3-4 config/r3_4.yaml item 1):
+    """The simple DCF calculator (P6 page 3; the old view app/views/calculator.py was deleted in R3-5 0-4) in the v4 look (KVI2 R3-4 config/r3_4.yaml item 1):
     page head + cards, the same inputs (same labels, the data editor key 'path') and the same engine call
     (app.lib.calc.calculate; st.session_state calc_inputs / calc_result as before).
 
@@ -445,14 +445,13 @@ def session_files(c) -> None:
     from src.workbench import sessionfile as SF
 
     rows = M.sessions()
-    st.markdown(
-        "<p class='wb-kpi-note'>공개 배포의 세션은 이 브라우저 창에만 있고 새로 고치거나 6시간 지나면 지워집니다. "
-        "이어서 작업하려면 세션 파일을 내려받아 두었다가 불러오세요(가정·판단 기록·시세 입력, 서명 포함).</p>",
-        unsafe_allow_html=True,
-    )
+    from app.wb.components import esc
+    from app.wb.i18n import t
+
+    st.markdown(f"<p class='wb-kpi-note'>{esc(t('sf.note'))}</p>", unsafe_allow_html=True)
     if rows:
         pick = st.selectbox(
-            "내려받을 세션",
+            t("sf.pick"),
             [r["sid"] for r in rows],
             key="sf_pick",
             format_func=lambda x: next(
@@ -461,29 +460,29 @@ def session_files(c) -> None:
         )
         if pick:
             st.download_button(
-                "세션 파일 내려받기(.json)",
+                t("sf.download"),
                 SF.dump(M.load(pick)),
                 file_name=f"kvi_session_{pick}.json",
                 mime="application/json",
                 key=f"sf_dl_{pick}",
             )
-    up = st.file_uploader("세션 파일 불러오기", type=["json"], key="sf_up", help="KVI 세션 파일(.json)")
+    up = st.file_uploader(t("sf.upload"), type=["json"], key="sf_up", help=t("sf.upload_tip"))
     if up is not None and st.session_state.get("sf_done") != up.file_id:
         try:
             with M.LOCK:
                 s, notes = SF.load(up.getvalue())
             st.session_state["sf_done"] = up.file_id
-            st.success(f"불러왔습니다: 새 세션 {s['session_id']}(버전 {len(s['versions']) - 1}개 다시 계산)")
+            st.success(t("sf.loaded", sid=s["session_id"], n=len(s["versions"]) - 1))
             for n in notes:
                 st.info(n)
             st.button(
-                "이 세션 열기",
+                t("sf.open"),
                 key="sf_open",
                 on_click=nav.go,
                 args=("summary", s["session_id"], "pc" if not M.public_deploy() else "public"),
                 type="primary",
             )
         except SF.SessionFileError as e:
-            st.error(f"불러오지 못했습니다: {e}")
+            st.error(t("sf.fail", e=e))  # the reason is the engine's sentence (Korean until R4)
         except ValueError as e:
-            st.error(f"불러오지 못했습니다: {e}")
+            st.error(t("sf.fail", e=e))

@@ -211,7 +211,8 @@ def v4_page(c: nav.Ctx, ph=None) -> None:
 def tab_css() -> str:
     """KVI2 R3-4: the v4 look of the shared helpers (components.h2 / cells / lines / tbl / title_copy) inside the converted
     tabs (container key 'wtab') and the pages without a company (key 'wpage': 세션 관리, 참고 데이터, 문서, 간이 계산기): v4 cards (spec 3), card title 13/700, tables with 12 px grey heads, 40 px rows, tabular
-    right-aligned numbers, the hold notice. The old stylesheet itself is not touched (R2: byte for byte)."""
+    right-aligned numbers, the hold notice. The old stylesheet itself is not touched (R2: byte for byte).
+    R3-5 0-3: negative numbers (td.neg) in the body colour here too (was the fail colour), see style._r35_css."""
     from app.wb import tokens as K
 
     v, r = K.V4, K.V4_RADIUS
@@ -232,7 +233,7 @@ def tab_css() -> str:
 :is(.st-key-wtab, .st-key-wpage) .wb-t th.l, :is(.st-key-wtab, .st-key-wpage) .wb-t td.l {{ text-align: left; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-t .sh {{ background: {v["bg"]}; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-t tr.strong td {{ font-weight: 700; }}
-:is(.st-key-wtab, .st-key-wpage) .wb-t td.neg {{ color: {v["fail"]}; }}
+:is(.st-key-wtab, .st-key-wpage) .wb-t td.neg {{ color: {v["text"]}; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells {{ gap: 8px; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells > div {{ background: {v["bg"]}; border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
 :is(.st-key-wtab, .st-key-wpage) .wb-cells .k {{ font-size: 12px; color: {v["text_2"]}; }}

@@ -218,7 +218,7 @@ def snapshot_band(c: nav.Ctx) -> None:
     w = c.o.snapshot_warnings()
     if w:
         st.markdown(
-            f"<div class='wb-band-top' role='alert'>자료가 바뀌었습니다 — 다시 확인 후 확정 ({ui.esc('; '.join(w))})</div>",
+            f"<div class='wb-band-top' role='alert'>{ui.esc(t('snap.changed', w='; '.join(w)))}</div>",
             unsafe_allow_html=True,
         )
 
@@ -305,7 +305,7 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
     elif st.button(
         t("pub.example_fill"),
         key=f"pub_example_{key}",
-        help=f"대상 종가 {ex['target_close']:,}원, 20일 VWAP {ex['target_vwap20']:,}원, 상장 종속회사·관계기업·우선주 종가 {ex['other_close']:,}원(둥근 예시 값, 실제 종가 아님)",
+        help=t("pub.example_tip", tc=f"{ex['target_close']:,}", tv=f"{ex['target_vwap20']:,}", oc=f"{ex['other_close']:,}"),
     ):
         for k_ in [k_ for k_ in st.session_state if str(k_).startswith("pub_") and str(k_).endswith(f"_{key}")]:
             del st.session_state[k_]
@@ -324,20 +324,20 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                 t("pub.vwap"),
                 value=f"{u['vwap20']:.0f}" if u.get("vwap20") else "",
                 key=f"pub_vwap_{key}",
-                help=tx.GLOSSARY["VWAP"],
+                help=t("pub.vwap_tip"),  # = text.GLOSSARY["VWAP"] in Korean
             )
         else:
             for x in o.subs:
                 cur = (u.get("sub_close") or {}).get(x["stock_code"])
                 subs[x["stock_code"]] = st.text_input(
-                    f"상장 종속회사 종가(원): {x.get('name', '')}({x['stock_code']})",
+                    t("pub.sub_close", name=x.get("name", ""), code=x["stock_code"]),
                     value=f"{cur:.0f}" if cur else "",
                     key=f"pub_sub_{x['stock_code']}_{key}",
                 )
             for x in getattr(o, "assocs", []):
                 cur = (u.get("sub_close") or {}).get(x["stock_code"])
                 subs[x["stock_code"]] = st.text_input(
-                    f"상장 관계기업 종가(원): {x.get('name', '')}({x['stock_code']})",
+                    t("pub.assoc_close", name=x.get("name", ""), code=x["stock_code"]),
                     value=f"{cur:.0f}" if cur else "",
                     key=f"pub_as_{x['stock_code']}_{key}",
                 )
@@ -346,12 +346,12 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                 q1, q2 = st.columns(2)
                 prefs[p] = {
                     "close": q1.text_input(
-                        f"상장 우선주 {p} 종가(원)",
+                        t("pub.pref_close", p=p),
                         value=f"{cur['close']:.0f}" if cur.get("close") else "",
                         key=f"pub_pc_{p}_{key}",
                     ),
                     "listed": q2.text_input(
-                        f"상장 우선주 {p} 상장주식수", value=str(cur.get("listed") or ""), key=f"pub_pl_{p}_{key}"
+                        t("pub.pref_listed", p=p), value=str(cur.get("listed") or ""), key=f"pub_pl_{p}_{key}"
                     ),
                 }
         ok = st.form_submit_button(t("pub.save"), type="primary")

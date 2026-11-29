@@ -69,24 +69,47 @@ def beta_title(m: dict) -> str:
     return f"표 B. 피어 베타 회귀 결과 (주간 2년, {f'{ix} 지수' if ix else '지수 미확인'}, 한국거래소 통계정보 기반 계산값 · 시계열 없음)"
 
 
+# KVI2 R3-5 3-3: the cover in the v4 look (app/wb/tokens.V4 colours; Excel keeps 맑은 고딕, the font every Korean Windows
+# Excel has). Presentation only: the same cells, the same two formulas (B17 현재 선택, B18 master check), the same four
+# input cells (B21:B24) and no defined name here - the numbers of the model do not move (RF / JW name values: diff 0).
+V4_TEXT, V4_TEXT2, V4_LINE, V4_LINE_IN = "#1C1B1A", "#5C5853", "#E7E4E0", "#F0EEEB"
+V4_ACCENT, V4_ACCENT_BG, V4_ACCENT_TEXT, V4_BG = "#C2410C", "#FFF3EB", "#9A3412", "#F7F6F4"
+FS_PERIOD = {"06": "반기", "03": "1분기", "09": "3분기"}
+
+
+def fs_basis(m: dict) -> str:
+    """R3-5 3-2: '재무 기준: 2026 반기(LTM)' from the meta (LTM year + the balance-sheet month); a December balance sheet is
+    the business year itself ('2025 사업연도')."""
+    mm = str(m.get("bs_date", ""))[5:7]
+    y = m.get("ltm_year") or str(m.get("bs_date", ""))[:4]
+    return f"재무 기준: {y} {FS_PERIOD[mm]}(LTM)" if mm in FS_PERIOD else f"재무 기준: {y} 사업연도"
+
+
 def cover(c: Ctx):
     d, s = c.d, c.sheet("Cover")
     m = d["meta"]
-    s.widths({0: 3, 1: 28, 2: 70})
-    s.text(1, 1, f"{m['name']} ({m['stock_code']}) 주식가치 산정 모델 (자동 생성 초안)", "title")
+    s.widths({0: 3, 1: 24, 2: 84})
+    s.text(0, 1, "Korea Valuation Insights", "label", font_color=V4_ACCENT, bold=True, font_size=9)
+    s.ws.set_row(1, 28)
+    s.text(
+        1, 1, f"{m['name']} ({m['stock_code']}) 주식가치 산정 모델 (자동 생성 초안)", "title", font_size=16, font_color=V4_TEXT
+    )
+    s.ws.set_row(2, 22)
     s.text(
         2,
         1,
         "자동 생성 초안. 기계적 가치산정 결과이며 전문가 판단을 거친 가치평가(평가보고서)가 아님. 투자 권유 아님",
         "bold",
-        font_color="#C00000",
+        font_color=V4_ACCENT_TEXT,
+        bg_color=V4_ACCENT_BG,
     )
+    s.ws.write_blank(2, 2, None, c.book.fmt("label", "gen", bg_color=V4_ACCENT_BG))
     if d.get("example_label"):  # P7-D public mode with the screen's round example prices
-        s.text(3, 1, d["example_label"], "bold", font_color="#C00000")
+        s.text(3, 1, d["example_label"], "bold", font_color=V4_ACCENT_TEXT)
     rows = [
         ("평가대상", cover_target(m)),
         ("평가기준일", m["as_of"]),
-        ("재무 기준일", f"{m['bs_date']} (반기보고서)"),
+        ("재무 기준일", f"{m['bs_date']} (반기보고서) · {fs_basis(m)}"),
         ("기준가치", "주당 내재가치 추정(가치산정, 가정 하의 예시). '공정가치'(K-IFRS 1113·자본시장법 공정가액)가 아님"),
         ("평가 전제", (d.get("engagement") or {}).get("premise", "계속기업")),
         ("목적", (d.get("engagement") or {}).get("excel_purpose", "방법론 예시·교육(실제 거래·공시용 아님)")),
@@ -104,18 +127,20 @@ def cover(c: Ctx):
         ),
         ("생성", f"src/excel/build.py ← {d['cfg_label']} (P4, 엔진 형태 {d['type']}). 결과 확인: Checks 시트의 master check"),
     ]
+    rule = {"bottom": 1, "bottom_color": V4_LINE_IN}
     for i, (k, v) in enumerate(rows):
-        s.text(4 + i, 1, k, "bold")
-        s.text(4 + i, 2, v, "wrap")
-    s.text(16, 1, "현재 선택", "bold")
+        s.text(4 + i, 1, k, "label", font_color=V4_TEXT2, **rule)
+        s.text(4 + i, 2, v, "wrap", font_color=V4_TEXT, **rule)
+    s.text(16, 1, "현재 선택", "bold", font_color=V4_TEXT, top=1, top_color=V4_LINE)
     s.fx(
         16, 2, '="시나리오: "&ScenSel&" / SRP: "&TEXT(SRP_Sel,"0.0%")&" / 주당 가치(Gordon): "&TEXT(PerShare,"#,##0")&"원"', "gen"
     )
-    s.text(17, 1, "master check", "bold")
+    s.text(17, 1, "master check", "bold", font_color=V4_TEXT)
     s.fx(17, 2, "=MasterCheck", "gen", bold=True)
-    s.text(19, 1, "사람이 작성할 칸", "bold")
+    s.text(19, 1, "사람이 작성할 칸", "bold", font_color=V4_TEXT, bg_color=V4_BG)
+    s.ws.write_blank(19, 2, None, c.book.fmt("label", "gen", bg_color=V4_BG))
     for i, t in enumerate(["평가방법 선택 근거", "주요 가정의 합리성", "평가상 한계", "검토자·검토일"]):
-        s.text(20 + i, 1, t)
+        s.text(20 + i, 1, t, "label", font_color=V4_TEXT2)
         s.ws.write_blank(20 + i, 2, None, c.book.fmt("input", "gen"))
         c.book.reg.inputs.append(("Cover", a1(20 + i, 2)))
 

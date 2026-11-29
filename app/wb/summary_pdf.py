@@ -111,99 +111,145 @@ def content(o, s, mode: str) -> dict:
 
 
 def build(o, s, mode: str) -> tuple[bytes, list[str]]:
-    """One A4 page; returns the PDF bytes and every text line drawn (in order)."""
+    """One A4 page in the v4 look (KVI2 R3-5 3-3: v4 colours, Pretendard, card blocks, the data-basis line of 3-2);
+    returns the PDF bytes and every text line drawn (in order). The content (values, rows) is content() as before."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+
+    from app.wb import basis
+    from app.wb.tokens import V4 as V
 
     matplotlib.rcParams["pdf.fonttype"] = 42
     fr, fb = _fonts()
     c = content(o, s, mode)
     lines: list[str] = []
     fig = plt.figure(figsize=(8.27, 11.69))
+    fig.patch.set_facecolor("white")
+    L, R = 0.06, 0.94  # page margins (figure fraction)
 
-    def tx(x, y, text, size=9, bold=False, color="#15171B", ha="left"):
+    def tx(x, y, text, size=9, bold=False, color=V["text"], ha="left"):
         lines.append(str(text))
         fig.text(x, y, str(text), fontproperties=fb if bold else fr, fontsize=size, color=color, ha=ha, va="top")
 
-    tx(0.06, 0.965, f"{c['name']} ({c['code']}) · Valuation Summary", 15, True)
+    def box(x, y, w, h, face=V["card"], edge=V["card_line"], r=0.006):
+        fig.add_artist(
+            FancyBboxPatch(
+                (x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", transform=fig.transFigure,
+                facecolor=face, edgecolor=edge, linewidth=0.8,
+            )
+        )  # fmt: skip
+
+    def rule(y, x0=L, x1=R, color=V["card_line"]):
+        fig.add_artist(Rectangle((x0, y), x1 - x0, 0.0008, transform=fig.transFigure, facecolor=color, edgecolor="none"))
+
+    def section(y, title, right=""):
+        tx(L, y, title, 11, True)
+        if right:
+            tx(R, y + 0.001, right, 8, ha="right", color=V["text_2"])
+        rule(y - 0.021)
+
+    # brand row: logo mark + name (left), draft chip (right)
+    fig.add_artist(Rectangle((L, 0.962), 0.012, 0.0085, transform=fig.transFigure, facecolor=V["accent"], edgecolor="none"))
+    tx(L + 0.018, 0.9725, "Korea Valuation Insights", 8.5, True, V["text_2"])
+    box(R - 0.105, 0.9605, 0.105, 0.0135, face=V["accent_bg"], edge=V["accent_bg"], r=0.004)
+    tx(R - 0.0525, 0.9715, "자동 생성 초안", 8, True, V["accent_bg_text"], "center")
+    # title and the data basis line (3-2)
+    tx(L, 0.948, f"{c['name']} ({c['code']}) · Valuation Summary", 16, True)
     tx(
-        0.06,
-        0.935,
-        f"평가기준일 {c['as_of']} · 재무 {c['bs_date']} · {c['market']} · 세션 v{c['version']} · {c['status']}",
-        9,
-        color="#5A5E66",
+        L,
+        0.921,
+        f"평가기준일 {c['as_of']} · {basis.label(o.cfg, 'ko')} · 재무상태표 {c['bs_date']} · {c['market']} · "
+        f"세션 v{c['version']} · {c['status']}",
+        8.5,
+        color=V["text_2"],
     )
-    tx(0.94, 0.965, "자동 생성 초안", 9, True, "#9A3412", "right")
-    # KPI
+    # KPI cards (3 x 2)
+    cw, ch, gap = 0.284, 0.052, 0.014
     for i, (k, v) in enumerate(c["kpi"]):
-        x = 0.06 + (i % 3) * 0.30
-        y = 0.895 - (i // 3) * 0.06
-        tx(x, y, k, 8, color="#5A5E66")
-        tx(x, y - 0.018, v, 13, True)
+        x = L + (i % 3) * (cw + gap)
+        y = 0.845 - (i // 3) * (ch + 0.010)
+        box(x, y, cw, ch)
+        tx(x + 0.012, y + ch - 0.010, k, 8, color=V["text_2"])
+        held = c["hold"] and i in (0, 1, 2)
+        tx(x + 0.012, y + ch - 0.027, v, 13, True, V["out"] if held else V["text"])
     # football field
-    tx(0.06, 0.76, "평가방법별 주당가치 (Football Field)", 11, True)
+    section(0.765, "평가방법별 주당가치 (Football Field)")
     ff = c["football"]
     rows = [x for x in ff["rows"] if F.ok(x.get("lo")) and F.ok(x.get("hi"))]
-    ax = fig.add_axes([0.24, 0.56, 0.68, 0.18])
+    ax = fig.add_axes([0.25, 0.575, 0.67, 0.16])
+    ax.set_facecolor("white")
     lab = []
     for j, x in enumerate(rows):
-        ax.barh(j, x["hi"] - x["lo"], left=x["lo"], height=0.5, color="#F7C9A6" if x["kind"] == "dcf" else "#D9DAD6")
+        ax.barh(j, x["hi"] - x["lo"], left=x["lo"], height=0.5, color=V["chart_dcf"] if x["kind"] == "dcf" else V["chart_peer"])
         if F.ok(x.get("rep")):
-            ax.plot([x["rep"], x["rep"]], [j - 0.3, j + 0.3], color="#15171B", lw=1.2)
+            ax.plot([x["rep"], x["rep"]], [j - 0.3, j + 0.3], color=V["chart_line"], lw=1.4)
         lab.append(f"{x['label']} · {x['sub']}")
         lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}")
     if F.ok(ff.get("price")):
-        ax.axvline(ff["price"], color="#C2410C", lw=1, ls="--")
+        ax.axvline(ff["price"], color=V["chart_mark"], lw=1, ls="--")
         lines.append(f"주가 {F.won0(ff['price'])}")
     ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels(lab, fontproperties=fr, fontsize=8)
+    ax.set_yticklabels(lab, fontproperties=fr, fontsize=8, color=V["text"])
     ax.invert_yaxis()
     for t in ax.get_xticklabels():
         t.set_fontproperties(fr)
         t.set_fontsize(7)
+        t.set_color(V["text_2"])
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _p: f"{v:,.0f}"))
-    for sp in ("top", "right"):
+    ax.grid(axis="x", color=V["card_line_in"], lw=0.6)
+    ax.set_axisbelow(True)
+    for sp in ("top", "right", "left"):
         ax.spines[sp].set_visible(False)
+    ax.spines["bottom"].set_color(V["card_line"])
+    ax.tick_params(colors=V["text_2"], length=0)
     tx(
-        0.24,
-        0.527,
+        0.25,
+        0.553,
         "막대 = 범위(DCF Bear~Bull, Peer 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
         + ("입력" if mode == "public" else "기준일")
         + ")",
         7,
-        color="#5A5E66",
+        color=V["text_2"],
     )
-    # judgements
-    tx(0.06, 0.505, "주요 판단 (영향 순 상위 5)", 11, True)
-    tx(0.94, 0.505, "주당 영향(원, 자동 초안 기준)", 8, ha="right", color="#5A5E66")  # P7-U5 U5-5
-    y = 0.48
+    # judgements (table)
+    section(0.525, "주요 판단 (영향 순 상위 5)", "주당 영향(원, 자동 초안 기준)")  # P7-U5 U5-5
+    y = 0.494
     for cat, item, status, imp in c["judgements"] or [("", "판단 항목 없음", "", None)]:
-        tx(0.06, y, cat, 8, color="#5A5E66")
+        tx(L, y, cat, 8, color=V["text_2"])
         tx(0.22, y, item, 8)
-        tx(0.74, y, status, 8)
-        tx(0.94, y, F.signed(imp) + "원" if F.ok(imp) else "—", 8, ha="right")
-        y -= 0.022
-    # sensitivity
-    tx(0.06, 0.37, "민감도 · WACC × 영구성장률 (주당, 원)", 11, True)
+        tx(0.74, y, status, 8, color=V["text_2"])
+        tx(R, y, F.signed(imp) + "원" if F.ok(imp) else "—", 8, ha="right")
+        rule(y - 0.017, color=V["card_line_in"])
+        y -= 0.023
+    # sensitivity (3 x 3 around the base, base cell in the accent background)
+    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)")
     gr = c["grid"]
     if gr:
-        tx(0.06, 0.345, "g \\ WACC", 8, color="#5A5E66")
+        tx(L, 0.34, "g \\ WACC", 8, color=V["text_2"])
         for j, h in enumerate(gr["cols"]):
-            tx(0.30 + j * 0.16, 0.345, h, 8, color="#5A5E66", ha="right")
+            tx(0.32 + j * 0.16, 0.34, h, 8, color=V["text_2"], ha="right")
         for i, (rl, rv) in enumerate(zip(gr["rows"], gr["vals"])):
-            yy = 0.322 - i * 0.022
-            tx(0.06, yy, rl, 8)
+            yy = 0.317 - i * 0.023
+            tx(L, yy, rl, 8)
             for j, v in enumerate(rv):
-                tx(0.30 + j * 0.16, yy, F.won0(v) if F.ok(v) else "계산 불가", 8, (i, j) == gr["center"], ha="right")
+                center = (i, j) == gr["center"]
+                if center:
+                    box(0.32 + j * 0.16 - 0.115, yy - 0.017, 0.125, 0.0195, face=V["accent_bg"], edge=V["accent_bg"], r=0.003)
+                tx(
+                    0.32 + j * 0.16, yy, F.won0(v) if F.ok(v) else "계산 불가", 8, center,
+                    V["accent_bg_text"] if center else V["text"], "right",
+                )  # fmt: skip
     else:
-        tx(0.06, 0.345, "계산 불가", 8, color="#5A5E66")
-    # sources and disclaimer
-    tx(0.06, 0.235, "출처", 11, True)
+        tx(L, 0.34, "계산 불가", 8, color=V["text_2"])
+    # sources and disclaimer (grey block)
+    section(0.235, "출처")
     for i, src in enumerate(c["sources"]):
-        tx(0.06, 0.21 - i * 0.02, src, 8, color="#5A5E66")
-    tx(0.06, 0.10, DISCLAIMER, 7.5, color="#9A3412")
+        tx(L, 0.205 - i * 0.02, src, 8, color=V["text_2"])
+    box(L, 0.082, R - L, 0.032, face=V["bg"], edge=V["card_line"], r=0.004)
+    tx(L + 0.012, 0.106, DISCLAIMER, 7.5, color=V["text_2"])
     buf = io.BytesIO()
     fig.savefig(
         buf,
