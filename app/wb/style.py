@@ -352,8 +352,29 @@ def _r35_css() -> str:
 """
 
 
+def _r39_css() -> str:
+    """KVI2 R3-9 (config/r3_9.yaml item 18, scripts/audit/text_fit.py): Korean text that was cut by an ellipsis - review
+    buttons, the scroll bar's tab name, the sensitivity grid values and its corner. A block of its own after the old
+    stylesheet (that one stays byte for byte, R2)."""
+    return """
+/* KVI2 R3-9 (item 18): 「해당 없음」 was cut at 768 px - the three review buttons get smaller there, never an ellipsis */
+[class*="st-key-evm_"] button p { overflow: visible !important; text-overflow: clip !important; }
+@media (max-width: 1099px) { [class*="st-key-evm_"] button { padding: 0 3px !important; } [class*="st-key-evm_"] button p { font-size: 11.5px !important; } }
+.st-key-minibar [data-testid="stPopoverButton"] p, .st-key-minibar [data-testid="stPopoverButton"] div { overflow: visible !important;
+  text-overflow: clip !important; white-space: nowrap; }
+@media (max-width: 1099px) { .st-key-minibar [data-testid="stPopoverButton"] p { font-size: 12px !important; letter-spacing: -0.2px; } }
+/* KVI2 R3-9 (item 18): six-digit values (DL이앤씨 252,788) were cut in the narrow grid cells - smaller, never an ellipsis */
+@media (max-width: 1599px) { [class*="st-key-sc_"] button p { font-size: 10.5px !important; letter-spacing: -0.3px; }
+  [class*="st-key-sc_"] button { padding: 0 !important; } }
+@media (max-width: 640px) { [class*="st-key-sc_"] button p { font-size: 9.5px !important; letter-spacing: -0.4px; }
+  [class*="st-key-sc_"] button { padding: 0 !important; } }
+[class*="st-key-sc_"] button p, [class*="st-key-sc_"] button > div { overflow: visible !important; text-overflow: clip !important; }
+.wb-sg-h:not(.r) { white-space: normal; line-height: 1.2; overflow: visible; }  /* KVI2 R3-9: the corner of the grid (growth x margin) wraps */
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

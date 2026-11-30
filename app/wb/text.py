@@ -227,47 +227,18 @@ def mrp_source_label(s: str) -> str:
 
 
 # ---------------------------------------------------------------- P7-C3 polish plain_words: no internal codes on screen
-PLAIN = [
-    (re.compile(r"\(?config/[\w/.\-]+\.yaml(?:\s+[\w.\-]+)*\)?"), "(자동 진단 규칙)"),
-    (re.compile(r"기본 경로 v1\s*\(대안\)"), "3년 평균 방식(이전 기본값)"),
-    (re.compile(r"기본 경로 v1"), "3년 평균 방식(이전 기본값)"),
-    (re.compile(r"\bv1:\s*"), "3년 평균 방식: "),
-    (re.compile(r"\bv1\b"), "3년 평균 방식"),
-    (re.compile(r"mechanical_v2|\bv2\b"), "기본 방식"),
-    (re.compile(r"D6\s*적용\s*규칙|D6\s*규칙|\(D6\)|\bD6\b"), "비슷한 거래 이웃 방식 규칙"),
-    (re.compile(r"\bN/M\b"), "계산 불가(대상 지표 ≤ 0)"),
-    (re.compile(r"피어"), "Peer"),  # P7-U1 glossary: 'Peer' only on screen
-    (re.compile(r"하위 25%"), "1사분위 이하"),
-    (re.compile(r"상위 25%"), "3사분위 이상"),
-    (re.compile(r"\bq25\b"), "1사분위"),
-    (re.compile(r"\bq75\b"), "3사분위"),
-    (re.compile(r"\b[A-Z]\d?[a-z]?-F\d+\b"), "(수정 규칙)"),
-    (re.compile(r"\bP\d-[A-Z]\d?[a-z]?\b"), "(개발 단계)"),
-    (re.compile(r"\bG\d+[a-z]?_[a-z_]+\b"), "(게이트 규칙)"),
-    (
-        re.compile(r"\b(ranking|review_ranked|peer_relax|short_history|basis_fill|exception_policy|mistag\.text_rule)\b"),
-        "자동 진단",
-    ),
-]
-CODE_RE = re.compile(
-    r"config/[\w/.\-]+\.yaml|\bD6\b|\bN/M\b|(?:경로|방식)\s*v[12]\b|\bv[12]\s*(?:경로|방식)|mechanical"
-    r"|\b[A-Z]\d?[a-z]?-F\d+\b|\bP\d-[A-Z]\d?[a-z]?\b"
-    r"|\bG\d+[a-z]?_[a-z_]+\b|\bpremium_range\b|\breview_ranked\b"
-)
+# KVI2 R3-9: the table moved to src/workbench/display.py (one dictionary for the screen, the Excel model, the report and
+# the 1-page summary); the names stay importable from here
+from src.workbench.display import CODE_RE, PLAIN, codes_in, name, plain_words  # noqa: E402,F401
 
 
-def plain_words(s):
-    """Internal codes in auto-draft texts -> plain words (config/p7c3.yaml polish.plain_words)."""
-    if not isinstance(s, str):
-        return s
-    for pat, rep in PLAIN:
-        s = pat.sub(rep, s)
-    return s
+def jname(s):
+    """A judgement text on the screen: the R3-9 names on Korean screens (display.name); English screens keep the engine
+    text with plain words only - the engine sentences are translated later as a whole, and a renamed Korean name would
+    be a new Korean word on an English screen."""
+    from app.wb.i18n import lang
 
-
-def codes_in(text: str) -> list[str]:
-    """Internal code strings left in a rendered screen text (test: empty)."""
-    return sorted(set(m.group(0) for m in CODE_RE.finditer(text or "")))
+    return name(s) if lang() == "ko" else plain_words(s)
 
 
 def plain_label(s: str) -> str:

@@ -1,13 +1,18 @@
 """Company table of the home screen, A안 = st.dataframe with row selection (KVI2 R2, config/r2.yaml R2-3; spec 5.3).
 
-    order(rows, sort)                    rows in one of SORTS: 'ps_desc' (default), 'ps_asc', 'name'
+    order(rows, sort)                    rows in one of SORTS: 'name' (default, KVI2 R3-9), 'ps_desc', 'ps_asc'
     frame(rows, lang)                    -> (DataFrame shown, DataFrame of details) in the spec's column order
-    render(rows, total, key, lang, ...)  -> the selected row's code (or None): the sort control, the table, 'N / 190곳
-                                            표시' and the selected row's detail line
+    render(rows, total, key, lang, ...)  -> the code of the company whose name or 「열기 ›」 cell was clicked (or None):
+                                            the sort control, the table, 'N / 190곳 표시' and the clicked row's detail line
+
+KVI2 R3-9 (config/r3_9.yaml items 8 · 32 · 30 · 34 · 51): the table has no row checkbox any more - a click on the company
+name or on 「열기 ›」 opens it (cell selection; a click elsewhere only marks the cell), a small 표시 column says ★ and
+「작업 중」 (a session exists in this browser), held companies show 「—」 instead of a per-share number (the number and its
+breakdown are on the company's own screen) and, like excluded ones, sit at the bottom of the per-share orders.
 
 rows: dicts {name, code, market ('KOSPI'|'KOSDAQ'), path ('general'|'sotp'|'loss'|'nci'), status ('pass'|'hold'|'out'
 |'fail'), ps (DCF per share in 원 or None), ps_reason (why <= 0), need_price (SOTP: the value needs the price), check
-(the first judgement, may be long)}.
+(the short reason or the first judgement), fav (★), working (a session exists)}.
 
 Rules of the spec kept here (tests/test_r2.py, browser check scripts/audit/r2_table_sort.py):
 - values <= 0 show '0 이하' and stay at the bottom whatever the sort direction (decided 2026-11-28). The browser's own
@@ -37,8 +42,9 @@ from app.wb import fmt
 from app.wb import tokens as K
 from app.wb.i18n import t
 
-COLS = ["company", "code", "market", "path", "status", "ps", "check"]
-SORTS = ("ps_desc", "ps_asc", "name")
+COLS = ["company", "open", "mark", "code", "market", "path", "status", "ps", "check"]
+SORTS = ("name", "ps_desc", "ps_asc")  # KVI2 R3-9 (item 30): by name first - per-share values of different share counts
+OPEN_COLS = ("company", "open")  # a click on one of these cells opens the company
 ROW_H = K.V4_SIZE["row_h"]
 HEAD_H = K.V4_SIZE["head_h"]
 
@@ -52,8 +58,11 @@ def _num(v) -> float | None:
 
 
 def _group(r: dict) -> int:
-    """0 = a positive DCF value, 1 = SOTP (price needed), 2 = value <= 0 or missing, 3 = excluded (or, PC, no draft yet)."""
+    """0 = a positive DCF value, 1 = SOTP (price needed), 2 = value <= 0 or missing, 3 = held (no number in the list,
+    KVI2 R3-9), 4 = excluded (or, PC, no draft yet)."""
     if r.get("status") in ("out", "nodraft"):
+        return 4
+    if r.get("status") == "hold":
         return 3
     if r.get("need_price"):
         return 1
@@ -63,7 +72,7 @@ def _group(r: dict) -> int:
 
 def order(rows: list[dict], sort: str = "ps_desc") -> list[dict]:
     """Rows in the chosen order. DCF orders: positive values high-to-low ('ps_desc') or low-to-high ('ps_asc'), then SOTP,
-    then values <= 0 (by value, high to low), then excluded - in both directions. 'name': by company name."""
+    then values <= 0 (by value, high to low), then held, then excluded - in both directions. 'name': by company name."""
     if sort not in SORTS:
         raise ValueError(sort)
     if sort == "name":
@@ -85,8 +94,10 @@ def order(rows: list[dict], sort: str = "ps_desc") -> list[dict]:
 def ps_cell(r: dict, lang: str | None = None) -> tuple[str, str]:
     """(text shown, detail for the selection line) of one DCF per-share cell."""
     g = _group(r)
-    if g == 3:
+    if g == 4:
         return "", ""
+    if g == 3:  # KVI2 R3-9 (item 51, user decision): a held company shows no number in the list - its reason instead
+        return t("num.na", lang), t("home.ps_hold", lang)
     if g == 1:
         return t("num.need_price", lang), t("num.need_price", lang)
     x = _num(r.get("ps"))
@@ -106,6 +117,8 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
         data.append(
             {
                 lab["company"]: r.get("name", ""),
+                lab["open"]: t("home.open_out" if st_ == "out" else "home.open", lang),
+                lab["mark"]: mark(r, lang),
                 lab["code"]: r.get("code", ""),
                 lab["market"]: r.get("market", ""),
                 lab["path"]: t(f"path.{r['path']}", lang) if r.get("path") else "",
@@ -125,6 +138,11 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
             }
         )
     return pd.DataFrame(data, columns=[lab[c] for c in COLS]), pd.DataFrame(det)
+
+
+def mark(r: dict, lang: str | None = None) -> str:
+    """The small 표시 cell: ★ (favourite) and 「작업 중」 (a session of this company exists in this browser)."""
+    return " ".join(x for x in ("★" if r.get("fav") else "", t("home.working", lang) if r.get("working") else "") if x)
 
 
 STATUS_COLOUR = {"pass": "pass", "hold": "hold", "out": "out", "fail": "fail"}  # V4 token per status (spec 1.1)
@@ -157,17 +175,30 @@ def styled(df: pd.DataFrame, meta: pd.DataFrame):
     return df.style.apply(_row, axis=1)
 
 
+# KVI2 R3-9 (item 18): column widths in px per language - measured with the grid's font (scripts/audit/text_fit.py grid):
+# 「종목코드」 and 「평가 경로」 headers were cut at Streamlit's 'small' (75 px); English words are longer
+COL_W = {
+    "ko": {"open": 64, "mark": 74, "code": 86, "market": 75, "path": 94, "status": 75, "ps": 130},
+    "en": {"open": 74, "mark": 104, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
+}
+
+
 def column_config(lang: str | None = None) -> dict:
     import streamlit as st
 
     c = {k: t(f"home.col.{k}", lang) for k in COLS}
+    from app.wb.i18n import lang as _cur
+
+    w = COL_W.get(lang or _cur(), COL_W["ko"])
     return {
-        c["company"]: st.column_config.TextColumn(c["company"], pinned=True, width="medium"),
-        c["code"]: st.column_config.TextColumn(c["code"], width="small"),
-        c["market"]: st.column_config.TextColumn(c["market"], width="small"),
-        c["path"]: st.column_config.TextColumn(c["path"], help=t("home.col.path_tip", lang), width="small"),
-        c["status"]: st.column_config.TextColumn(c["status"], help=t("home.col.status_tip", lang), width="small"),
-        c["ps"]: st.column_config.TextColumn(c["ps"], help=t("home.col.ps_tip", lang), width=130, alignment="right"),
+        c["company"]: st.column_config.TextColumn(c["company"], pinned=True, width="medium", help=t("home.col.company_tip", lang)),
+        c["open"]: st.column_config.TextColumn(c["open"], pinned=True, width=w["open"], help=t("home.col.open_tip", lang)),
+        c["mark"]: st.column_config.TextColumn(c["mark"], width=w["mark"], help=t("home.col.mark_tip", lang)),
+        c["code"]: st.column_config.TextColumn(c["code"], width=w["code"]),
+        c["market"]: st.column_config.TextColumn(c["market"], width=w["market"]),
+        c["path"]: st.column_config.TextColumn(c["path"], help=t("home.col.path_tip", lang), width=w["path"]),
+        c["status"]: st.column_config.TextColumn(c["status"], help=t("home.col.status_tip", lang), width=w["status"]),
+        c["ps"]: st.column_config.TextColumn(c["ps"], help=t("home.col.ps_tip", lang), width=w["ps"], alignment="right"),
         c["check"]: st.column_config.TextColumn(c["check"], help=t("home.col.check_tip", lang), width="large"),
     }
 
@@ -190,8 +221,8 @@ def render(
 
     if sort is None:
         labels = {s: t(f"home.sort.{s}", lang) for s in SORTS}
-        pick = kit.segment(list(labels.values()), f"sort_{key}", default=labels["ps_desc"], label=t("home.sort.label", lang))
-        sort = next((s for s, lb in labels.items() if lb == pick), "ps_desc")
+        pick = kit.segment(list(labels.values()), f"sort_{key}", default=labels["name"], label=t("home.sort.label", lang))
+        sort = next((s for s, lb in labels.items() if lb == pick), "name")
     rows = order(rows, sort)
     df, meta = frame(rows, lang)
     h = HEAD_H + ROW_H * max(1, min(len(df), FILL_MAX if fill else max_rows)) + 3
@@ -199,10 +230,10 @@ def render(
     with box:
         ev = _grid(df, meta, lang, h, key, sort)
     st.markdown(f'<div class="kv-check-h">{t("home.count", lang, n=len(df), total=total)}</div>', unsafe_allow_html=True)
-    sel = list(getattr(getattr(ev, "selection", None), "rows", []) or [])
-    if not sel:
+    row = clicked_row(ev, {t(f"home.col.{k}", lang) for k in OPEN_COLS})
+    if row is None:
         return None
-    m = meta.iloc[sel[0]]
+    m = meta.iloc[row]
     if not detail:
         return m["code"]
     detail = " · ".join(x for x in (m["ps_detail"], m["check"]) if x)
@@ -211,6 +242,20 @@ def render(
         unsafe_allow_html=True,
     )
     return m["code"]
+
+
+def clicked_row(ev, open_labels: set[str]) -> int | None:
+    """The row of a clicked company-name or 「열기 ›」 cell (Streamlit cell selection: [(row position, column name)]); a
+    click on any other cell opens nothing."""
+    cells = list(getattr(getattr(ev, "selection", None), "cells", []) or [])
+    for c in cells:
+        try:
+            r, col = c[0], c[1]
+        except (TypeError, IndexError, KeyError):
+            continue
+        if col in open_labels:
+            return int(r)
+    return None
 
 
 FILL_MAX = 400  # rows drawn into the grid when it fills the screen (the public list has 190)
@@ -226,7 +271,8 @@ def _grid(df, meta, lang, h, key, sort):
         height=h,
         row_height=ROW_H,
         on_select="rerun",
-        selection_mode=["single-row", "single-column"],  # a column mode turns off the browser's header sort
+        # KVI2 R3-9: a cell click (no row checkbox); a column mode still turns off the browser's header sort
+        selection_mode=["single-cell", "single-column"],
         key=f"kvtable_{key}_{sort}",
         width="stretch",
     )

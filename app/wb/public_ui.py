@@ -248,6 +248,83 @@ def calculator(mode: str | None = None) -> None:
     _calc_body()
 
 
+def company_inputs(o, s, mode: str) -> dict:
+    """KVI2 R3-9 (item 46): calculator inputs from the open company's current version - the discount-rate parts, g, the
+    LTM revenue as the base revenue, EV − 주식가치 as 순차입금 (net debt, non-operating assets and minority interest
+    together) and the common shares. The forecast path (growth / margin) stays the person's: the calculator's simple path
+    is not the engine's. Values only - the session is not changed. Amounts in 억원 as the calculator."""
+    from app.wb import model as M
+    from src.valuation.assumptions import rf_code
+    from src.valuation.company_dcf import ltm
+
+    r = M.result(o, s, mode)
+    c = o.ctx.c
+    tenor = int(M.current_value(o, s, "rf_tenor") or 5)
+    codes = (c.led.get("risk_free") or {}).get("tenor_codes") or {}
+    rf = c.rates.get(codes.get(tenor) or codes.get(str(tenor)) or rf_code(c.led))
+    out = {
+        "rf": rf,
+        "mrp": M.current_value(o, s, "mrp"),
+        "beta_u": r.get("beta_u"),
+        "srp": r.get("srp"),
+        "de": r.get("de"),
+        "kd": r.get("kd"),
+        "tax": (c.cfg.get("beta") or {}).get("tax"),
+        "g": M.current_value(o, s, "g_terminal"),
+        "revenue0": ltm(c, "revenue"),
+        "first_year": int(str(o.cfg["meta"]["as_of"])[:4]) + 1,
+        "net_debt": (r["ev"] - r["equity"]) if r.get("ev") is not None and r.get("equity") is not None else None,
+        "shares": float(c.market.get("common_out") or c.market.get("shares_out") or 0) or None,
+    }
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def _fill_button() -> None:
+    """「지금 회사 값으로 채우기」 when a session is open (its sid in the address): fills the boxes, calculates nothing else."""
+    from app.wb import model as M
+    from app.wb import nav
+    from app.wb.i18n import t
+
+    c = nav.state(M.public_deploy())
+    if not c.sid:
+        return
+    try:
+        s = M.load(c.sid)
+    except FileNotFoundError:
+        return
+
+    def go():
+        from app.wb.nav import _opened
+
+        o = _opened(c.sid, M.open_key(s), M.no_db(), str(M.S.workspace() or ""))
+        s2 = s
+        if c.mode == "public" and not s.get("public_inputs"):  # never opened yet: the example prices, as opening does
+            s2 = {**s, "public_inputs": M.example_inputs(o)}  # a copy - the session file is not written
+        try:
+            _fill(company_inputs(o, s2, c.mode))
+        except M.NeedInput:
+            st.session_state["calc_fill_err"] = t("pdf.need_input")
+
+    st.button(f"{t('calc.fill')} · {s['name']}", key="calc_fill", on_click=go, help=t("calc.fill_tip"))
+    err = st.session_state.pop("calc_fill_err", None)
+    if err:
+        st.info(err)
+
+
+CALC_KEYS = {  # calculator input key -> (session state key, x100 for %)
+    "revenue0": ("calc_rev0", False), "first_year": ("calc_first", False), "rf": ("calc_rf", True), "mrp": ("calc_mrp", True),
+    "beta_u": ("calc_bu", False), "srp": ("calc_srp", True), "de": ("calc_de", False), "kd": ("calc_kd", True),
+    "tax": ("calc_tax", True), "g": ("calc_g", True), "net_debt": ("calc_nd", False), "shares": ("calc_sh", False),
+}  # fmt: skip
+
+
+def _fill(vals: dict) -> None:
+    for k, v in vals.items():
+        sk, pct = CALC_KEYS[k]
+        st.session_state[sk] = int(v) if k == "first_year" else float(v) * (100 if pct else 1)
+    st.session_state["calc_filled"] = True
+
+
 def _calc_body(back: str | None = None) -> None:
     import pandas as pd
 
@@ -261,41 +338,65 @@ def _calc_body(back: str | None = None) -> None:
     W.page_head(t("calc.title"), t("calc.sub"))
     if back:
         st.markdown(t("calc.back", m=back))
+    _fill_button()
     D = DEFAULTS
+    # KVI2 R3-9: defaults in the session state, not value= (「지금 회사 값으로 채우기」 writes the same keys before the
+    # boxes are drawn; with value= Streamlit would warn that a box had two starting values)
+    st.session_state.setdefault("calc_rev0", D["revenue0"])
+    st.session_state.setdefault("calc_first", D["first_year"])
+    st.session_state.setdefault("calc_dna", D["dna_pct"] * 100)
+    st.session_state.setdefault("calc_capex", D["capex_pct"] * 100)
+    st.session_state.setdefault("calc_nwc", D["nwc_pct"] * 100)
+    st.session_state.setdefault("calc_rf", D["rf"] * 100)
+    st.session_state.setdefault("calc_mrp", D["mrp"] * 100)
+    st.session_state.setdefault("calc_bu", D["beta_u"])
+    st.session_state.setdefault("calc_srp", D["srp"] * 100)
+    st.session_state.setdefault("calc_de", D["de"])
+    st.session_state.setdefault("calc_kd", D["kd"] * 100)
+    st.session_state.setdefault("calc_tax", D["tax"] * 100)
+    st.session_state.setdefault("calc_g", D["g"] * 100)
+    st.session_state.setdefault("calc_exm", D["exit_multiple"])
+    st.session_state.setdefault("calc_mid", D["mid_year"])
+    st.session_state.setdefault("calc_nd", D["net_debt"])
+    st.session_state.setdefault("calc_sh", D["shares"])
     cg, cm = t("calc.col.growth"), t("calc.col.margin")
     with st.container(key="calcrow"):
         left, right = st.columns([3, 2], gap="medium")
     with left:
         with ui.card("calc_path", kit.esc(t("calc.path"))):
             c = st.columns(2)
-            rev0 = c[0].number_input(t("calc.in.rev0"), value=D["revenue0"], min_value=0.0, step=100.0, key="calc_rev0")
+            rev0 = c[0].number_input(t("calc.in.rev0"), min_value=0.0, step=100.0, key="calc_rev0")
             first = c[1].number_input(
-                t("calc.in.first"), value=D["first_year"], min_value=2000, max_value=2100, step=1, key="calc_first"
+                t("calc.in.first"), min_value=2000, max_value=2100, step=1, key="calc_first"
             )
             path = pd.DataFrame({cg: [g * 100 for g in D["growth"]], cm: [m * 100 for m in D["margin"]]})
             # the old key 'path' in Korean; the English column names get their own editor state
             path = st.data_editor(path, num_rows="dynamic", width="stretch", key="path" if lang() == "ko" else f"path_{lang()}")
             path = path.dropna()
             c = st.columns(3)
-            dna = c[0].number_input(t("calc.in.dna"), value=D["dna_pct"] * 100, step=0.5, key="calc_dna")
-            capex = c[1].number_input(t("calc.in.capex"), value=D["capex_pct"] * 100, step=0.5, key="calc_capex")
-            nwc = c[2].number_input(t("calc.in.nwc"), value=D["nwc_pct"] * 100, step=1.0, key="calc_nwc")
+            dna = c[0].number_input(t("calc.in.dna"), step=0.5, key="calc_dna")
+            capex = c[1].number_input(t("calc.in.capex"), step=0.5, key="calc_capex")
+            nwc = c[2].number_input(t("calc.in.nwc"), step=1.0, key="calc_nwc")
         with ui.card("calc_disc", kit.esc(t("calc.disc"))):
             c = st.columns(4)
-            rf = c[0].number_input(t("calc.in.rf"), value=D["rf"] * 100, step=0.1, key="calc_rf")
-            mrp = c[1].number_input(t("calc.in.mrp"), value=D["mrp"] * 100, step=0.5, key="calc_mrp")
-            bu = c[2].number_input(t("calc.in.bu"), value=D["beta_u"], step=0.05, key="calc_bu")
-            srp = c[3].number_input(t("calc.in.srp"), value=D["srp"] * 100, step=0.5, key="calc_srp")
+            rf = c[0].number_input(t("calc.in.rf"), step=0.1, key="calc_rf")
+            mrp = c[1].number_input(t("calc.in.mrp"), step=0.5, key="calc_mrp")
+            bu = c[2].number_input(t("calc.in.bu"), step=0.05, key="calc_bu")
+            srp = c[3].number_input(t("calc.in.srp"), step=0.5, key="calc_srp")
             c = st.columns(4)
-            de = c[0].number_input(t("calc.in.de"), value=D["de"], min_value=0.0, step=0.05, key="calc_de")
-            kd = c[1].number_input(t("calc.in.kd"), value=D["kd"] * 100, step=0.25, key="calc_kd")
-            tax = c[2].number_input(t("calc.in.tax"), value=D["tax"] * 100, step=1.0, key="calc_tax")
-            g = c[3].number_input(t("calc.in.g"), value=D["g"] * 100, step=0.25, key="calc_g")
+            de = c[0].number_input(t("calc.in.de"), min_value=0.0, step=0.05, key="calc_de")
+            kd = c[1].number_input(t("calc.in.kd"), step=0.25, key="calc_kd")
+            tax = c[2].number_input(t("calc.in.tax"), step=1.0, key="calc_tax")
+            g = c[3].number_input(t("calc.in.g"), step=0.25, key="calc_g")
             c = st.columns(4)
-            exm = c[0].number_input(t("calc.in.exm"), value=D["exit_multiple"], min_value=0.0, step=0.5, key="calc_exm")
-            mid = c[1].checkbox(t("calc.in.mid"), value=D["mid_year"], key="calc_mid")
-            nd = c[2].number_input(t("calc.in.nd"), value=D["net_debt"], step=10.0, key="calc_nd")
-            sh = c[3].number_input(t("calc.in.sh"), value=D["shares"], min_value=0.0, step=1000.0, key="calc_sh")
+            exm = c[0].number_input(t("calc.in.exm"), min_value=0.0, step=0.5, key="calc_exm")
+            mid = c[1].checkbox(t("calc.in.mid"), key="calc_mid")
+            nd = c[2].number_input(t("calc.in.nd"), step=10.0, key="calc_nd")
+            sh = c[3].number_input(
+                t("calc.in.sh"), min_value=0.0, step=1000.0, key="calc_sh", help=t("calc.sh_note")
+            )
+            if not sh:  # KVI2 R3-9 (item 46): the default 0 gives 「—」 per share - say why beside the box
+                st.markdown(f"<p class='wb-kpi-note'>{kit.esc(t('calc.sh_note'))}</p>", unsafe_allow_html=True)
 
     inp = {
         **D,
@@ -441,7 +542,6 @@ def banner() -> None:
 
 def session_files(c) -> None:
     from app.wb import model as M
-    from app.wb import nav
     from src.workbench import sessionfile as SF
 
     rows = M.sessions()
@@ -466,23 +566,59 @@ def session_files(c) -> None:
                 mime="application/json",
                 key=f"sf_dl_{pick}",
             )
-    up = st.file_uploader(t("sf.upload"), type=["json"], key="sf_up", help=t("sf.upload_tip"))
-    if up is not None and st.session_state.get("sf_done") != up.file_id:
+    upload_part(c)
+
+
+SF_ERRORS = (  # KVI2 R3-9 (item 52): the session-file reader's reason (src/workbench/sessionfile.py) -> a plain message
+    ("세션 파일을 읽을 수 없음", "sf.err.read"),
+    ("KVI 세션 파일 형식이 아님", "sf.err.format"),
+    ("서명이 맞지 않음", "sf.err.sig"),
+    ("회사 코드가 올바르지 않음", "sf.err.code"),
+)
+
+
+def sf_error_text(e: Exception) -> str:
+    """What went wrong with an uploaded session file, in words a visitor can act on (the reader's own sentence after
+    it for the curious). An unknown reason keeps the old 「불러오지 못했습니다: …」 line."""
+    from app.wb.i18n import t
+
+    msg = str(e)
+    for head, key in SF_ERRORS:
+        if msg.startswith(head):
+            return t(key)
+    return t("sf.fail", e=msg)
+
+
+def upload_part(c, key: str = "sf_up", rerun: bool = False) -> None:
+    """The session-file upload (세션 관리 card, and KVI2 R3-9 the menu's ⇪ window): load -> a new session, its notes,
+    「이 세션 열기」. rerun=True inside a st.dialog: the open button reruns the whole app (a dialog button reruns only
+    the dialog)."""
+    from app.wb import model as M
+    from app.wb import nav
+    from app.wb.i18n import t
+    from src.workbench import sessionfile as SF
+
+    st.markdown(f"<p class='wb-kpi-note'>{t('sf.upload_hint')}</p>", unsafe_allow_html=True)
+    up = st.file_uploader(t("sf.upload"), type=["json"], key=key, help=t("sf.upload_tip"), max_upload_size=5)
+    done_key = f"sf_done_{key}"
+    if up is not None and st.session_state.get(done_key) != up.file_id:
         try:
             with M.LOCK:
                 s, notes = SF.load(up.getvalue())
-            st.session_state["sf_done"] = up.file_id
-            st.success(t("sf.loaded", sid=s["session_id"], n=len(s["versions"]) - 1))
-            for n in notes:
-                st.info(n)
-            st.button(
-                t("sf.open"),
-                key="sf_open",
-                on_click=nav.go,
-                args=("summary", s["session_id"], "pc" if not M.public_deploy() else "public"),
-                type="primary",
-            )
-        except SF.SessionFileError as e:
-            st.error(t("sf.fail", e=e))  # the reason is the engine's sentence (Korean until R4)
-        except ValueError as e:
-            st.error(t("sf.fail", e=e))
+            st.session_state[done_key] = up.file_id
+            st.session_state[f"sf_new_{key}"] = (s["session_id"], len(s["versions"]) - 1, notes)
+        except (SF.SessionFileError, ValueError) as e:
+            st.error(sf_error_text(e))
+    hit = st.session_state.get(f"sf_new_{key}") if up is not None else None
+    if hit:
+        sid, n, notes = hit
+        st.success(t("sf.loaded", sid=sid, n=n))
+        for x in notes:
+            st.info(x)
+        mode = "pc" if not M.public_deploy() else "public"
+        if rerun:
+            if st.button(t("sf.open"), key=f"sf_open_{key}", type="primary"):
+                nav.go("summary", sid, mode)
+                st.rerun()
+        else:
+            st.button(t("sf.open"), key="sf_open", on_click=nav.go, args=("summary", sid, mode), type="primary")

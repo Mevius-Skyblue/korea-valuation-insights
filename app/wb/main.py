@@ -16,6 +16,7 @@ import streamlit as st
 from app.wb import components as ui
 from app.wb import model as M
 from app.wb import nav, shell, style, tabtitle
+from app.wb.i18n import t
 
 
 def _pages() -> dict:
@@ -59,10 +60,13 @@ def run(public: bool = False) -> None:
     st.session_state["_run_no"] = st.session_state.get("_run_no", 0) + 1  # P7-U2F: one-per-run notices
     st.session_state["_copy_n"] = 0  # P7-U3: copy-button keys count from 0 in every run (stable keys)
     c = nav.state(public)
+    from app.wb import client
+
     if c.page == "landing":  # KVI2 R3-6: the landing page - its own top bar, no left menu, no company table (light)
         from app.wb.pages import landing
 
         landing.render(c)
+        client.inject()  # KVI2 R3-9: 「/」 focuses the landing search here too
         return
     if c.page == "kit":  # KVI2 R2: the hidden parts sample page (no session, no menu)
         from app.wb.pages import kit
@@ -75,15 +79,14 @@ def run(public: bool = False) -> None:
 
         tabtitle.apply(c)
         slot = rail.head(c)
+        client.inject()  # KVI2 R3-9: 「/」 and the keys on every screen with the menu
         changelog.render(c)
         rail.fill(c, slot)
         return
-    is_ref = c.page.startswith("ref_")
     style.inject("work")  # KVI2 R3-4: reference / document pages in the v4 frame too (the old "ref" sheet: white page, 1080 px)
-    if not is_ref:
-        from app.wb import client
-
-        client.inject()  # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document)
+    # P7-U2: fixed KPI bar, shortcuts, close warning (one script in the app document); KVI2 R3-9 also on the reference
+    # and document pages (「/」 everywhere, the scroll to the 한계점 section)
+    client.inject()
     ph = None
     if c.sid and c.page in ("summary", "result", "assume", "export", *TAB_V4):  # KVI2 R3-2~R3-4: skeleton while opening
         from app.wb.pages import summary
@@ -104,6 +107,15 @@ def run(public: bool = False) -> None:
             c.s, c.o = None, None
     tabtitle.apply(c)  # KVI2 R3-7: the browser tab says what this screen shows (after the session is open: company name)
     from app.wb import rail
+
+    new = st.session_state.pop("_new_session", None)
+    if new:  # KVI2 R3-9 (item 6): 「새 세션으로 시작」 - the only way to a second session of the same company
+        shell.open_company(new, c.mode, new=True)
+    shell.opened_toast()  # 「유니셈을 열었습니다」 after an open (KVI2 R3-9 items 8 · 32)
+    if c.public and c.s and M.version(c.s)["v"] >= 1 and not st.session_state.get("_life_told"):
+        # KVI2 R3-9 (item 28): the first saved change in this browser - where the work lives and how long (once)
+        st.session_state["_life_told"] = True
+        st.toast(t("sum.life_toast"), duration="long")
 
     # KVI2 R3-1: the menu's CSS and the narrow-screen top bar's place first, the page, then the menu items. Streamlit
     # sends elements in script order, so drawing the ~25 menu widgets first delayed the page itself (first screen

@@ -112,7 +112,7 @@ KO: dict[str, str] = {
     "dcf.br.funds_src": "출처",
     "dcf.br.funds_diff": "현금성에서 빼면 주당 {d}원(자동 초안 기준)",
     "dcf.br.judge_line": "{item} — 주당 {impact} (대안: {alt})",
-    "dcf.br.pub": "상장 종속회사·관계기업·우선주 종가 입력 (공개 모드)",
+    "dcf.br.pub": "상장 종속회사·관계기업·우선주 종가 입력 (공개판)",
     # WACC
     "dcf.wacc.title": "WACC",
     "dcf.wacc.rf": "무위험이자율 (Rf) · 국고채 {n}년",
@@ -260,7 +260,7 @@ EN: dict[str, str] = {
     "dcf.br.funds_src": "Source",
     "dcf.br.funds_diff": "Taken out of cash-like: per share KRW {d} (automatic draft)",
     "dcf.br.judge_line": "{item} — per share {impact} (alternative: {alt})",
-    "dcf.br.pub": "Close of listed subsidiaries · associates · preferred shares (public mode)",
+    "dcf.br.pub": "Closes of listed subsidiaries · associates · preferred shares (public version)",
     "dcf.wacc.title": "WACC",
     "dcf.wacc.rf": "Risk-free rate (Rf) · {n}-year government bond",
     "dcf.wacc.beta": "Beta βu → βL (D/E {de})",

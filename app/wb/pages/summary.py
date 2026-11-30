@@ -71,6 +71,10 @@ def page(c: nav.Ctx, ph=None) -> None:
         with st.container(key="wsum"):
             ph.empty()
             W.top(c, hold=d["hold"])
+            with st.container(key="wspdf", horizontal=True, horizontal_alignment="right"):  # KVI2 R3-9 (item 27)
+                from app.wb import summary_pdf
+
+                summary_pdf.button(c, "sum", width="content")
             if d["hold"]:
                 from app.wb.pages import hold
 
@@ -443,12 +447,13 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
             if cands:
                 with st.container(horizontal=True, key=f"kvcands_{r['id']}", gap="small"):
                     for j, cd in enumerate(cands):
-                        lab, ok, full = AT._cand_label(c, cd, compact=True)  # noqa: SLF001 - the same labels and previews
-                        head, _, ps = lab.partition("  \n")
+                        _lab, ok, full = AT._cand_label(c, cd, compact=True)  # noqa: SLF001 - the preview in the tooltip
+                        from app.wb.pages import judge as JG
+
                         on = AT.applied(r, cd)
                         cur = not on and _is_current(c, cd)
-                        st.button(
-                            f"{head} **{ps}**" if ps else head,
+                        st.button(  # KVI2 R3-9 (item 29): the same chip as the 가정·판단 tab (name + value), the result in the tooltip
+                            JG.cand_label(cd, c.mn),
                             help=full,
                             key=f"jc_s_{r['id']}_{j}" + ("_on" if on else ("_cur" if cur else "")),
                             on_click=AT._do,  # noqa: SLF001

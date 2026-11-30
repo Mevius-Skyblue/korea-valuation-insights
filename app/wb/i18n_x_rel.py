@@ -27,7 +27,7 @@ KO: dict[str, str] = {
         "주당가치: EV/EBITDA·EV/Sales = (배수 × 지표 − 순차입금 + 비영업자산 − 비지배지분) ÷ 주식 수 · "
         "PER·PBR = 배수 × 지배주주 순이익(LTM)·지배주주 자본 ÷ 주식 수(순차입금 조정 없음)"
     ),
-    "rel.foot_public": "공개 모드: Peer별 배수·시가총액 숨김, 집계는 Peer 5곳 이상만",
+    "rel.foot_public": "공개판: Peer별 배수·시가총액 숨김, 집계는 Peer 5곳 이상만",
     # ---------------------------------------------------------------- 상대가치: target vs Peer card
     "rel.vs.title": "대상 vs Peer",
     "rel.vs.margin": "영업이익률 (LTM)",
@@ -88,22 +88,22 @@ KO: dict[str, str] = {
     "prem.mt.rep": "대표",
     "prem.mt.band": "시총 백분위 구간 {b}",
     "prem.mt.cut": "n<10 비표시",
-    "prem.mt.cv": "CV 개선 {cv}",
+    "prem.mt.cv": "교차검증 오차 {cv} 줄임",
     "prem.mt.col.method": "방식",
     "prem.mt.col.adopt": "채택",
     "prem.mt.rule": (
-        "적용 규칙: KOSPI → 이웃 50건 · KOSDAQ 시총 백분위 P80 이상 → 이웃 50건 · 그 밖은 분위 회귀(회귀·이웃 중앙값 차이 10%p 초과면 이웃) · "
-        "회귀 채택 기준 CV 중앙값 손실 개선 ≥ 5%"
+        "적용 규칙: KOSPI 회사와 KOSDAQ 시가총액 상위 20%(백분위 P80 이상)는 비슷한 거래 50건(이웃)을, 그 밖은 분위 회귀를 씁니다"
+        "(회귀와 이웃의 중앙값이 10%p 넘게 다르면 이웃). 분위 회귀는 교차검증(표본을 나눠 맞혀 보기)에서 중앙값 오차가 5% 이상 줄어들 때만 씁니다"
     ),
     "prem.mt.rule_now": "(지금 {cv})",
     "prem.mt.caution": " · 주의: ",
-    "prem.mt.warn": "경고 {n}건(외삽·n<10 칸·다른 시장 채움·분위 교차)",
+    "prem.mt.warn": "주의할 점 {n}건",
     "prem.w.gap": "회귀 중앙값 {a}과 이웃 50건 중앙값 {b}의 차이가 10%p 초과(규칙: 이웃 사용)",
-    "prem.w.extrap": "표본 밖 외삽({m} 표본 시총 백분위 {a}~{b})",
+    "prem.w.extrap": "표본 범위 밖으로 넓혀 추정({m} 표본 시총 백분위 {a}~{b})",
     "prem.w.cell": "같은 시장·지분 구간·인수자·기간 거래 {n}건(n<10)",
     "prem.w.other": "이웃 50건 중 {n}건은 다른 시장 거래로 채움",
     "prem.w.band": "시총 구간표 칸 거래 {n}건(n<10)",
-    "prem.w.cross": "이 지점에서 회귀 분위가 교차(순서가 뒤바뀜)",
+    "prem.w.cross": "이 지점에서 분위 회귀의 1사분위 · 중앙값 · 3사분위 순서가 뒤바뀜",
     # ---------------------------------------------------------------- 경영권 프리미엄: block price card
     "prem.bl.title": "블록 거래가",
     "prem.bl.sub": "{m} {n}건 기준",
@@ -146,7 +146,7 @@ EN: dict[str, str] = {
         "Per share: EV/EBITDA · EV/Sales = (multiple × metric − net debt + non-operating assets − minority interests) ÷ shares · "
         "PER · PBR = multiple × parent net income (LTM) · parent equity ÷ shares (no net-debt adjustment)"
     ),
-    "rel.foot_public": "Public mode: multiples and market caps per Peer hidden, aggregates only with 5 or more Peers",
+    "rel.foot_public": "Public version: per-peer multiples and market caps hidden; aggregates only with 5 or more peers",
     "rel.vs.title": "Target vs Peer",
     "rel.vs.margin": "Operating margin (LTM)",
     "rel.vs.growth": "Revenue growth (3-year CAGR)",
@@ -202,22 +202,23 @@ EN: dict[str, str] = {
     "prem.mt.rep": "Representative",
     "prem.mt.band": "Market-cap percentile band {b}",
     "prem.mt.cut": "n<10 hidden",
-    "prem.mt.cv": "CV gain {cv}",
+    "prem.mt.cv": "Cross-validation error down {cv}",
     "prem.mt.col.method": "Way",
     "prem.mt.col.adopt": "Chosen",
     "prem.mt.rule": (
-        "Rule: KOSPI → 50 neighbours · KOSDAQ market-cap percentile P80 or above → 50 neighbours · otherwise quantile regression "
-        "(neighbours when regression and neighbour medians differ by more than 10pp) · regression adopted when the CV median loss improves ≥ 5%"
+        "Rule: KOSPI companies and the top 20% of KOSDAQ by market cap (percentile P80 or above) use the 50 most similar deals "
+        "(neighbours), the rest the quantile regression (neighbours when the two medians differ by more than 10pp). The regression is used "
+        "only when cross-validation (fitting on part of the sample, testing on the rest) cuts the median error by 5% or more"
     ),
     "prem.mt.rule_now": " (now {cv})",
     "prem.mt.caution": " · Caution: ",
-    "prem.mt.warn": "{n} warnings (extrapolation · n<10 cells · other-market fill · quantile crossing)",
+    "prem.mt.warn": "{n} points to note",
     "prem.w.gap": "Regression median {a} vs 50-neighbour median {b} differ by more than 10pp (rule: use neighbours)",
-    "prem.w.extrap": "Extrapolation outside the sample ({m} sample market-cap percentile {a}–{b})",
+    "prem.w.extrap": "Estimated beyond the sample ({m} sample market-cap percentile {a}–{b})",
     "prem.w.cell": "{n} deals in the same market · stake band · buyer · period (n<10)",
     "prem.w.other": "{n} of the 50 neighbours filled with other-market deals",
     "prem.w.band": "{n} deals in the market-cap band cell (n<10)",
-    "prem.w.cross": "Regression quantiles cross at this point (order reversed)",
+    "prem.w.cross": "At this point the regression's quartiles cross (their order is reversed)",
     "prem.bl.title": "Block price",
     "prem.bl.sub": "based on {m}, {n} deals",
     "prem.bl.sub0": "based on {m}",

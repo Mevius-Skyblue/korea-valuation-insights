@@ -159,6 +159,48 @@ def start_block(c: nav.Ctx, code: str) -> None:
         )
 
 
+# ---------------------------------------------------------------- KVI2 R3-9: one way to open a company
+
+
+def last_session(code: str) -> dict | None:
+    """The latest session of this company in this workspace (M.sessions is newest first), or None."""
+    return next((r for r in M.sessions() if r["code"] == code), None)
+
+
+def announce(name: str) -> None:
+    """「유니셈을 열었습니다」 once, on the next drawn screen (opened_toast)."""
+    st.session_state["_opened"] = name
+
+
+def opened_toast() -> None:
+    from app.wb.i18n import lang
+    from src.report.josa import J
+
+    name = st.session_state.pop("_opened", None)
+    if name:
+        st.toast(t("open.toast", x=J(name, "을") if lang() == "ko" else name))
+
+
+def open_company(code: str, mode: str, new: bool = False) -> None:
+    """Open a company from anywhere (the company list, the landing search and its example chips, Enter in the list
+    search): its latest session in this browser if there is one - before R3-9 every open made a new session, so 유니셈
+    #001 was followed by #003 - else a new session from the automatic draft. new=True (「새 세션으로 시작」 on the
+    company screen) always starts a new one. Runs in the page body (the start shows its progress box); ends with a rerun."""
+    r = None if new else last_session(code)
+    if r is not None:
+        drop_pick()
+        announce(r["name"])
+        nav.go("summary", sid=r["sid"], mode=mode)
+        st.rerun()
+    _start(code, mode)
+
+
+def ask_new_session(code: str) -> None:
+    """Callback of 「새 세션으로 시작」 (left menu company block): the start runs in the next body (main.run)."""
+    st.session_state.pop("drawer_open", None)
+    st.session_state["_new_session"] = code
+
+
 def _start(code: str, mode: str) -> None:
     """New session (first draft with progress if needed) -> summary tab."""
     box = st.status("초안을 만들고 세션을 여는 중", expanded=True)
@@ -198,6 +240,7 @@ def _start(code: str, mode: str) -> None:
         return
     box.update(label=f"세션 준비 완료({time.time() - t0:.0f}초)", state="complete")
     drop_pick()
+    announce(s["name"])
     nav.go("summary", sid=s["session_id"], mode=mode)
     st.rerun()
 
@@ -274,7 +317,7 @@ def mini_bar(c: nav.Ctx) -> None:
     mini = st.session_state.get("_mini") or mini_empty()
     lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (EN)
     with st.container(key="minibar"):
-        a, b, m, d = st.columns([1.5, 2.1, 7.6, 1.2], vertical_alignment="center")
+        a, b, m, d = st.columns([2.0, 2.1, 7.1, 1.2], vertical_alignment="center")  # R3-9: the tab name was cut at 768 / 1100
         with a, st.popover(lab.get(c.page, t("bar.tab")), width="stretch"):
             for t_id, t_lab in lab.items():
                 st.button(t_lab, key=f"mb_tab_{t_id}", on_click=nav.go, args=(t_id,), width="stretch", disabled=t_id == c.page)
@@ -286,7 +329,9 @@ def mini_bar(c: nav.Ctx) -> None:
             + "</span>"
             for k, v, dd in mini
         )
-        m.markdown(f"<div class='kvi-mini-items'>{items}</div>", unsafe_allow_html=True)
+        # KVI2 R3-9 (item 9): the bar that appears on scrolling says the company too (「유니셈 › 요약」 - name first)
+        co = f"<span class='i kvi-mini-co'><span class='v'>{ui.esc(c.s['name'])} ›</span></span>" if c.s else ""
+        m.markdown(f"<div class='kvi-mini-items'>{co}{items}</div>", unsafe_allow_html=True)
         d.markdown(
             f"<button type='button' class='kvi-exp-btn' title='{ui.attr(t('bar.expand_tip'))}'>"
             f"<span class='o'>▾ {ui.esc(t('bar.expand'))}</span><span class='x'>▴ {ui.esc(t('bar.collapse'))}</span></button>",
@@ -318,14 +363,26 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
     with st.form(f"pubform_{key}", border=False):
         close = vw = None
         subs, prefs = dict(u.get("sub_close") or {}), {k_: dict(v_) for k_, v_ in (u.get("pref") or {}).items()}
+        pdate = None
         if target_only:
-            close = st.text_input(t("pub.close"), value=f"{u['close']:.0f}" if u.get("close") else "", key=f"pub_close_{key}")
+            # KVI2 R3-9 (item 36): while the stored prices are the screen's example values (not typed), the boxes are
+            # empty with the example as a faint hint - saving the form unchanged used to store 20,000 / 19,800 as if typed
+            exv = bool(u.get("example")) and not u.get("typed")
+            close = st.text_input(
+                t("pub.close"), value="" if exv else (f"{u['close']:.0f}" if u.get("close") else ""), key=f"pub_close_{key}",
+                placeholder=t("pub.ph", x=f"{ex['target_close']:,}"),
+            )  # fmt: skip
             vw = st.text_input(
                 t("pub.vwap"),
-                value=f"{u['vwap20']:.0f}" if u.get("vwap20") else "",
+                value="" if exv else (f"{u['vwap20']:.0f}" if u.get("vwap20") else ""),
                 key=f"pub_vwap_{key}",
+                placeholder=t("pub.ph", x=f"{ex['target_vwap20']:,}"),
                 help=t("pub.vwap_tip"),  # = text.GLOSSARY["VWAP"] in Korean
             )
+            pdate = st.text_input(
+                t("pub.date"), value=str(u.get("date") or ""), key=f"pub_date_{key}", placeholder=t("pub.date_ph"),
+                help=t("pub.date_tip"),
+            )  # fmt: skip
         else:
             for x in o.subs:
                 cur = (u.get("sub_close") or {}).get(x["stock_code"])
@@ -362,11 +419,13 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
             return float(t) if t else None
 
         try:
+            keep_ex = target_only and not num(close) and not num(vw) and bool(u.get("example"))  # empty boxes: still the example
             user = {
-                "close": num(close) if target_only else u.get("close"),
-                "vwap20": num(vw) if target_only else u.get("vwap20"),
+                "close": u.get("close") if keep_ex else (num(close) if target_only else u.get("close")),
+                "vwap20": u.get("vwap20") if keep_ex else (num(vw) if target_only else u.get("vwap20")),
                 # P7-U5 U5-2: saving the target form makes the price the user's (even when it equals the example value)
                 "typed": True if target_only and num(close) else bool(u.get("typed")),
+                "date": (str(pdate or "").strip() if target_only else u.get("date")) or None,
                 "sub_close": {k_: num(v_) for k_, v_ in subs.items() if num(v_)},
                 "pref": {
                     k_: {"close": num(v_["close"]), "listed": num(v_["listed"])}

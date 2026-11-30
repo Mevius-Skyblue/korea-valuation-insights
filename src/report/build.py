@@ -431,9 +431,10 @@ def build_report(
         )
         D.b(L(f"신용등급 {cfg['kd']['rating']}: {cfg['kd']['rating_source']}"))
         D.b(L(f"재무상태표일 뒤 사건: {cfg['bridge']['post_bs_event']}"))
-    from src.report.engagement import PRICE_WAIT_SRC, price_source
+    from src.report.engagement import PRICE_WAIT_SRC, price_date, price_source
 
     psrc = price_source(cfg)  # P7-U5 U5-2: public mode -> the user's or the example price (PC unchanged)
+    pdate = price_date(cfg)  # KVI2 R3-9: the typed price's date (text only)
     D.b(
         J(f"기준일 종가 {n('Close', 'won')}", "은")
         + L(
@@ -442,7 +443,7 @@ def build_report(
             else (
                 " 예시 값이다(주가 미입력, 실제 종가 아님 — 시장 신호·블록 거래가는 참고 불가)"
                 if psrc == PRICE_WAIT_SRC
-                else " 사용자 입력 시세(보통주)다"
+                else (f" 사용자 입력 시세(보통주, 시세 날짜 {pdate})다" if pdate else " 사용자 입력 시세(보통주)다")
             )
         )
     )

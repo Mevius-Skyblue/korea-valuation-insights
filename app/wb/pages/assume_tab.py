@@ -78,7 +78,9 @@ def render(c: nav.Ctx) -> None:
 def _clean(c: nav.Ctx, r: dict) -> dict:
     if c.mode == "public":
         r = {**r, **{k: tx.public_mask(r.get(k)) for k in ("item", "detail", "alternative")}}
-    return {**r, **{k: tx.plain_words(r.get(k)) for k in ("category", "item", "detail", "alternative")}}
+    # KVI2 R3-9 (item 19): category and item by the display dictionary (src/workbench/display.name), the same words as
+    # the Excel model and the report; the stored judgement texts are unchanged
+    return {**r, **{k: tx.jname(r.get(k)) for k in ("category", "item")}, **{k: tx.plain_words(r.get(k)) for k in ("detail", "alternative")}}
 
 
 def _ps(c: nav.Ctx, v):
@@ -117,7 +119,7 @@ def _keep_rest(sid: str, ids: list[str]) -> None:
 
 def _short(label: str) -> str:
     """Candidate label without the repeated prefix ('정상 이익률 후보: ', '3년 평균 방식: ')."""
-    t = tx.plain_words(label)
+    t = tx.jname(label)
     return t.split(": ", 1)[1] if ": " in t else t
 
 
@@ -142,7 +144,7 @@ def applied(r: dict, cd: dict) -> bool:
 def _cand_label(c: nav.Ctx, cd: dict, compact: bool = False) -> tuple[str, bool, str]:
     from app.wb.pages.judge import value_text  # KVI2 R3-4 0-8: amounts by the screen unit (억원 / 백만원)
 
-    val = value_text(cd["field"], cd["value"], c.mn) if cd["field"] != "peers" else f"{len(cd['value'])}곳"
+    val = value_text(cd["field"], cd["value"], c.mn) if cd["field"] != "peers" else tr("judge.peers_n", n=len(cd["value"]))
     pv = M.candidate_preview(c.o, c.s, c.mode, cd["field"], cd["value"])
     ok = pv.get("after") is not None or "시세 입력" in str(pv.get("error"))
     full = f"{tx.plain_words(cd['label'])} {val} · " + (

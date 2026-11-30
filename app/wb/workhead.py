@@ -107,6 +107,32 @@ def _hist() -> None:
     nav.go("history")
 
 
+def crumb(c: nav.Ctx) -> str:
+    """KVI2 R3-9 (item 9): the company name before every work tab's title (「유니셈 › 요약」), small - with many tabs open
+    the head says which company this is."""
+    return f'<span class="kv-crumb">{kit.esc(c.s["name"])} <i aria-hidden="true">›</i></span>' if c.s else ""
+
+
+def unsaved(c: nav.Ctx) -> str:
+    """KVI2 R3-9 (item 38): 「저장 전 N건」 when 가정·판단 has staged choices that are not saved yet (they stay while the
+    person moves between tabs, so the other tabs say so too)."""
+    from app.wb.pages import judge
+
+    n = len(judge.stage(c.sid)) if c.sid else 0
+    if not n:
+        return ""
+    return f'<span class="kv-unsaved">{kit.tip_wrap(kit.esc(t("sum.unsaved", n=n)), t("sum.unsaved_tip"))}</span>'
+
+
+def market_click(c: nav.Ctx) -> None:
+    """KVI2 R3-9 (item 35): 「시장 신호 · 주가 입력 필요 →」 opens the price window when no price is typed (public);
+    with a price it goes to 상대가치 as before."""
+    if c.mode == "public" and not M.price_entered(c.s, c.mode):
+        st.session_state["_price_dlg"] = True
+    else:
+        nav.go("rel")
+
+
 def top(c: nav.Ctx, hold: bool = False, page: str = "summary") -> None:
     """Title row of the summary (both the pass and the hold view) and, KVI2 R3-4, of every other work tab and 변경 이력:
     title · example-price chip · version · (변경 이력 →) · Bear/Base/Bull · price · 확정 · 내보내기 (one function)."""
@@ -133,9 +159,9 @@ def top(c: nav.Ctx, hold: bool = False, page: str = "summary") -> None:
     with st.container(key="wstop"):
         a, h, sc, p, e = st.columns([4.4, 1.15, 2.0, 1.4, 1.95], vertical_alignment="center")
         a.markdown(
-            f'<div class="kv-wstitle kv-root"><h1>{kit.esc(page_title(page))}</h1>{chip}'
+            f'<div class="kv-wstitle kv-root">{crumb(c)}<h1>{kit.esc(page_title(page))}</h1>{chip}'
             f'<span class="wb-ver kv-ver {cls}" data-testid="wb-version" title="{kit.attr(txt)}"><span class="n">{kit.esc(txt)}</span>'
-            f'<span class="calc">{kit.esc(t("sum.calc"))}</span></span>{note}</div>{bl}',
+            f'<span class="calc">{kit.esc(t("sum.calc"))}</span></span>{note}{unsaved(c)}</div>{bl}',
             unsafe_allow_html=True,
         )
         if v >= 1 and page != "history":  # spec 5.5: the earlier versions are in 변경 이력
@@ -193,8 +219,6 @@ def mini(c: nav.Ctx, d: dict) -> None:
 def price(c: nav.Ctx) -> None:
     """PC: the as-of close (한국거래소 통계정보, the old KPI cell 「주가 / 시가총액」). Public: the 「주가 입력」 popover with the
     target close / VWAP form (pub_close_kpi …, the old KPI cell's [입력])."""
-    from app.wb import shell
-
     o, s = c.o, c.s
     mk = M.market(o, s, c.mode)
     close = mk.get("close")
@@ -209,16 +233,25 @@ def price(c: nav.Ctx) -> None:
         return
     on = M.price_entered(s, c.mode)
     label = t("sum.price_v", p=F.won_l(close)) if on and close else t("sum.price_in")
+    if st.session_state.pop("_price_dlg", False):  # KVI2 R3-9 (item 35): opened by 「시장 신호 · 주가 입력 필요 →」
+        st.dialog(t("sum.price_in"))(_price_body)(c, on, close, u)
     with st.popover(label, help=t("sum.price_help"), width="stretch"):
-        if on and close:
-            shares = o.ctx.c.market["common_out"]
-            st.markdown(
-                f'<p class="wb-kpi-note">{kit.esc(t("sum.price_cap", cap=F.amt_l(close * shares / 1e8, mn=c.mn)))} · {kit.esc(u)}</p>',
-                unsafe_allow_html=True,
-            )
-        else:
-            st.markdown(f'<p class="wb-kpi-note">{kit.esc(t("sum.price_wait_tip"))}</p>', unsafe_allow_html=True)
-        shell.public_form(c, "kpi", target_only=True)
+        _price_body(c, on, close, u, key="kpi")
+
+
+def _price_body(c: nav.Ctx, on: bool, close, u: str, key: str = "dlg") -> None:
+    """The target close / VWAP form with its note (the 주가 popover, and the window the market signal opens)."""
+    from app.wb import shell
+
+    if on and close:
+        shares = c.o.ctx.c.market["common_out"]
+        st.markdown(
+            f'<p class="wb-kpi-note">{kit.esc(t("sum.price_cap", cap=F.amt_l(close * shares / 1e8, mn=c.mn)))} · {kit.esc(u)}</p>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(f'<p class="wb-kpi-note">{kit.esc(t("sum.price_wait_tip"))}</p>', unsafe_allow_html=True)
+    shell.public_form(c, key, target_only=True)
 
 
 # ---------------------------------------------------------------- verdict line
@@ -260,7 +293,7 @@ def verdict(c: nav.Ctx, d: dict) -> None:
         st.markdown(f'<span class="kv-v-res">{kit.tip_wrap(res, gate_tip)}</span>', unsafe_allow_html=True)
         st.button(f"{peer_lab} →", key="kvv_peer", type="tertiary", on_click=nav.go, args=("rel",), help=peer_tip)
         css.append(_btn_css("kvv_peer", dot=dot or "empty"))
-        st.button(f"{m_lab} →", key="kvv_mkt", type="tertiary", on_click=nav.go, args=("rel",), help=t("sum.v.market_tip"))
+        st.button(f"{m_lab} →", key="kvv_mkt", type="tertiary", on_click=market_click, args=(c,), help=t("sum.v.market_tip"))
         css.append(_btn_css("kvv_mkt", dot=m_dot or "empty"))
         n = d["n_anom"]
         st.markdown(

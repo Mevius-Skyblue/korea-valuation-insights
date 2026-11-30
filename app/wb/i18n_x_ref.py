@@ -22,7 +22,7 @@ KO: dict[str, str] = {
     "ref.metric.tv_share": "영구가치 비중",
     "ref.metric.rf": "Rf",
     # ------------------------------------------------ 실무 할인율 관행
-    "ref.rates.title": "실무 할인율 관행",
+    "ref.rates.title": "외부평가 할인율 사례",
     "ref.rates.sub": "합병 외부평가의견서 할인율 표 · DART · {y0}~{y1} · 기준일 {d}",
     "ref.rates.lead": "외부평가기관이 실제 합병 평가에 쓴 할인율 가정을 모았습니다. 내가 잡은 가정이 실무와 비교해 어디쯤인지 "
     "확인하는 용도입니다. 표본은 스팩 합병 중심이라 상장 대형사와 비교할 때 주의합니다.",
@@ -103,15 +103,18 @@ KO: dict[str, str] = {
     "ref.prem.rule.3": "그 밖은 분위 회귀(미리 정한 기준을 넘음), 회귀와 이웃 중앙값이 10%p 넘게 다르면 이웃",
     "ref.prem.rule.4": "회귀 미채택이면 시총 백분위 구간 표",
     # ------------------------------------------------ documents: page titles and source lines only
-    "doc.method.title": "방법론",
+    "doc.method.title": "평가 방법",
     "doc.valid.title": "검증 결과",
     "doc.valid.sub": "마지막 홀드아웃 시험 · {date} · 처음 보는 상장사 {n}곳",
-    "doc.limits.title": "알려진 한계",
+    "doc.limits.title": "한계점",
     "doc.limits.files": "전체 문서:",
     "doc.guide.title": "이용 안내",
     "doc.guide.repo": "공개 저장소:",
     # ------------------------------------------------ 간이 DCF 계산기 (public_ui.calculator)
-    "calc.title": "DCF 계산기 (사용자 입력형)",
+    "calc.title": "간이 DCF 계산기",
+    "calc.fill_tip": "열어 둔 회사의 지금 버전 값(매출 · 이익률 · 할인율 · 성장률 · 순차입금 · 주식 수)을 계산기 칸에 채웁니다. 계산은 이 계산기 안에서만 하고 세션은 바꾸지 않습니다.",
+    "calc.fill": "지금 회사 값으로 채우기",
+    "calc.sh_note": "주식 수를 넣어야 주당가치가 나옵니다(0이면 「—」).",
     "calc.sub": "가정 하의 계산 예시. 금액 단위는 사용자가 정한다(기본 억원). 시세·특정 회사 자료는 넣지 않는다.",
     "calc.about": "회사 자료 없이 가정만으로 계산하는 간이 계산기입니다(같은 계산 엔진 함수).",
     "calc.back": "[← 워크벤치로](/?m={m}) · 회사 자료 없이 가정만으로 계산하는 간이 계산기입니다(같은 계산 엔진 함수).",
@@ -186,7 +189,7 @@ EN: dict[str, str] = {
     "ref.metric.g": "Terminal growth",
     "ref.metric.tv_share": "Terminal value share",
     "ref.metric.rf": "Rf",
-    "ref.rates.title": "Discount-rate practice",
+    "ref.rates.title": "Discount rates in external valuations",
     "ref.rates.sub": "Discount-rate tables of merger fairness opinions · DART · {y0}~{y1} · As of {d}",
     "ref.rates.lead": "The discount-rate assumptions external evaluators actually used in merger valuations. Use it to see where "
     "your own assumptions sit against practice. The sample is mostly SPAC mergers, so take care when comparing with large "
@@ -274,11 +277,14 @@ EN: dict[str, str] = {
     "doc.method.title": "Methodology",
     "doc.valid.title": "Validation",
     "doc.valid.sub": "Final holdout test · {date} · {n} listed companies not seen before",
-    "doc.limits.title": "Known limits",
+    "doc.limits.title": "Limitations",
     "doc.limits.files": "Full documents:",
     "doc.guide.title": "How to use",
     "doc.guide.repo": "Public repository:",
-    "calc.title": "DCF calculator (user inputs)",
+    "calc.title": "Simple DCF calculator",
+    "calc.fill_tip": "Fills the calculator with the open company's current values (sales, margin, discount rate, growth, net debt, shares). The calculation stays inside the calculator; the session is not changed.",
+    "calc.fill": "Fill with the open company's values",
+    "calc.sh_note": "Enter the share count for a value per share (0 shows '—').",
     "calc.sub": "A calculation example under assumptions. You choose the amount unit (default KRW 100mn). No market prices or "
     "company data are used.",
     "calc.about": "A simple calculator from assumptions only, without company data (the same engine functions).",

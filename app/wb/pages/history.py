@@ -85,7 +85,7 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
                     if x.get("reverted_to") is not None
                     else ""
                 ),
-                x["created"][5:16],
+                F.kst(str(x["created"]).replace(" ", "T"))[5:16],  # KVI2 R3-9 (item 14): Korean time (stored value unchanged)
                 F.won0(x["per_share"]),
                 _model_text(tx.plain_words(x["change"])[:80]),
                 reasons.get(x["v"], "—") or "—",
@@ -153,9 +153,9 @@ def audit(c: nav.Ctx) -> None:
         j = (s.get("judgements") or {}).get(a.get("judgement") or "", {})
         rows.append(
             [
-                a["at"].replace("T", " ")[5:16],
+                F.kst(a["at"])[5:16],
                 f"v{a['v']}",
-                tx.plain_words(a["label"]),
+                tx.jname(a["label"]),
                 f"{a.get('before_text', '')} → {a.get('after_text', '')}" if (a.get("field") or a.get("after_text")) else "",
                 a.get("reason") or "",
                 tx.plain_words(str(j.get("item") or ""))[:30],

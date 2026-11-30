@@ -80,9 +80,11 @@ def head(c: nav.Ctx) -> None:
     n_a = sum(1 for r in rows if judge.kind(r) == "adopt")
     n_k = sum(1 for r in rows if judge.kind(r) == "keep")
     v = M.version(c.s)["v"]
+    from app.wb import workhead as W
+
     st.markdown(
-        f'<div class="kv-wstitle kv-root"><h1>{kit.esc(t("ex.title"))}</h1>'
-        f'<span class="kv-jsub">{kit.esc(t("ex.sub", v=v, a=n_a, k=n_k, d=c.o.cfg["meta"]["as_of"]))}</span></div>',
+        f'<div class="kv-wstitle kv-root">{W.crumb(c)}<h1>{kit.esc(t("ex.title"))}</h1>'
+        f'<span class="kv-jsub">{kit.esc(t("ex.sub", v=v, a=n_a, k=n_k, d=c.o.cfg["meta"]["as_of"]))}</span>{W.unsaved(c)}</div>',
         unsafe_allow_html=True,
     )
     shell.snapshot_band(c)
@@ -146,7 +148,7 @@ def preflight_rows(c: nav.Ctx) -> list[dict]:
     else:
         price, pw = t("ex.pf.price_on") + (t("ex.pf.price_ex") if ex else ""), False
     return [
-        {"key": "pending", "name": t("ex.pf.pending"), "value": t("ex.pf.pending_v", x=ptxt.removeprefix("미처리 ")) if n else t("ex.pf.none"),
+        {"key": "pending", "name": t("ex.pf.pending"), "value": t("ex.pf.pending_v", x=ptxt) if n else t("ex.pf.none"),
          "warn": bool(n), "go": "assume" if n else None},
         {"key": "memos", "name": t("ex.pf.memos"), "value": f"{done}/6", "warn": done < 6, "go": None},
         {"key": "hold", "name": t("ex.pf.hold"), "value": t("ex.pf.hold_on") if st_["hold"] else t("ex.pf.none"),
@@ -294,13 +296,15 @@ def pending_text(c: nav.Ctx) -> tuple[int, str]:
     moved to the 공시·이벤트 tab, shown apart when there is one."""
     from app.wb import shell
 
-    n_j = shell.tab_counts(c)["assume"]
+    # KVI2 R3-9 (items 16 · 39): the same words as the other screens - 확인할 판단 (menu badge, summary, sessions list) and
+    # 공시 판단 (the 「기준일 뒤 주요 공시」 items, closed when every filing of the 공시·이벤트 tab has a review mark;
+    # that tab counts the filings themselves, 검토 전 m)
+    tc = shell.tab_counts(c)
+    n_j = tc["assume"]
     n_all = M.S.pending(c.s)
     n_e = n_all - n_j
-    if lang() == "en":
-        return n_all, t("ex.pending_txt", n=n_j) + (t("ex.pending_e", n=n_e) if n_e else "")
-    txt = f"미처리 {n_j}건" + (f" + 공시 확인 {n_e}건(공시·이벤트 탭)" if n_e else "")
-    return n_all, txt
+    m = tc.get("events") or 0
+    return n_all, t("ex.pending_txt", n=n_j) + (t("ex.pending_e", n=n_e, m=m) if n_e else "")
 
 
 def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
@@ -312,12 +316,10 @@ def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
     n_all, ptxt = pending_text(c)
     n_j = shell.tab_counts(c)["assume"]
     n_e = n_all - n_j
+    btn = t("ex.btn_left", n=n_all, j=n_j) + (t("ex.btn_left_e", e=n_e) if n_e else "") + t("ex.btn_left_end")
     if lang() == "en":
-        ask = t("ex.ask", left=ptxt, v=v)
-        btn = t("ex.btn_left", n=n_all, j=n_j) + (t("ex.btn_left_e", e=n_e) if n_e else "") + t("ex.btn_left_end")
-        return n_all, ask, btn
+        return n_all, t("ex.ask", left=ptxt, v=v), btn
     ask = f"{J(ptxt, '을')} 남긴 채 {J(f'v{v}', '을')} 확정할까요? (남은 항목은 보고서에 '미처리'로 기록)"
-    btn = f"남은 {n_all}건(판단 {n_j}" + (f" + 공시 확인 {n_e}" if n_e else "") + ") 두고 확정"
     return n_all, ask, btn
 
 
@@ -404,7 +406,6 @@ def _live_body(c: nav.Ctx) -> None:
             _dl("PDF", pdf, f"dl_p_{v}")
     with e:
         _session_file(c, f"dl_s_{v}")
-    _summary_pdf(c)
 
 
 def _public(c: nav.Ctx) -> None:
@@ -549,7 +550,6 @@ def _public_body(c: nav.Ctx) -> None:
         d, _e = st.columns(2)
         with d:
             _session_file(c, f"dlp_s_{rec.get('v')}")
-        _summary_pdf(c)
     else:
         ui.tbl(
             [t("ex.col.file"), t("ex.col.where"), t("ex.col.what")],
@@ -589,6 +589,9 @@ def _outputs(c: nav.Ctx) -> None:
         )
     else:
         st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('ex.files_none'))}</p>", unsafe_allow_html=True)
+    # KVI2 R3-9 (item 27): the one-page summary is made here (and on the summary head), no longer in the left menu
+    st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('ex.files_pdf'))}</p>", unsafe_allow_html=True)
+    _summary_pdf(c)
 
 
 # ---------------------------------------------------------------- KVI2 R3-3: confirm card, progress steps, info cards

@@ -7,7 +7,11 @@ run) and only adds classes / clicks the screen's own buttons - it keeps no state
 
     body.kvi-mini   the KPI band is out of view on a tab with the bar -> the fixed 44px bar (CSS in style.py) shows
     body.kvi-exp    the bar's [▾ 펼치기]: a copy of the six KPI cells lies under the bar (closed by ▴, outside click, top)
-    keys            1-7 tabs, J / K judgement rows, Ctrl K or / search, Esc close, ? key list (ignored while typing)
+    keys            1-8 tabs (8 = 변경 이력), J / K judgement rows, / (or Ctrl K) company search, Esc close, ? key list
+                    (ignored while typing). KVI2 R3-9: the tab keys press the left menu's own items, J / K press two hidden
+                    buttons of the judgement list (one move function on the server, app/wb/pages/judge.move), / on a page
+                    without a company search box goes to the company list first and focuses its box there
+    scroll          an element with data-kv-scroll (drawn by Python, a new value per move) is scrolled to the middle once
     beforeunload    a warning when there are changes after the last confirmation (data-dirty > 0)
 """
 
@@ -17,11 +21,11 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "u2-3"  # KVI2 R3-4: the bar watches the v4 head too, its content starts at the body line
+VERSION = "r3-9b"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
-    ("1 ~ 7", "작업 탭 이동"),
+    ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
-    ("Ctrl K 또는 /", "회사 검색"),
+    ("/ 또는 Ctrl K", "회사 검색"),
     ("Esc", "열린 창 닫기"),
     ("?", "단축키 목록"),
 ]
@@ -56,7 +60,28 @@ _JS = r"""
     bar.style.paddingRight = Math.max(W.innerWidth - cr, 12) + 'px';
   }
   W.addEventListener('resize', function () { if (D.body.classList.contains('kvi-mini')) place(); });
+  // KVI2 R3-9: one scroll per new marker (J / K / 다음 미처리, the limits section of 평가 방법), to the middle of the window
+  function scrollMark() {
+    var m = D.querySelector('[data-kv-scroll]:not([data-kv-done])'); if (!m) return;
+    m.setAttribute('data-kv-done', '1');
+    var box = m.dataset.kvScrollAt ? m : ((m.closest && m.closest('[class*="st-key-kvjrow_"]')) || m);
+    function go() { box.scrollIntoView({ block: m.dataset.kvScrollAt || 'center', behavior: 'auto' }); }
+    W.requestAnimationFrame(go);
+    W.setTimeout(go, 350);  // once more after the rest of the run has been drawn (an opened row grows below)
+  }
+  function searchBox() { return D.querySelector('.st-key-home_q input') || D.querySelector('.st-key-lp_q input'); }
+  // KVI2 R3-9 (item 54): readable names of icon-only buttons (the map is drawn by app/wb/rail.aria)
+  function aria() {
+    var e = D.getElementById('kvi-aria'); if (!e) return;
+    var m = []; try { m = JSON.parse(e.dataset.map || '[]'); } catch (err) { return; }
+    m.forEach(function (p) {
+      D.querySelectorAll(p[0]).forEach(function (b) { if (b.getAttribute('aria-label') !== p[1]) b.setAttribute('aria-label', p[1]); });
+    });
+  }
   function watch() {
+    scrollMark();
+    aria();
+    if (W.__kviFocus) { var q = searchBox(); if (q) { W.__kviFocus = 0; toTop(); q.focus(); } }
     var s = S(), b = D.querySelector('.st-key-kpiband') || D.querySelector('.st-key-wstop');
     D.body.classList.toggle('kvi-nokpi', !D.querySelector('.st-key-kpiband'));
     if (s.page && s.page !== lastPage) { if (lastPage !== null) { toTop(); collapse(); } lastPage = s.page; }
@@ -86,10 +111,32 @@ _JS = r"""
     if (e.target.closest && e.target.closest('.kvi-help-x')) { hideHelp(); return; }
     if (D.body.classList.contains('kvi-exp') && !(e.target.closest && (e.target.closest('#kvi-overlay') || e.target.closest('.st-key-minibar')))) collapse();
   }, true);
+  // ---------------------------------------------------------------- tooltips (KVI2 R3-9 item 3)
+  // A ⓘ box opens above its mark by CSS; near the top of the window (or inside a box that scrolls sideways, which cuts
+  // anything outside it) it was cut. On hover / focus the box is placed in window coordinates instead: above when there is
+  // room, else below, and moved sideways to stay inside the window.
+  function placeTip(t) {
+    var b = t.querySelector(':scope > .kv-tip-b'); if (!b) return;
+    var r = t.getBoundingClientRect(), M = 6, E = 4;
+    b.style.position = 'fixed'; b.style.transform = 'none'; b.style.bottom = 'auto'; b.style.right = 'auto';
+    b.style.left = '0px'; b.style.top = '0px';
+    var bw = b.offsetWidth, bh = b.offsetHeight, top = r.top - bh - M;
+    if (top < E) top = r.bottom + M;
+    if (top + bh > W.innerHeight - E) top = Math.max(E, Math.min(r.top - bh - M, W.innerHeight - bh - E));
+    var left = Math.max(E, Math.min(r.left + r.width / 2 - bw / 2, W.innerWidth - bw - E));
+    b.style.top = top + 'px'; b.style.left = left + 'px';
+  }
+  function tipOn(e) { var t = e.target && e.target.closest ? e.target.closest('.kv-tip') : null; if (t) placeTip(t); }
+  D.addEventListener('mouseover', tipOn, true);
+  D.addEventListener('focusin', tipOn, true);
+  W.__kviPlaceTip = placeTip;  // the browser check (scripts/audit/text_fit.py) places each box the same way
   // ---------------------------------------------------------------- shortcuts
+  function press(sel) { var b = D.querySelector(sel); if (b) { b.click(); return true; } return false; }
   function focusSearch() {
-    var i = D.querySelector('[class*="st-key-search"] input'); if (!i) return;
-    toTop(); i.focus(); i.click();
+    var i = searchBox();
+    if (i) { toTop(); i.focus(); return; }
+    W.__kviFocus = 1;  // the company list: focus its box once it is drawn (watch)
+    press('.st-key-rail_home button') || press('.st-key-drawer_home button');
   }
   function help() { return D.getElementById('kvi-help'); }
   function hideHelp() { var h = help(); if (h) h.remove(); }
@@ -99,23 +146,22 @@ _JS = r"""
     h.innerHTML = __HELP__;
     D.body.appendChild(h);
   }
-  function moveJ(step) {
-    var xs = Array.prototype.slice.call(D.querySelectorAll('[class*="st-key-jx_"]'));
-    if (!xs.length) return;
-    var cur = xs.findIndex(function (x) { var d = x.querySelector('details'); return d && d.open; });
-    var nxt = cur < 0 ? (step > 0 ? 0 : xs.length - 1) : Math.min(Math.max(cur + step, 0), xs.length - 1);
-    if (nxt === cur) return;
-    if (cur >= 0) { var s0 = xs[cur].querySelector('summary'); if (s0) s0.click(); }
-    var s1 = xs[nxt].querySelector('summary'); if (s1) { s1.click(); xs[nxt].scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-  }
+  // KVI2 R3-9: J / K press the judgement list's hidden buttons - the server opens the next / previous row, closes the
+  // others and draws a scroll marker in it (one function with 다음 미처리, app/wb/pages/judge.move)
+  function moveJ(step) { press(step > 0 ? '.st-key-jnav_next button' : '.st-key-jnav_prev button'); }
+  var TABS = ['tab_summary', 'tab_assume', 'tab_dcf', 'tab_rel', 'tab_premium', 'tab_fin', 'tab_events', 'history'];
   D.addEventListener('keydown', function (e) {
     var a = D.activeElement, tag = (a && a.tagName || '').toLowerCase();
+    // KVI2 R3-9 (item 33): Enter in the company-list search opens a single hit - pressed after Streamlit has taken the text
+    if (e.key === 'Enter' && a && a.closest && a.closest('.st-key-home_q')) {
+      W.setTimeout(function () { press('.st-key-home_enter_go button'); }, 450); return;
+    }
     var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (a && a.isContentEditable);
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); focusSearch(); return; }
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key >= '1' && e.key <= '7') {
-      var bs = D.querySelectorAll('.st-key-wbtabs button'); var b = bs[+e.key - 1];
-      if (b) { e.preventDefault(); b.click(); }
+    if (e.key >= '1' && e.key <= '8') {
+      var id = TABS[+e.key - 1];
+      if (press('.st-key-rail_' + id + ' button') || press('.st-key-drawer_' + id + ' button')) e.preventDefault();
       return;
     }
     if (e.key === '/') { e.preventDefault(); focusSearch(); return; }

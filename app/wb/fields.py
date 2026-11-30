@@ -12,7 +12,10 @@ GROUPS = [
     ("Peer", ["peers"]),
     ("경로별", ["sotp_discount", "cash_adjust_mn", "nci_mn", "premium"]),
 ]
-PCT_FIELDS = {"mrp", "srp", "kd", "g_start", "normal_margin", "g_terminal", "scenario_width", "sotp_discount"}
+# KVI2 R3-9 (item 21): every field the engine keeps as a ratio of 1 and shows in % (spec.KIND 'pct') is typed in % -
+# before, the P7-X2b fields (수렴 비율, D&A ÷ 매출, CAPEX ÷ 매출, RONIC, 관계기업 할인) showed 0.5 next to 7.49 (%).
+# The stored value is the same ratio as before (50 typed -> 0.5 stored, tests/test_r3_9.py)
+PCT_FIELDS = {f for f, k in spec.KIND.items() if k == "pct"}
 
 
 def to_text(field: str, v) -> str:

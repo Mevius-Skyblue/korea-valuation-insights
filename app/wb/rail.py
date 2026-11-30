@@ -47,7 +47,6 @@ REF_ITEMS = [  # 참고 데이터 3 (+ the simple calculator, moved from the ⋯
 DOC_ITEMS = [  # 문서 4 + 업데이트 내역
     ("ref_method", "rail.doc.method", ":material/menu_book:"),
     ("ref_valid", "rail.doc.valid", ":material/task_alt:"),
-    ("ref_limits", "rail.doc.limits", ":material/report:"),
     ("ref_guide", "rail.doc.guide", ":material/help:"),
     ("changelog", "rail.doc.changelog", ":material/update:"),
 ]
@@ -70,6 +69,34 @@ MOVED = {
 }
 
 
+RECENT = 3  # KVI2 R3-9 (item 44): the menu lists the 3 latest sessions, the rest behind 「모두 보기」
+
+
+def _ask_upload() -> None:
+    """KVI2 R3-9 (item 45): the ⇪ beside 세션 opens the 「세션 파일 불러오기」 window (it went to the 세션 page before)."""
+    st.session_state.pop("drawer_open", None)
+    st.session_state["_upload_dlg"] = True
+
+
+def _upload_body(c) -> None:
+    from app.wb import public_ui
+
+    public_ui.upload_part(c, key="sf_up_dlg", rerun=True)
+
+
+def show_upload_dialog(c) -> None:
+    if st.session_state.pop("_upload_dlg", False):
+        st.dialog(t("sf.upload"))(_upload_body)(c)
+
+
+def _open_sid(sid: str, name: str) -> None:
+    """A recent session from the menu: the same 「…을 열었습니다」 as every other open (shell.announce)."""
+    from app.wb import shell
+
+    shell.announce(name)
+    _go("summary", sid=sid)
+
+
 def _go(page: str, sid: str | None = None, keep_sid: bool = True) -> None:
     st.session_state.pop("drawer_open", None)  # a move closes the narrow-screen drawer
     nav.go(page, sid=sid, keep_sid=keep_sid)
@@ -88,17 +115,17 @@ def _refs_key(company_open: bool) -> str:
 
 
 def refs_open(c: nav.Ctx) -> bool:
-    """「참고 데이터 · 문서」 folded or open: on a reference / document page always open (the selected item is visible);
-    else the person's last choice in this context, by default folded while a company is open and open on the home."""
-    if c.page in REF_PAGES:
-        return True
+    """「참고 데이터 · 문서」 folded or open: the person's last choice in this context; before any choice open on a
+    reference / document page and on the home, folded while a company is open. KVI2 R3-9 (item 12): a click always
+    folds or opens it - before, on a page of the group it stayed open whatever was clicked."""
     v = st.session_state.get(_refs_key(c.o is not None))
-    return (c.o is None) if v is None else bool(v)
+    if v is None:
+        return c.page in REF_PAGES or c.o is None
+    return bool(v)
 
 
-def _toggle_refs(company_open: bool) -> None:
-    k = _refs_key(company_open)
-    st.session_state[k] = not st.session_state.get(k, not company_open)
+def _toggle_refs(company_open: bool, now_open: bool) -> None:
+    st.session_state[_refs_key(company_open)] = not now_open
 
 
 def _toggle_drawer() -> None:
@@ -194,7 +221,9 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     )  # fmt: skip
     with st.container(key=f"{pre}_co"):  # the star sits over the block's top-right corner (CSS)
         st.markdown(
-            f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b><span>{kit.esc(meta)} {kit.tip(tip)}</span>{chip}</div>',
+            f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b><span>{kit.esc(meta)} {kit.tip(tip)}</span>{chip}'
+            f'<a class="kv-rail-dart" href="{kit.attr(dart_url(s["name"]))}" target="_blank" rel="noopener" '
+            f'title="{kit.attr(t("rail.dart_tip"))}">{kit.esc(t("rail.dart"))}</a></div>',
             unsafe_allow_html=True,
         )
         on = s["code"] in shell.favorites()
@@ -212,9 +241,23 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
             tone="accent" if tid == "assume" else "grey", on_click=_go, args=(tid,),
         )  # fmt: skip
     _item(d, pre, "history", t("rail.history"), ":material/history:", on=c.page == "history", on_click=_go, args=("history",))
-    from app.wb import summary_pdf
+    _item(
+        d, pre, "newsess", t("rail.new_session"), ":material/add:", on_click=shell.ask_new_session, args=(s["code"],),
+        help=t("rail.new_session_tip"),
+    )  # fmt: skip
+    # KVI2 R3-9 (item 27): the one-page summary is made on the summary head and in 확정 · 내보내기 「만든 파일」 - in the
+    # menu its make -> download swap moved the items below
 
-    summary_pdf.button(c, pre, labels=(t("rail.pdf_make"), t("rail.pdf_dl")))
+
+DART_SEARCH = "https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm="  # DART 공시 통합검색 with the name filled in
+# (checked 2026-11-30: the page answers 200 with the name in its company box; the visitor presses 검색 there)
+
+
+def dart_url(name: str) -> str:
+    """The company's DART filing search (a link only - nothing is read from DART here)."""
+    from urllib.parse import quote
+
+    return DART_SEARCH + quote(str(name))
 
 
 def _bottom(c: nav.Ctx, d: _Dyn, pre: str) -> None:
@@ -284,9 +327,9 @@ def _bottom_items(c: nav.Ctx, d: _Dyn, pre: str) -> None:
 
 
 KEY_TEXT = {  # app/wb/client.py KEYS (the keys themselves) -> dictionary keys of their descriptions
-    "1 ~ 7": "keys.tabs",
+    "1 ~ 8": "keys.tabs",
     "J / K": "keys.jk",
-    "Ctrl K 또는 /": "keys.search",
+    "/ 또는 Ctrl K": "keys.search",
     "Esc": "keys.esc",
     "?": "keys.help",
 }
@@ -338,19 +381,30 @@ def items(c: nav.Ctx, pre: str) -> None:
             on_click=_go,
             args=("sessions",),
         )
-    b.button("", key=f"{pre}_upload", icon=":material/upload:", help=t("rail.sessions_upload"), on_click=_go, args=("sessions",))
+    b.button("", key=f"{pre}_upload", icon=":material/upload:", help=t("rail.sessions_upload"), on_click=_ask_upload)
     if c.o is None:  # the recent sessions (the home's old 「최근 세션」 card); hidden while a company is open (its block)
-        for i, r in enumerate(rows[:5]):
-            _item(
-                d, pre, f"rs{i}", f"{r['name']} · v{r['version']}", None, on=c.sid == r["sid"], count=f"#{r['sid'][-3:]}",
-                on_click=_go, args=("summary", r["sid"]),
-            )  # fmt: skip
+        from app.wb.pages import sessions as SP
+
+        for i, r in enumerate(rows[:RECENT]):
+            x, y = st.columns([6, 1], vertical_alignment="center", gap=None)
+            with x:
+                _item(
+                    d, pre, f"rs{i}", SP.label(r), None, on=c.sid == r["sid"], count=SP.when(r), on_click=_open_sid,
+                    args=(r["sid"], r["name"]), help=f"#{r['sid'][-3:]} · {t('sess.asof')} {r['as_of']}",
+                )  # fmt: skip
+            with y, st.popover("⋯", key=f"{pre}_rsm{i}", help=t("rail.session_more")):
+                st.button(t("sess.open"), key=f"{pre}_rso{i}", on_click=_open_sid, args=(r["sid"], r["name"]), width="stretch")
+                st.button(t("sess.del"), key=f"{pre}_rsd{i}", on_click=SP.ask_delete, args=(r["sid"],), width="stretch")
+        if len(rows) > RECENT:
+            _item(d, pre, "rs_all", t("rail.sessions_all", n=len(rows)), None, on_click=_go, args=("sessions",))
+        if c.public:  # KVI2 R3-9 (item 28): where the public work lives
+            st.markdown(f'<div class="kv-rail-life">{kit.esc(t("rail.life"))}</div>', unsafe_allow_html=True)
     else:
         _company_block(c, d, pre)
     op = refs_open(c)  # KVI2 R3-4 0-2 (user decision abc09d4): 참고 데이터 · 문서 in one row that folds
     _item(
         d, pre, "refs", t("rail.refs"), ":material/expand_more:" if op else ":material/chevron_right:",
-        on_click=_toggle_refs, args=(c.o is not None,), help=t("rail.refs_tip"),
+        on=not op and c.page in REF_PAGES, on_click=_toggle_refs, args=(c.o is not None, op), help=t("rail.refs_tip"),
     )  # fmt: skip
     if op:
         _head(t("rail.ref"))
@@ -374,7 +428,7 @@ def page_title(c: nav.Ctx) -> str:
 
 def head(c: nav.Ctx):
     """The menu's CSS and the place of the narrow-screen top bar (filled by fill() after the page is drawn)."""
-    st.markdown(f"<style>{rail_css()}{kit.css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{rail_css()}{kit.css()}{kit.fix_css()}{kit.head_css()}</style>", unsafe_allow_html=True)
     return st.container(key="railtop")
 
 
@@ -384,6 +438,11 @@ def fill(c: nav.Ctx, slot) -> None:
     with st.sidebar:
         items(c, "rail")
     show_keys_dialog()
+    from app.wb.pages import sessions as SP
+
+    SP.show_delete_dialog()  # KVI2 R3-9: the one delete window (세션 관리 and the menu's ⋯)
+    show_upload_dialog(c)
+    aria(c)
     with slot:
         a, b = st.columns([5, 1.3], vertical_alignment="center")
         with a, st.container(key="railtop_brandbox"):
@@ -404,6 +463,31 @@ def fill(c: nav.Ctx, slot) -> None:
         if op:
             with st.container(key="drawer_panel"):
                 items(c, "drawer")
+
+
+ARIA = {  # KVI2 R3-9 (item 54): icon-only buttons -> their readable name (set by app/wb/client.py from #kvi-aria)
+    "upload": "rail.sessions_upload",
+    "fav": "rail.fav",
+    "rsm": "rail.session_more",
+    "drawer_toggle": "rail.menu",
+}
+
+
+def aria(c) -> None:
+    """The names of the menu's icon-only buttons for screen readers: a hidden element the browser script reads (Streamlit
+    gives a button no aria-label of its own; the ⇪ has no text, ★ / ⋯ are signs, not names)."""
+    import json
+
+    pairs = []
+    for pre in ("rail", "drawer"):
+        pairs.append([f".st-key-{pre}_upload button", t(ARIA["upload"])])
+        pairs.append([f".st-key-{pre}_fav button", t(ARIA["fav"])])
+        pairs.append([f"[class*='st-key-{pre}_rsm'] button", t(ARIA["rsm"])])
+    pairs.append([".st-key-drawer_toggle button", t(ARIA["drawer_toggle"])])
+    st.markdown(
+        f"<div id='kvi-aria' style='display:none' data-map='{kit.attr(json.dumps(pairs, ensure_ascii=False))}'></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def render(c: nav.Ctx) -> None:
@@ -486,6 +570,11 @@ def rail_css() -> str:
 {sb} [data-testid="stButton"] button::after {{ margin-left: auto; font-size: 11px; font-weight: 700; color: {v["rail_text_2"]};
   font-variant-numeric: tabular-nums; line-height: 18px; }}
 {sb} [class*="st-key-rail_rs"] button p {{ font-size: 12px; font-weight: 400; padding-left: 26px; }}
+/* KVI2 R3-9 (items 43 · 44): a recent session 「유니셈 · 자동 초안」 + its time - the name may take two lines instead of an
+   ellipsis (text_fit found it cut beside the session menu) */
+{sb} [class*="st-key-rail_rs"] button {{ height: auto; min-height: 32px; padding-top: 3px; padding-bottom: 3px; }}
+{sb} [class*="st-key-rail_rs"] button p {{ padding-left: 8px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3;
+  word-break: keep-all; }}
 {sb} [class*="st-key-rail_upload"] button, {sb} [class*="st-key-rail_fav"] button {{ justify-content: center; padding: 0; }}
 {sb} [class*="st-key-rail_upload"] button > div, {sb} [class*="st-key-rail_fav"] button > div {{ justify-content: center; }}
 {sb} [data-testid="stMarkdownContainer"], {sb} [data-testid="stMarkdownContainer"] p,
@@ -499,6 +588,9 @@ def rail_css() -> str:
 .kv-rail-brand .kv-rail-v {{ margin-left: auto; }}
 {sb} .kv-tip-i {{ color: {v["rail_text_2"]}; border-color: {v["rail_text_3"]}; }}
 .kv-rail-h {{ font-size: 11px; color: {v["rail_text_3"]} !important; padding: 14px 10px 4px; font-weight: 500; line-height: 1.3; }}
+.kv-rail-life {{ font-size: 11px; line-height: 1.4; color: {v["rail_text_2"]}; padding: 2px 10px 6px; }}
+.kv-rail-dart {{ display: inline-block; margin-top: 6px; font-size: 12px; color: {v["rail_text_2"]} !important; text-decoration: none; }}
+.kv-rail-dart:hover {{ color: {v["rail_text"]} !important; text-decoration: underline; }}
 .kv-rail-co {{ background: {v["rail_block_bg"]}; border-radius: {K.V4_RADIUS["control"]}px; padding: 10px 10px 8px; margin: 10px 0 6px; }}
 .kv-rail-co b {{ display: block; font-size: {K.V4_TYPE["rail_company"][0]}px; font-weight: 700; color: {v["rail_text"]}; }}
 .kv-rail-co > span {{ display: block; font-size: 11px; color: {v["rail_text_2"]}; margin: 2px 0 6px; }}
@@ -542,6 +634,8 @@ def rail_css() -> str:
 .kv-railtop-b {{ display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 6px; }}
 .kv-railtop-b b {{ font-size: 14px; font-weight: 700; color: {v["rail_text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .kv-railtop-b span {{ font-size: 12px; color: {v["rail_text_2"]}; white-space: nowrap; }}
+/* KVI2 R3-9: below 480 px the top bar keeps the logo and the page name (the app name was cut by an ellipsis there) */
+@media (max-width: 480px) {{ .kv-railtop-b b {{ display: none; }} }}
 .st-key-drawer_panel {{ background: {v["rail_bg"]}; width: 100%; padding: 8px 4px 12px; border-top: 1px solid {v["rail_block_bg"]}; }}
 .st-key-drawer_panel [data-testid="stVerticalBlock"] {{ gap: 2px; }}
 .st-key-drawer_panel * {{ color: {v["rail_text"]}; }}

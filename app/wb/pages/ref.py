@@ -38,7 +38,6 @@ def render(c: nav.Ctx) -> None:
         "ref_premium": _premium,
         "ref_method": _method,
         "ref_valid": _valid,
-        "ref_limits": _limits,
         "ref_guide": _guide,
     }[c.page](c)
     st.markdown(f"<div class='wb-foot'>{kit.esc(t('ref.foot', d=M.AS_OF))}</div>", unsafe_allow_html=True)
@@ -369,10 +368,16 @@ GUIDE_SECS = [
             "금융투자업(투자자문·투자일임) 등록·신고를 하지 않은 개인 학습·포트폴리오 프로젝트입니다.",
         ],
     ),
-    ("문의", ["GitHub 저장소의 Issues에 남겨 주세요. 개인 연락처는 받지 않습니다."]),
+    (
+        "의견 보내기",  # KVI2 R3-9 (item 53): the same way as the landing footer and the README
+        [
+            "대문 맨 아래 「의견 보내기」를 누르면 메일(제목 [KVI] 의견)로 보낼 수 있습니다. GitHub 계정이 없어도 됩니다.",
+            "GitHub 계정이 있으면 대문 맨 아래 「GitHub에 남기기」로 저장소의 Issues에 남겨도 됩니다.",
+        ],
+    ),
 ]
 GUIDE_KEYS_TITLE = "단축키"
-GUIDE_KEYS_NOTE = "회사 검색 키는 회사 목록의 검색창에서 동작합니다."
+GUIDE_KEYS_NOTE = "작업 탭 키 1~8(8은 변경 이력)은 회사를 연 화면에서, 회사 검색 키(/)는 어느 화면에서나 동작합니다. 글자를 입력하는 중에는 동작하지 않습니다."
 
 def _guide(c: nav.Ctx) -> None:
     """이용 안내 (config/p7c3.yaml public_app.notice)."""
@@ -457,7 +462,7 @@ METHOD_SECS = [
         "7. 모드",
         [
             "PC 모드는 한국거래소 통계정보(시세)를 포함한 전체 화면입니다.",
-            "공개 모드는 사용자가 넣은 시세만 쓰고 보여 드립니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만 보여 드리며, 내보낸 파일은 한국거래소 원값 검사가 0건일 때만 내려받을 수 있습니다.",
+            "공개판(PC에서는 공개판 방식)은 사용자가 넣은 시세만 쓰고 보여 드립니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만 보여 드리며, 내보낸 파일은 한국거래소 원값 검사가 0건일 때만 내려받을 수 있습니다.",
         ],
     ),
     (
@@ -475,6 +480,7 @@ def _method(c: nav.Ctx) -> None:
     _doc_cards("method", METHOD_SECS)
     with ui.card("method_terms", kit.esc(t("doc.terms"))):  # R3-5 0-2: frame by key, the glossary body stays (R4)
         _table([t("doc.terms.term"), t("doc.terms.def")], [[k, v] for k, v in tx.GLOSSARY.items()])
+    _limits(c)  # KVI2 R3-9 (item 4): the limits are the method's last section 「한계점」 (no separate page)
 
 
 def _validation() -> dict:
@@ -571,7 +577,7 @@ def _valid(c: nav.Ctx) -> None:
             unsafe_allow_html=True,
         )
         _table(["보류 사유", "회사 수", "쉬운 말"], [[x["reason"], x["n"], x["plain"]] for x in hr["rows"]], num=(1,))
-    _known(v, "점검 기록 — 알려진 한계와 고친 항목")
+    _known(v, "점검 기록 — 한계점과 고친 항목")
 
 
 def _known(v: dict, title: str = "") -> None:
@@ -580,10 +586,10 @@ def _known(v: dict, title: str = "") -> None:
             ["무엇", "영향", "지금 막는 장치", "상태"],
             [[x["title"], x["effect"], x["safeguard"], x.get("status") or "열림"] for x in v["known_issues"]],
             min_width=640,
-            caption="회사 이름이 나오는 항목은 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다. 지금 남은 한계는 문서 → 알려진 한계에 있습니다.",
+            caption="회사 이름이 나오는 항목은 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다. 지금 남은 한계는 평가 방법의 마지막 절 「한계점」에 있습니다.",
         )
         st.markdown(
-            f"<p class='wb-kpi-note'>검증 기록·알려진 한계 전체: <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' "
+            f"<p class='wb-kpi-note'>검증 기록·한계점 전체: <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' "
             f"rel='noopener'>VALIDATION.md</a> · <a href='{REPO_URL}/blob/main/KNOWN_ISSUES.md' target='_blank' rel='noopener'>"
             "KNOWN_ISSUES.md</a></p>",
             unsafe_allow_html=True,
@@ -594,11 +600,18 @@ from app.wb.limits import LEAD as LIMITS_LEAD  # noqa: E402 - KVI2 R3-6: one sou
 
 
 def _limits(c: nav.Ctx) -> None:
-    """KVI2 R3-6 2-2: 알려진 한계 (menu 문서) - the current limits only, in four groups, each item 「무엇이 안 되나 → 영향 →
-    대응」 (app/wb/limits.py, also KNOWN_ISSUES.md). The full table with the fixed items stays on 검증 결과."""
+    """The last section 「한계점」 of 평가 방법 (KVI2 R3-9; R3-6 2-2 made it a page of its own): the current limits only, in
+    four groups, each item 「무엇이 안 되나 → 영향 → 대응」 (app/wb/limits.py, also KNOWN_ISSUES.md - one source). The full
+    table with the fixed items stays on 검증 결과. ?p=ref_limits (the old page) scrolls here once (nav.LIMITS_TO)."""
     from app.wb import limits as LM
 
-    W.page_head(t("doc.limits.title"), t("app.name"))
+    mark = ""
+    if st.session_state.pop("_to_limits", False):
+        n = st.session_state["_to_limits_n"] = st.session_state.get("_to_limits_n", 0) + 1
+        mark = f' data-kv-scroll="{n}" data-kv-scroll-at="start"'
+    st.markdown(
+        f'<h2 class="kv-sec-h kv-root" id="kv-limits"{mark}>{kit.esc(t("doc.limits.title"))}</h2>', unsafe_allow_html=True
+    )
     _doc_lead("limits", kit.esc(LM.LEAD))
     for g, xs in LM.GROUPS:
         with ui.card(f"limits_{LM.GROUPS.index((g, xs))}", kit.esc(g)):
@@ -627,6 +640,8 @@ def css() -> str:
     v, r = K.V4, K.V4_RADIUS
     p = ".st-key-wpage"
     return f"""
+{p} .kv-sec-h {{ font-size: 16px !important; font-weight: 700 !important; color: {v["text"]} !important; margin: 18px 0 0 !important;
+  padding: 14px 0 0 !important; border-top: 1px solid {v["card_line"]}; scroll-margin-top: 16px; }}
 {p} .kv-rfind {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; }}
 {p} .kv-rfind > div {{ display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-left: 12px;
   border-left: 3px solid {v["card_line"]}; }}

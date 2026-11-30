@@ -36,6 +36,16 @@ from app.wb.i18n import lang, set_lang, t
 
 EXAMPLE = "036200"  # 유니셈 (the example company of the README and the usability tasks)
 FEEDBACK_URL = "/issues/new"  # appended to text.REPO_URL (has_issues = true, checked 2026-11-29)
+# KVI2 R3-9 (item 53, user decision): 「의견 보내기」 is a mail - a visitor without a GitHub account can write too; the
+# GitHub issue form stays beside it, small. The subject says where the mail comes from (EN: [KVI] Feedback).
+FEEDBACK_MAIL = "luxe0703@gmail.com"
+FEEDBACK_SUBJECT = {"ko": "[KVI] 의견", "en": "[KVI] Feedback"}
+
+
+def feedback_mailto(lg: str | None = None) -> str:
+    from urllib.parse import quote
+
+    return f"mailto:{FEEDBACK_MAIL}?subject={quote(FEEDBACK_SUBJECT.get(lg or lang(), FEEDBACK_SUBJECT['ko']))}"
 SHOTS = ("hero", "r1", "r2", "r3")  # app/static/landing/<shot>_<lang>.webp
 SHOT_DEFAULT = (1120, 760)  # px when app/static/landing/shots.json has no entry (sizes written by landing_shots.py)
 FAQ_N = 6
@@ -323,7 +333,8 @@ def footer() -> None:
         with st.container(key="lp_foot_r", horizontal=True, vertical_alignment="center", gap="small"):
             st.button(t("landing.nav_limits"), key="lp_limits", type="tertiary", on_click=_to, args=("ref_limits",))
             st.markdown(
-                f'<div class="kv-lp-fr"><a href="{tx.REPO_URL}{FEEDBACK_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.fb_link"))}</a>'
+                f'<div class="kv-lp-fr"><a href="{kit.attr(feedback_mailto())}">{kit.esc(t("landing.fb_link"))}</a>'
+                f'<a class="kv-lp-fgh" href="{tx.REPO_URL}{FEEDBACK_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.fb_gh"))}</a>'
                 f'<a href="{tx.REPO_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.github"))}</a></div>',
                 unsafe_allow_html=True,
             )
@@ -336,10 +347,11 @@ def render(c: nav.Ctx) -> None:
         st.set_page_config(page_title=t("landing.page_title"))
     except Exception:  # noqa: BLE001 - an older Streamlit: the entry's title stays
         pass
-    st.markdown(f"<style>{css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{css()}{kit.fix_css()}</style>", unsafe_allow_html=True)
     code = st.session_state.pop("_lp_start", None)
-    if code:  # an example or an exact search hit: a new session, then its summary (shell._start ends with a rerun)
-        shell._start(code, c.mode)  # noqa: SLF001 - the same start as a company-list row
+    if code:  # an example or an exact search hit: the same open as a company-list row (KVI2 R3-9: its latest session in
+        # this browser, else a new one; ends with a rerun)
+        shell.open_company(code, c.mode)
     with st.container(key="lp_root"):
         top_bar()
         hero()
@@ -504,7 +516,8 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 .st-key-lp_limits button {{ padding: 0; min-height: 22px; }}
 .st-key-lp_limits button p, .kv-lp-fr a {{ font-size: 12.5px !important; color: {v["text_3"]} !important; text-decoration: none; white-space: nowrap; }}
 .st-key-lp_limits button:hover p, .kv-lp-fr a:hover {{ color: {v["accent_hover"]} !important; text-decoration: underline; }}
-.kv-lp-fr {{ display: flex; gap: 18px; }}
+.kv-lp-fr {{ display: flex; gap: 18px; align-items: baseline; }}
+.kv-lp-fr a.kv-lp-fgh {{ font-size: 11.5px !important; }}
 /* the top bar's GitHub link goes first when space runs out (the English nav is longer; GitHub stays in the cards and footer) */
 @media (max-width: 1180px) {{ .kv-lp-gh {{ display: none; }} }}
 /* narrow screens: two columns -> one (1100), no hero image below 768, the flow rows always text -> image */

@@ -27,19 +27,21 @@ TABS = [
 ]
 OVERLAYS = [("history", "이력"), ("export", "확정 · 내보내기"), ("sessions", "세션 관리")]
 REFS = [
-    ("ref_rates", "실무 할인율 관행"),
+    ("ref_rates", "외부평가 할인율 사례"),
     ("ref_accuracy", "추정 vs 실적"),
     ("ref_premium", "경영권 프리미엄 참고"),
-    ("ref_method", "방법론"),
+    ("ref_method", "평가 방법"),
     ("ref_valid", "검증 결과"),
-    ("ref_limits", "알려진 한계"),  # KVI2 R3-1: the 알려진 한계 part of 검증 결과 as its own page (menu 문서)
     ("ref_guide", "이용 안내"),
 ]
 DOCS = [("changelog", "업데이트 내역")]  # KVI2 R2 (R3-1: in the menu's 문서 group)
 TOOLS = [("calc", "간이 DCF 계산기")]  # KVI2 R3-1: was missing here, so the ⋯ menu's calculator button opened the first screen
 HIDDEN = [("kit", "부품 견본")]  # KVI2 R2: the parts sample page, by address only (no menu)
 LANDING = [("landing", "대문")]  # KVI2 R3-6: the landing page (first screen of the public app; the logo's target)
-LEGACY = {"data": "fin", "result": "summary", "select": "start"}
+# KVI2 R3-9 (item 4, user decision): no separate 알려진 한계 page - its address goes to the last section 「한계점」 of
+# 평가 방법 (LIMITS_TO; the browser scrolls there once)
+LEGACY = {"data": "fin", "result": "summary", "select": "start", "ref_limits": "ref_method"}
+LIMITS_TO = "ref_limits"
 TITLES = dict(TABS + OVERLAYS + REFS + DOCS + TOOLS + HIDDEN + LANDING + [("start", "시작")])
 TAB_IDS = [t for t, _ in TABS]
 SESSION_GONE = "이전 세션은 서버 재시작으로 지워졌습니다. 회사를 다시 고르세요."
@@ -63,6 +65,8 @@ class Ctx:
 def state(public: bool = False) -> Ctx:
     qp = st.query_params
     page = qp.get("p", "")
+    if page == LIMITS_TO:
+        st.session_state["_to_limits"] = True
     page = LEGACY.get(page, page)
     sid = qp.get("sid") or None
     mode = "public" if public else qp.get("m", "pc")
@@ -84,6 +88,8 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
     """Callback: change page (and session / mode). Runs before the rerun, so no st.rerun() is needed."""
     qp = st.query_params
     cur_sid = qp.get("sid")
+    if page == LIMITS_TO:
+        st.session_state["_to_limits"] = True
     page = LEGACY.get(page, page)
     new = {"p": page, "m": "public" if M.public_deploy() else (mode or qp.get("m", "pc"))}
     if qp.get("lang") in ("en",):  # KVI2 R2: the language stays (?lang=en)

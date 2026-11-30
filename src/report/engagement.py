@@ -27,7 +27,15 @@ def price_source(cfg: dict) -> str | None:
     if not pm:
         return None
     u = pm.get("user") or {}
-    return PRICE_WAIT_SRC if u.get("example") and not u.get("typed") else "사용자 입력 시세"
+    if u.get("example") and not u.get("typed"):
+        return PRICE_WAIT_SRC
+    d = price_date(cfg)  # KVI2 R3-9: the typed price's date when the person gave one (label text only)
+    return f"사용자 입력 시세(시세 날짜 {d})" if d else "사용자 입력 시세"
+
+
+def price_date(cfg: dict) -> str | None:
+    """KVI2 R3-9 (item 36): the date the person gave for the typed price (public_mode.user.date), or None."""
+    return (((cfg or {}).get("public_mode") or {}).get("user") or {}).get("date") or None
 
 
 def engagement(cfg: dict) -> dict:

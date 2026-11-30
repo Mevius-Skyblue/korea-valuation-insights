@@ -21,7 +21,6 @@ import json
 import os
 import re
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -279,6 +278,13 @@ def gate_view(summ: dict | None) -> dict:
 _SESS_ROWS: dict = {}  # P7-U2 speed: path -> (mtime_ns, row); a session file is read again only when it changes
 
 
+def _kst_stamp(ts: float) -> str:
+    """'YYYY-MM-DD HH:MM' of a file time (seconds since 1970) in Korean time (UTC+9, no daylight saving)."""
+    from datetime import datetime, timedelta, timezone
+
+    return datetime.fromtimestamp(ts, tz=timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
+
+
 def sessions() -> list[dict]:
     """Saved sessions: company, as-of, version, status (초안/확정), pending judgements, last change."""
     out = []
@@ -306,7 +312,15 @@ def sessions() -> list[dict]:
                 "version": v,
                 "status": "확정" if conf is not None and conf == v else ("확정 뒤 수정" if conf is not None else "초안"),
                 "pending": S.pending(s),
-                "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime)),
+                # KVI2 R3-9 (item 39): the 확인할 판단 of the menu badge and the summary (shell._tab_counts) - pending
+                # judgements without the 「기준일 뒤 주요 공시」 items, which the 공시·이벤트 tab handles
+                "judge_pending": sum(
+                    1 for j in (s.get("judgements") or {}).values()
+                    if j.get("status") == "미처리" and j.get("category") != "기준일 뒤 주요 공시"
+                ),
+                # KVI2 R3-9 (item 14): the file time shown in Korean time - the public server's clock is UTC (a save at
+                # 09:40 showed 00:27); nothing stored changes
+                "modified": _kst_stamp(p.stat().st_mtime),
                 "auto": ((s.get("auto_headline") or {}).get("status") or ""),
             }
         )

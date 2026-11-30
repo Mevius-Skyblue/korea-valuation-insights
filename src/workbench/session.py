@@ -536,6 +536,15 @@ def set_public_inputs(s: dict, user: dict) -> dict:
         out["example"] = True
     if user.get("typed") is True:  # P7-U5 U5-2: the user saved the target close / VWAP form (the price is the user's)
         out["typed"] = True
+    d = str(user.get("date") or "").strip()
+    if d:  # KVI2 R3-9 (item 36): the date of the typed price (optional; shown in the Excel model and the report, no value)
+        from datetime import date as _date
+
+        try:
+            _date.fromisoformat(d)
+        except ValueError as e:
+            raise ValueError("시세 날짜: YYYY-MM-DD 형식이어야 한다") from e
+        out["date"] = d
     s["public_inputs"] = out
     save(s)
     return s

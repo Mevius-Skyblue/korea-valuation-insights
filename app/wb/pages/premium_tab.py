@@ -271,6 +271,9 @@ def css() -> str:
 .st-key-wtab .st-key-card_prem_methods .wb-t td.hl {{ background: {v["accent_bg"]}; color: {v["accent_bg_text"]}; font-weight: 700; }}
 .st-key-wtab .kv-pwarn {{ font-size: 12px; color: {v["hold"]}; }}
 .st-key-wtab .kv-pwarn .kv-tip-w {{ color: {v["hold"]}; }}
+/* KVI2 R3-9: the shorter 「주의할 점 N건」 put its hidden box past the right edge at 390 px (6 px sideways scroll) - it opens
+   from the mark's left edge (the browser script still keeps the shown box inside the window) */
+.st-key-wtab .kv-pwarn .kv-tip-b {{ left: 0; transform: none; }}
 .st-key-wtab .kv-pline {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13px; color: {v["text"]};
   min-height: 34px; align-content: center; }}
 .st-key-wtab .kv-pline b {{ font-weight: 700; }}

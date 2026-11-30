@@ -396,6 +396,6 @@ def css() -> str:
 .st-key-hold_peer_direct button {{ background: {v["accent_bg"]}; border-color: {v["accent"]}; }}
 .st-key-hold_peer_direct button p {{ color: {v["accent_bg_text"]}; font-weight: 700; }}
 .kv-dw {{ display: inline-block; background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; color: {v["hold"]}; font-size: 12px;
-  padding: 3px 10px; border-radius: {r["control"]}px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+  padding: 3px 10px; border-radius: {r["control"]}px; max-width: 100%; white-space: normal; }}  /* KVI2 R3-9: wraps (was cut) */
 .kv-do {{ font-size: 13px; font-weight: 500; color: {v["text"]}; margin: 2px 0 4px; }}
 """

@@ -15,6 +15,7 @@ from __future__ import annotations
 import streamlit as st
 
 from app.wb import components as ui
+from app.wb import fmt as F
 from app.wb import kit, nav
 from app.wb import model as M
 from app.wb import tokens as K
@@ -111,7 +112,10 @@ def body(c: nav.Ctx) -> None:
     with st.container(key="evtable"):
         hc = st.columns(COLS)
         for col, h in zip(hc, HEADS):
-            col.markdown(f"<div class='kv-evh'>{kit.esc(t(h))}</div>", unsafe_allow_html=True)
+            lab = kit.esc(t(h))
+            if h == "ev.col.review":  # KVI2 R3-9 (item 24): what 반영 / 주석 / 해당 없음 mean
+                lab = kit.tip_wrap(lab, t("ev.col.review_tip"))
+            col.markdown(f"<div class='kv-evh'>{lab}</div>", unsafe_allow_html=True)
         shown = 0
         for sec in ev["sections"]:
             rows = sec["rows"]
@@ -148,12 +152,16 @@ def _sec_empty(c: nav.Ctx, sec: dict) -> None:
     """A section without filings: short title + one line (spec 5.4). The action of the after-date section is the [조회]
     button drawn right above it (PC); the other sections have nothing to do."""
     sid = sec["id"]
+    title = t("ev.empty.sec.title")
     if sid == "after_asof":
-        desc = "ev.empty.after.public" if (c.mode == "public" or c.public) else "ev.empty.after.pc"
+        pub = c.mode == "public" or c.public
+        desc = "ev.empty.after.public" if pub else "ev.empty.after.pc"
+        if pub:  # KVI2 R3-9 (item 15): 「이 구간에 공시가 없습니다」 was not true - the public version never loads them
+            title = t("ev.empty.after.public_title", d=c.o.cfg["meta"]["as_of"] if c.o else M.AS_OF)
     else:
         desc = f"ev.empty.{sid}"
     st.markdown(
-        f"<div class='kv-evempty kv-root'><b>{kit.esc(t('ev.empty.sec.title'))}</b><span>{kit.esc(t(desc))}</span></div>",
+        f"<div class='kv-evempty kv-root'><b>{kit.esc(title)}</b><span>{kit.esc(t(desc))}</span></div>",
         unsafe_allow_html=True,
     )
 
@@ -167,7 +175,7 @@ def _after_controls(c: nav.Ctx, sec: dict) -> None:
     if lk.get("at"):
         a.markdown(
             f"<p class='wb-kpi-note'>{ui.esc(lk['bgn'])}~{ui.esc(lk['end'])} · {ui.esc(lk['status'])} · "
-            f"{kit.esc(t('ev.lookup.at'))} {ui.esc(str(lk['at']).replace('T', ' '))}</p>",
+            f"{kit.esc(t('ev.lookup.at'))} {ui.esc(F.kst(lk['at']) or str(lk['at']).replace('T', ' '))}</p>",  # KVI2 R3-9: KST
             unsafe_allow_html=True,
         )
     else:

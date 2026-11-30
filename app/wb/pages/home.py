@@ -12,7 +12,13 @@ Rows come from the list data only (no snapshot or session is opened to draw the 
 Picking a row: a passed or held company opens a new session exactly as 「평가 시작」 did (shell._start; the first open
 in public mode fills the example prices - nav.open_session, P7-U2F D2 - which is all 「예시로 시작」 added); a PC company
 without a draft shows the gate line + [평가 시작] (it calls the DART API, so never on a mere selection); an excluded company
-shows why it is out of scope. The 확인할 것 column says only what the list data knows (real reasons are R5).
+shows why it is out of scope.
+
+KVI2 R3-9 (config/r3_9.yaml items 8 · 32 · 6 · 33 · 34 · 7 · 31 · 51): a click on the company name or 「열기 ›」 opens it
+through ONE open function (shell.open_company, also the landing search, its example chips and the menu's recent sessions):
+a company with a session in this browser continues its latest session, a new one is made only by 「새 세션으로 시작」. The
+확인할 것 column shows the short real reason - the reason codes the snapshots already hold, copied into the list data as
+index field `why` by the bundle builder (why_codes); the first one + 「외 N」.
 """
 
 from __future__ import annotations
@@ -35,11 +41,49 @@ _BUILT: set = set()  # processes that have built the rows once (the 'server just
 # ---------------------------------------------------------------- rows
 
 
-def _check(status: str, path: str | None) -> str:
-    if status == "hold":
-        return t("home.check.hold")
-    if status == "out":
-        return t("home.check.out")
+HOLD_WHY = (  # guard reason keys of a held draft (summary.diagnostics.guard.reasons[].key) with a short list text
+    "far_from_market", "far_from_both", "terminal_heavy", "equity_nonpositive", "key_metric_missing", "holding_no_listed_sub",
+    "sotp_market_high", "sotp_market_low", "sotp_share_mismatch", "sotp_parent_ev",
+)  # fmt: skip
+
+
+def why_codes(snap: dict | None) -> list[str] | None:
+    """The reason codes of one public snapshot for the list: a held draft -> its guard keys, an excluded company -> its
+    gate fails (G1 … G8, the revenue rule left off for a financial company as on its card), 'PUB' when the public set has
+    no draft. None: nothing to say (passed). Only codes already in the snapshot - nothing is recomputed."""
+    from app.wb import shell
+
+    if not snap:
+        return None
+    s = snap.get("summary") or {}
+    if snap.get("kind") == "evaluable":
+        if not snap.get("hold"):
+            return None
+        return [r.get("key") for r in ((s.get("diagnostics") or {}).get("guard") or {}).get("reasons") or [] if r.get("key")]
+    fails = [f["id"] for f in shell.shown_fails(M.gate_view(s)["fails"])]
+    return fails or ["PUB"]
+
+
+def why_text(codes: list[str] | None) -> str:
+    """「Peer 범위 밖」 / 「금융업 외 1」: the first reason + how many more."""
+    words = []
+    for c in codes or []:
+        k = f"home.why.{c}" if c in HOLD_WHY else f"gate.fail.{c.lower()}"
+        w = t(k)
+        if w != k and w not in words:
+            words.append(w)
+    if not words:
+        return ""
+    return words[0] if len(words) == 1 else t("home.why_more", x=words[0], n=len(words) - 1)
+
+
+def _check(status: str, path: str | None, why: list[str] | None = None) -> str:
+    if status in ("hold", "out"):
+        w = why_text(why)
+        if w:
+            return w
+        # no reason code in the list data (an older bundle or the PC list): the company's own screen says why
+        return t("home.check.open_for_reason")
     if status == "nodraft":
         return t("home.check.nodraft")
     if path == "sotp":
@@ -75,9 +119,28 @@ def _public_rows() -> list[dict]:
                 "status": status,
                 "ps": x.get("check_ps") if ev else None,
                 "need_price": path == "sotp",  # the value needs the subsidiaries' prices (spec 5.3)
+                "why": x["why"] if "why" in x else _why_local(x),  # KVI2 R3-9: the reason codes (bundle index field)
             }
         )
     return out
+
+
+_WHY_LOCAL: dict = {}
+
+
+def _why_local(x: dict) -> list[str] | None:
+    """An index without the `why` field (the PC copy of the public set, data/public_snapshot): the same codes read from
+    the snapshot once per process. The published bundle has the field (scripts/build_public_bundle.py)."""
+    if x.get("kind") == "evaluable" and not x.get("hold"):
+        return None
+    if x["code"] not in _WHY_LOCAL:
+        from src.workbench.public_deploy import snapshot
+
+        try:
+            _WHY_LOCAL[x["code"]] = why_codes(snapshot(x["code"]))
+        except Exception:  # noqa: BLE001 - no reason in the list then (the company screen says it)
+            _WHY_LOCAL[x["code"]] = None
+    return _WHY_LOCAL[x["code"]]
 
 
 def _pc_rows() -> list[dict]:
@@ -89,15 +152,17 @@ def _pc_rows() -> list[dict]:
                 s = json.loads(f.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
+            stk = STATUS_KEY[M.gate_status(s)]
             _PC_ROWS[k] = {
-                "status": STATUS_KEY[M.gate_status(s)],
+                "why": why_codes({"kind": "evaluable" if stk in ("pass", "hold") else "out", "hold": stk == "hold", "summary": s}),
+                "status": stk,
                 "path": _path_from_summary(s),
                 "ps": (s.get("headline") or {}).get("per_share"),
             }
         summ[f.parent.name] = _PC_ROWS[k]
     out = []
     for u in M.universe():
-        r = summ.get(u["code"], {"status": "nodraft", "path": None, "ps": None})
+        r = summ.get(u["code"], {"status": "nodraft", "path": None, "ps": None, "why": None})
         out.append(
             {
                 "name": u["name"],
@@ -107,6 +172,7 @@ def _pc_rows() -> list[dict]:
                 "status": r["status"],
                 "ps": r["ps"] if r["status"] in ("pass", "hold") else None,
                 "need_price": False,  # PC mode has the prices (DB)
+                "why": r.get("why"),
             }
         )
     return out
@@ -116,7 +182,7 @@ def rows() -> list[dict]:
     """Every company of the list with the table columns (status 'pass' | 'hold' | 'out' | 'nodraft')."""
     out = _public_rows() if M.public_deploy() else _pc_rows()
     for r in out:
-        r["check"] = _check(r["status"], r["path"])
+        r["check"] = _check(r["status"], r["path"], r.get("why"))
     return out
 
 
@@ -137,6 +203,12 @@ def _clear_filters() -> None:
 
 def _clear_search() -> None:
     st.session_state["home_q"] = ""
+
+
+def _entered() -> None:
+    """KVI2 R3-9 (item 33): Enter in the search box (the browser script presses the hidden button after the key, so leaving
+    the box does not count) - one hit is opened in this run, as the landing search."""
+    st.session_state["_home_enter"] = True
 
 
 def _tabs(c: nav.Ctx) -> list[str]:
@@ -175,6 +247,8 @@ def _header() -> str:
         q = st.text_input(
             t("home.search"), key="home_q", placeholder=t("home.search"), label_visibility="collapsed", icon=":material/search:"
         )
+    with st.container(key="home_enter"):  # hidden; the browser script presses it after Enter in the box (client.py)
+        st.button("Enter", key="home_enter_go", on_click=_entered)
     from app.wb import basis
 
     mode = "public" if M.public_deploy() or st.query_params.get("m") == "public" else "pc"
@@ -226,7 +300,7 @@ def _picked(c: nav.Ctx, code: str, rmap: dict) -> None:
         return
     if r["status"] in ("pass", "hold"):
         st.session_state["home_n"] = st.session_state.get("home_n", 0) + 1  # the next table is a new widget: no selection
-        shell._start(code, c.mode)  # noqa: SLF001 - the same start as the old [평가 시작] (a new session -> summary)
+        shell.open_company(code, c.mode)  # KVI2 R3-9: continues this company's latest session, else a new one
     elif r["status"] == "out":
         _excluded(code, r["name"])
     else:  # PC, no draft yet: the gate line and the explicit [평가 시작] (calls the DART API)
@@ -258,7 +332,15 @@ def render(c: nav.Ctx) -> None:
     from app.wb import shell
 
     favs = set(shell.favorites())
+    working = {r["code"] for r in M.sessions()}
+    for r in allr:
+        r["fav"], r["working"] = r["code"] in favs, r["code"] in working
     hit = [r for r in allr if search_hit(r, q)]
+    if st.session_state.pop("_home_enter", False) and q.strip():
+        one = [r for r in hit if r["status"] in ("pass", "hold")]
+        if len(hit) == 1 and one:
+            shell.open_company(one[0]["code"], c.mode)
+            return
     tabs = _tabs(c)
     mkt = st.session_state.get("home_market", "all")
     in_mkt = [r for r in hit if mkt == "all" or r["market"] == mkt]
@@ -308,6 +390,7 @@ def css() -> str:
 
     v = K.V4
     return f"""
+.st-key-home_enter {{ display: none !important; }}
 .kv-home-h {{ font-size: {K.V4_TYPE["title"][0]}px !important; font-weight: 700 !important; color: {v["text"]} !important;
   margin: 0 !important; padding: 0 !important; }}
 .kv-home-asof {{ text-align: right; font-size: 12px; color: {v["text_2"]}; font-variant-numeric: tabular-nums; }}

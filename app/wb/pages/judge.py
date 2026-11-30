@@ -184,9 +184,40 @@ def _save(sid: str) -> None:
     save(sid)
 
 
-def _next_pending(jid: str | None) -> None:
-    if jid:
-        st.session_state["judge_open"] = jid
+def target(ids: list[str], cur: str | None, step: int, pending: set[str] | None = None) -> str | None:
+    """KVI2 R3-9 (items 2 · 37): the row a move goes to. ids = the rows in the table's order, cur = the open row (None:
+    none open). J / K (pending None): the next / previous row, stopping at the ends; no open row -> the first (J) or the
+    last (K). 다음 미처리 (pending = ids still to do): the next one AFTER the open row, wrapping round - before R3-9 it
+    always went to the first pending row, so it stayed on row 1 until that row was handled."""
+    if not ids:
+        return None
+    if pending is None:
+        if cur not in ids:
+            return ids[0] if step > 0 else ids[-1]
+        i = min(max(ids.index(cur) + step, 0), len(ids) - 1)
+        return ids[i]
+    start = ids.index(cur) + 1 if cur in ids else 0
+    for k in range(len(ids)):
+        x = ids[(start + k) % len(ids)]
+        if x in pending and x != cur:
+            return x
+    return cur if cur in pending else None
+
+
+def open_row(ids: list[str]) -> str | None:
+    """The open row of the table (its expander state), the first one when several are open."""
+    return next((x for x in ids if st.session_state.get(f"jx_{x}")), None)
+
+
+def move(sid: str, ids: list[str], step: int, pending: list[str] | None = None) -> None:
+    """Callback of J / K (hidden buttons pressed by app/wb/client.py) and 다음 미처리: open the target row, close the
+    others, and draw a scroll marker in it (the browser puts it near the middle of the window, client.scrollMark)."""
+    jid = target(ids, open_row(ids), step, None if pending is None else set(pending))
+    if not jid:
+        return
+    for x in ids:
+        st.session_state[f"jx_{x}"] = x == jid
+    st.session_state["j_scroll"] = (jid, int((st.session_state.get("j_scroll") or ("", 0))[1]) + 1)
 
 
 # ---------------------------------------------------------------- head, filters, tree
@@ -201,8 +232,8 @@ def head(c: nav.Ctx, rows: list[dict]) -> None:
     txt, _ = W.version_label(c)
     a, b = st.columns([4.2, 1.6], vertical_alignment="center")
     a.markdown(
-        f'<div class="kv-wstitle kv-root"><h1>{kit.esc(t("rail.tab.assume"))}</h1>'
-        f'<span class="kv-jsub">{kit.esc(txt)} · {kit.esc(t("judge.count", n=n["all"], c=n["computed"], k=n["check"]))}</span></div>',
+        f'<div class="kv-wstitle kv-root">{W.crumb(c)}<h1>{kit.esc(t("rail.tab.assume"))}</h1>'
+        f'<span class="kv-jsub">{kit.esc(txt)} · {kit.esc(t("judge.count", n=n["all"], c=n["computed"], k=n["check"]))}</span>{W.unsaved(c)}</div>',
         unsafe_allow_html=True,
     )
     b.text_input(
@@ -215,7 +246,7 @@ def filters(c: nav.Ctx, rows: list[dict]) -> None:
     n = counts(c, rows)
     if st.session_state.get("j_filter") not in FILTERS:
         st.session_state["j_filter"] = "all"
-    a, s_, nx, p = st.columns([3.6, 1.5, 1.2, 2.6], vertical_alignment="center")
+    a, s_, nx, p = st.columns([3.6, 1.5, 1.45, 2.35], vertical_alignment="center")  # R3-9: 「다음 미처리」 was cut at 768
     with a, st.container(key="jfilters"):
         st.segmented_control(
             t("judge.filter"),
@@ -235,8 +266,15 @@ def filters(c: nav.Ctx, rows: list[dict]) -> None:
             required=True,
             label_visibility="collapsed",
         )
-    nxt = next((r["id"] for r in ordered(rows, "impact") if kind(r) == "pending" and r["id"] not in stage(c.sid)), None)
-    nx.button(t("judge.next"), key="j_next", disabled=nxt is None, on_click=_next_pending, args=(nxt,), width="stretch")
+    ids = [r["id"] for r in visible(c, rows)]  # the table's rows in its order (filter, category, search, sort)
+    todo = [r["id"] for r in visible(c, rows) if kind(r) == "pending" and r["id"] not in stage(c.sid)]
+    nx.button(
+        t("judge.next"), key="j_next", disabled=not todo, on_click=move, args=(c.sid, ids, 1, todo), width="stretch",
+        help=t("judge.next_tip"),
+    )  # fmt: skip
+    with st.container(key="jnav"):  # KVI2 R3-9: J / K press these (hidden), the same move as 다음 미처리
+        st.button("J", key="jnav_next", on_click=move, args=(c.sid, ids, 1))
+        st.button("K", key="jnav_prev", on_click=move, args=(c.sid, ids, -1))
     tot = n["all"] or 1
     pa, pk = n["adopt"] / tot * 100, n["keep"] / tot * 100
     p.markdown(
@@ -310,6 +348,11 @@ def value_text(field: str, v, mn: bool = False) -> str:
     """A candidate value in the page's language: amounts by the screen unit (억원 / 백만원, KVI2 R3-4 0-8) and multiples by
     the R2 number functions, the rest as the engine formats them (spec.fmt: %, years, beta)."""
     kind = M.spec.KIND.get(field)
+    if field == "rf_tenor":  # KVI2 R3-9 (item 21): 「만기 5」 -> 「5년」
+        try:
+            return t("unit.years", n=int(v))
+        except (TypeError, ValueError):
+            pass
     try:
         if kind == "mn":
             return F.amt_l(float(v) / 100, mn=mn)
@@ -326,7 +369,9 @@ def cand_label(cd: dict, mn: bool = False) -> str:
     from app.wb.pages import assume_tab as AT
 
     sl = AT.short_name(cd["label"])
-    val = value_text(cd["field"], cd["value"], mn) if cd["field"] != "peers" else t("judge.peers_n", n=len(cd["value"]))
+    if cd["field"] == "peers":  # KVI2 R3-9 (item 19): 「대덕전자 빼기 4곳」 -> 「대덕전자 제외(Peer 4곳)」
+        return t("judge.peers_drop", x=sl, n=len(cd["value"]))
+    val = value_text(cd["field"], cd["value"], mn)
     return sl if re.search(r"\d", sl) or len(val) > 12 else f"{sl} {val}"
 
 
@@ -428,9 +473,14 @@ def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
             stx, scls = t("judge.status." + STATUS_KEY.get(r["status"], "pending")), kind(r)
         stt.markdown(f'<span class="kv-js {scls}">{kit.esc(stx)}</span>', unsafe_allow_html=True)
         xkey = f"jx_{jid}"
-        if st.session_state.get("judge_open") == jid:
+        if st.session_state.get("judge_open") == jid:  # a row opened from another screen (요약 · 보류 → 가정·판단)
             st.session_state[xkey] = True
             st.session_state.pop("judge_open", None)
+            st.session_state["j_scroll"] = (jid, int((st.session_state.get("j_scroll") or ("", 0))[1]) + 1)
+        sc = st.session_state.get("j_scroll")
+        if sc and sc[0] == jid:  # KVI2 R3-9: the row a move opened - the browser scrolls it to the middle once
+            st.session_state.pop("j_scroll", None)
+            st.markdown(f'<span class="kv-jmark" data-kv-scroll="{int(sc[1])}"></span>', unsafe_allow_html=True)
         # R3-5 0-5: the detail is drawn only while the row is open (the server knows the open state with on_change rerun);
         # 33 folded rows no longer send their candidates, inputs and buttons on every run. Same values and widgets.
         box = st.expander(t("judge.more"), key=xkey, on_change="rerun")
@@ -602,7 +652,7 @@ def assumption_rows(c: nav.Ctx) -> list[tuple[str, str, str]]:
         tag = "person" if f in ov else ("person_default" if f in HUMAN_DEFAULT else "auto")
         from app.wb.pages import assume_tab as AT
 
-        out.append((AT.lab(f), M.spec.fmt(f, v), tag))
+        out.append((AT.lab(f), value_text(f, v, c.mn), tag))
     return out
 
 
@@ -696,6 +746,9 @@ def css() -> str:
 .kv-tree-l i.g {{ background: {v["pass"]}; }} .kv-tree-l i.o {{ background: {v["chart_mark"]}; }}
 .kv-tree-l i.n {{ box-shadow: inset 0 0 0 1.5px {v["text_3"]}; }}
 .st-key-jcatsel {{ display: none; }}
+.st-key-jnav {{ display: none !important; }}
+.st-key-j_next button {{ padding: 0 6px; }}
+.st-key-j_next button p {{ white-space: nowrap; overflow: visible !important; text-overflow: clip !important; font-size: 13px; }}
 .st-key-wjtable {{ overflow-x: auto; gap: 0 !important; }}
 .st-key-wjtable > div {{ min-width: 700px; }}
 .kv-jh2 {{ grid-template-columns: 0.3fr 2.1fr 4.6fr 1.4fr 1.0fr !important; min-width: 700px; }}

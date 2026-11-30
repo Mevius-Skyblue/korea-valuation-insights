@@ -41,7 +41,7 @@ def workbench():
 
 def rates():
     tabtitle.apply_text(tabtitle.of(t("rail.ref.rates")))  # KVI2 R3-7: 「what - app name」 also on the old addresses
-    public_ui.moved("ref_rates", "실무 할인율 관행")
+    public_ui.moved("ref_rates", t("rail.ref.rates"))
 
 
 def accuracy():
@@ -57,7 +57,7 @@ def calculator():
 st.navigation(
     [
         st.Page(workbench, title="워크벤치", default=True),
-        st.Page(rates, title="실무 할인율 가정(옮김)", url_path="rates"),
+        st.Page(rates, title="외부평가 할인율 사례(옮김)", url_path="rates"),
         st.Page(accuracy, title="추정 vs 실적(옮김)", url_path="accuracy"),
         st.Page(calculator, title="간이 DCF 계산기", url_path="calculator"),
     ],

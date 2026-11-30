@@ -120,6 +120,9 @@ body.kvi-nokpi .kvi-exp-btn {{ display: none !important; }}
   padding: {sp["s"]}px {sp["m"]}px; border-radius: {r["tooltip"]}px; white-space: normal; pointer-events: none; }}
 .kv-tip-b span {{ display: block; }}
 .kv-tip:hover .kv-tip-b, .kv-tip:focus .kv-tip-b, .kv-tip:focus-within .kv-tip-b {{ visibility: visible; opacity: 1; }}
+/* KVI2 R3-9 (item 3): a closed box takes no space (a hidden box near the right edge widened the page - 6 px at 390 px); the
+   browser script places the open box in the window (client.placeTip) */
+.kv-tip:not(:hover):not(:focus):not(:focus-within) .kv-tip-b {{ display: none; }}
 .kv-chip {{ display: inline-flex; align-items: center; gap: {sp["xs"]}px; {_f("chip")}; white-space: nowrap; line-height: 1.4; }}
 .kv-chip .i {{ display: inline-block; min-width: 12px; text-align: center; }}
 .kv-chip.kv-pass {{ color: {v["pass"]}; }}
@@ -243,6 +246,41 @@ header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 .stApp h2 {{ font-size: 15px; font-weight: {TY["card_title"][1]}; color: {v["text"]}; margin: {SP["l"]}px 0 0; padding: 0; }}
 .stApp a {{ color: {v["accent_hover"]}; }}
 """
+
+
+def head_css() -> str:
+    """KVI2 R3-9: the company name before a work tab's title and the 「저장 전 N건」 chip (every work screen)."""
+    v = V
+    return (
+        f".kv-crumb {{ font-size: 13px; font-weight: 500; color: {v['text_2']}; white-space: nowrap; margin-right: 6px; }}"
+        f".kv-crumb i {{ font-style: normal; color: {v['text_3']}; margin-left: 2px; }}"
+        f".kv-unsaved .kv-tip-w {{ display: inline-block; font-size: 12px; font-weight: 700; color: {v['hold']}; background: {v['hold_bg']};"
+        f" border: 1px solid {v['hold_line']}; border-radius: 999px; padding: 1px 9px; margin-left: 8px; white-space: nowrap; }}"
+    )
+
+
+def fix_css() -> str:
+    """KVI2 R3-9 (items 26 · 47 · 52): Streamlit's own words and marks that do not belong on a Korean screen - every page
+    (the menu pages via rail.head, the landing via its render):
+    - the 「Press Enter to submit form / to apply」 hint under a text box (Enter still works; the boxes say what they do)
+    - the link icon beside headings (a hover mark that copies a page address - not a function of this app)
+    - the file uploader's 「Drag and drop file here」, 「Limit 5MB per file • JSON」 and its button, in the page's language"""
+    from app.wb.i18n import t
+
+    def q(x):
+        return '"' + str(x).replace("\\", "").replace('"', "'") + '"'
+
+    return (
+        '[data-testid="InputInstructions"] { display: none !important; }'
+        '[data-testid="stHeaderActionElements"], [data-testid="stHeadingWithActionElements"] a[href^="#"] { display: none !important; }'
+        '[data-testid="stFileUploaderDropzoneInstructions"] > div > span, [data-testid="stFileUploaderDropzoneInstructions"] > div > small'
+        ' { font-size: 0 !important; line-height: 0 !important; }'
+        f'[data-testid="stFileUploaderDropzoneInstructions"] > div > span::after {{ content: {q(t("sf.drop"))}; font-size: 14px; line-height: 1.5; }}'
+        f'[data-testid="stFileUploaderDropzoneInstructions"] > div > small::after {{ content: {q(t("sf.limit"))}; font-size: 12px; line-height: 1.5; }}'
+        '[data-testid="stFileUploaderDropzone"] button[data-testid^="stBaseButton"] { font-size: 0 !important; }'
+        '[data-testid="stFileUploaderDropzone"] button[data-testid^="stBaseButton"] * { display: none !important; }'
+        f'[data-testid="stFileUploaderDropzone"] button[data-testid^="stBaseButton"]::after {{ content: {q(t("sf.browse"))}; font-size: 14px; }}'
+    )
 
 
 def inject() -> None:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from src.excel.context import Ctx
 from src.excel.writer import a1
+from src.workbench import display as DS  # KVI2 R3-9: the display dictionary of judgement texts
 
 SRC = "config/p7b2.yaml diagnostics · src/pipeline/diagnose.py"
 
@@ -241,9 +242,9 @@ def diagnostics(c: Ctx):
     comp_ = rk["computed"]
     for i, x in enumerate(comp_):
         s.eng(rr + i, 0, f"{x['rank']}{' ★' if x['top5'] else ''}")
-        s.text(rr + i, 1, x["category"])
-        s.text(rr + i, 2, x["item"][:80], "wrap")
-        s.text(rr + i, 3, x["alternative"][:120], "wrap")
+        s.text(rr + i, 1, DS.name(x["category"]))  # KVI2 R3-9: the screen's words (label text only)
+        s.text(rr + i, 2, DS.name(x["item"])[:80], "wrap")
+        s.text(rr + i, 3, DS.plain_words(x["alternative"])[:120], "wrap")
         s.eng(rr + i, 5, x["impact"], "won")
         s.eng(rr + i, 6, x["impact_pct"], "pct")
     c.range_name("DiagRankTable", "Diagnostics", a1(rr, 0), a1(rr + max(len(comp_), 1) - 1, 6))
@@ -255,9 +256,9 @@ def diagnostics(c: Ctx):
     s.text(r, 0, "계산할 수 없는 항목(원래 순서)", "subtitle")
     oth = rk["other"]
     for i, x in enumerate(oth):
-        s.text(r + 1 + i, 1, x["category"])
-        s.text(r + 1 + i, 2, x["item"][:80], "wrap")
-        s.text(r + 1 + i, 3, str(x.get("detail", ""))[:150], "wrap")
+        s.text(r + 1 + i, 1, DS.name(x["category"]))
+        s.text(r + 1 + i, 2, DS.name(x["item"])[:80], "wrap")
+        s.text(r + 1 + i, 3, DS.plain_words(str(x.get("detail", "")))[:150], "wrap")
     c.range_name("DiagOtherTable", "Diagnostics", a1(r + 1, 1), a1(r + max(len(oth), 1), 3))
 
     # ---- H validity guard, I v2 vs v1, J D&A sources (P7-B2b, config/p7b2b.yaml)
@@ -403,19 +404,19 @@ def judgements(c: Ctx):
     for i, x in enumerate(rows):
         r = 4 + i
         s.text(r, 0, str(i + 1))
-        s.text(r, 1, str(x.get("item") or "")[:80], "wrap")
+        s.text(r, 1, DS.name(str(x.get("item") or ""))[:80], "wrap")
         s.text(r, 2, str(x.get("label") or x.get("field")))
         for j, k in ((3, "before_text"), (4, "after_text")):
             s.text(r, j, str(x.get(k) if x.get(k) is not None else "")[:60])
         s.text(r, 5, str(x.get("reason") or "")[:120], "wrap")
         s.text(r, 6, f"v{x.get('version')}")
-        s.text(r, 7, str(x.get("at") or ""))
+        s.text(r, 7, DS.kst(x.get("at")) or str(x.get("at") or ""))  # KVI2 R3-9: Korean time (stored value unchanged)
     c.range_name("JudgeTable", "Judgements", a1(4, 0), a1(4 + max(len(rows), 1) - 1, 7))
     kept = wb.get("kept") or []
     r = 6 + max(len(rows), 1)
     s.text(r, 0, f"그대로 유지한 판단 {len(kept)}건 · 남은 미처리 {wb.get('pending', 0)}건", "subtitle")
     for i, x in enumerate(kept):
-        s.text(r + 1 + i, 1, str(x.get("item") or "")[:80], "wrap")
+        s.text(r + 1 + i, 1, DS.name(str(x.get("item") or ""))[:80], "wrap")
         s.text(r + 1 + i, 5, str(x.get("reason") or "")[:120], "wrap")
     hold = wb.get("auto_hold_reasons") or []
     r2 = r + 2 + len(kept)

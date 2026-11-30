@@ -63,32 +63,23 @@ def session_list(c: nav.Ctx, rows: list[dict]) -> None:
         with st.container(key=f"srow_{sid}"):
             a, b, cc, dd = st.columns([4, 3, 1.1, 1.8], vertical_alignment="center")
             a.markdown(
-                f"<div class='kv-sname'><b>{ui.esc(r['name'])}</b><span>{r['code']} · #{sid[-3:]} · "
-                f"{kit.esc(t('sess.asof'))} {r['as_of']}</span></div>",
+                f"<div class='kv-sname'><b>{ui.esc(label(r))}</b><span>{r['code']} · {kit.esc(t('sess.asof'))} {r['as_of']}"
+                f" · <small>#{sid[-3:]}</small></span></div>",
                 unsafe_allow_html=True,
             )
-            pend = r["pending"]
+            pend = r.get("judge_pending", r["pending"])  # KVI2 R3-9: the same 확인할 판단 as the summary and the menu
             badge = f"<span class='kv-badge {'kv-warn' if pend else 'kv-ok'}'>{kit.esc(t('sess.pending', n=pend))}</span>"
             auto = t("sess.auto_hold") if r["auto"] == "자동 결과 보류" else ""
             b.markdown(
                 f"<div class='kv-sstat'><span class='kv-ver'>v{r['version']}</span>{_status(r)}{badge}"
-                f"<span class='kv-smod'>{r['modified']}{(' · ' + kit.esc(auto)) if auto else ''}</span></div>",
+                f"<span class='kv-smod'>{kit.esc(when(r))}{(' · ' + kit.esc(auto)) if auto else ''}</span></div>",
                 unsafe_allow_html=True,
             )
             cc.button(t("sess.open"), key=f"open_{sid}", on_click=nav.go, args=("summary", sid, c.mode), width="stretch")
             with dd:
                 x1, x2 = st.columns(2)
                 x1.button(t("sess.clone"), key=f"clone_{sid}", on_click=_clone, args=(sid,), width="stretch")
-                x2.button(t("sess.del"), key=f"del_{sid}", on_click=_del_step, args=(sid, 1), width="stretch")
-            step = st.session_state.get(f"delstep_{sid}", 0)
-            if step == 1:
-                st.warning(t("sess.del.ask1", name=r["name"], n=sid[-3:]))
-                st.button(t("sess.del.btn1"), key=f"del1_{sid}", on_click=_del_step, args=(sid, 2))
-            elif step == 2:
-                st.error(t("sess.del.ask2"))
-                y1, y2 = st.columns(2)
-                y1.button(t("sess.del.btn2"), key=f"del2_{sid}", on_click=_del_do, args=(sid,), type="primary")
-                y2.button(t("sess.del.cancel"), key=f"delx_{sid}", on_click=_del_step, args=(sid, 0))
+                x2.button(t("sess.del"), key=f"del_{sid}", on_click=ask_delete, args=(sid,), width="stretch")
     if len(rows) > 20:
         st.toggle(t("sess.show_all"), key="sess_all")
     msg = st.session_state.pop("sess_msg", None)
@@ -101,16 +92,70 @@ def _clone(sid: str) -> None:
     st.session_state["sess_msg"] = t("sess.cloned", n=s2["session_id"][-3:])
 
 
-def _del_step(sid: str, n: int) -> None:
-    st.session_state[f"delstep_{sid}"] = n
+# ---------------------------------------------------------------- KVI2 R3-9 names and the one-step delete
 
 
-def _del_do(sid: str) -> None:
+def label(r: dict) -> str:
+    """「유니셈 · 자동 초안」 (no saved change yet) or 「유니셈 · 저장 3회」 (items 43 · 6): two sessions of one company no
+    longer look the same 「v0」; the last change time and the small number stand beside it (when(r), #003)."""
+    v = int(r.get("version") or 0)
+    return f"{r['name']} · " + (t("sess.v0") if v == 0 else t("sess.vn", n=v))
+
+
+def when(r: dict) -> str:
+    """The last change in Korean time, short: 'HH:MM' today, else 'MM-DD HH:MM' (model.sessions writes it in KST)."""
+    from datetime import datetime, timedelta, timezone
+
+    m = str(r.get("modified") or "")
+    today = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+    return m[11:] if m[:10] == today else m[5:]
+
+
+def ask_delete(sid: str) -> None:
+    """Button callback (세션 관리 and the menu's ⋯): the confirm dialog opens in this run (show_delete_dialog)."""
+    st.session_state["_del_ask"] = sid
+
+
+def delete(sid: str) -> None:
+    """Delete one session. The open session -> the company list (its screens have nothing left to show)."""
     M.S.delete(sid)
-    st.session_state[f"delstep_{sid}"] = 0
     st.session_state["sess_msg"] = t("sess.deleted", n=sid[-3:])
+    st.toast(t("sess.deleted", n=sid[-3:]))
     if st.query_params.get("sid") == sid:
-        st.query_params.pop("sid", None)
+        nav.go("start", keep_sid=False)
+
+
+def _delete_body(sid: str) -> None:
+    r = next((x for x in M.sessions() if x["sid"] == sid), None)
+    if r is None:
+        st.markdown(kit.esc(t("sess.del.gone")))
+        return
+    st.markdown(
+        f"<div class='kv-sdel kv-root'><b>{kit.esc(label(r))}</b> <small>#{sid[-3:]} · {kit.esc(when(r))}</small>"
+        f"<p>{kit.esc(t('sess.del.ask'))}</p></div>",
+        unsafe_allow_html=True,
+    )
+    a, b = st.columns(2)
+    if a.button(t("sess.del.cancel"), key="sdel_cancel", width="stretch"):
+        _close_delete()
+        st.rerun()
+    if b.button(t("sess.del.do"), key="sdel_do", type="primary", width="stretch"):
+        _close_delete()
+        delete(sid)
+        st.rerun()
+
+
+def _close_delete() -> None:
+    st.session_state.pop("_del_ask", None)
+
+
+def show_delete_dialog() -> None:
+    """The one confirm window (st.dialog, closes with 취소 · Esc · ✕) - drawn by every page with the menu (rail.fill).
+    The asked session stays in the state until the window closes (취소 / 삭제 / ✕ · Esc = on_dismiss), so a rerun of the
+    whole page while it is open draws it again."""
+    sid = st.session_state.get("_del_ask")
+    if sid:
+        st.dialog(t("sess.del.title"), on_dismiss=_close_delete)(_delete_body)(sid)
 
 
 def css() -> str:
@@ -125,6 +170,9 @@ def css() -> str:
 .kv-sstat .kv-badge.kv-ok {{ background: {v["bg"]}; color: {v["pass"]}; }}
 .kv-sdraft {{ font-size: 12px; font-weight: 700; color: {v["text_2"]}; }}
 .kv-smod {{ font-size: 12px; color: {v["text_2"]}; white-space: nowrap; }}
+.kv-sname small {{ font-size: 11px; color: {v["text_3"]}; }}
+.kv-sdel small {{ font-size: 12px; color: {v["text_2"]}; }}
+.kv-sdel p {{ margin: 8px 0 4px !important; font-size: 14px; }}
 .kv-sempty {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; border-radius: {r["control"]}px; background: {v["bg"]}; }}
 .kv-sempty b {{ font-size: 13px; font-weight: 700; color: {v["text"]}; }}
 .kv-sempty span {{ font-size: 12px; color: {v["text_2"]}; }}
