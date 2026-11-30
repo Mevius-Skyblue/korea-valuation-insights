@@ -15,7 +15,8 @@ from app.wb import components as ui
 from app.wb import fmt as F
 from app.wb import kit, nav, shell
 from app.wb import model as M
-from app.wb.i18n import t
+from app.wb import text as tx
+from app.wb.i18n import t, tn
 
 LAB = {
     "lt25": "25% 미만",
@@ -75,30 +76,31 @@ def render(c: nav.Ctx) -> None:
 
 
 def _set(sid: str, key_prefix: str) -> None:
-    s = M.load(sid)
-    val = {
+    """KVI2 R3-10 (1-C 22): the conditions only change the reference range (the value per share stays ±0), so they are a
+    view of this tab - no new version, no 「저장 1회」 session name, no notice over the head buttons."""
+    st.session_state[f"prem_view_{sid}"] = {
         "stake_band": st.session_state.get(f"{key_prefix}_sb"),
         "buyer_group": st.session_state.get(f"{key_prefix}_bg"),
         "period": st.session_state.get(f"{key_prefix}_pd"),
     }
-    shell.note_change(s, "경영권 프리미엄 조건")
-    r = M.set_value(s, "premium", val, (st.session_state.get("chg_reason") or "").strip() or None)
-    if not r["ok"]:
-        st.session_state.pop("toast_from", None)
-        st.session_state["prem_msg"] = r["reason"]
+
+
+def view(c: nav.Ctx) -> dict | None:
+    return st.session_state.get(f"prem_view_{c.sid}")
 
 
 def conditions(c: nav.Ctx) -> None:
     from src.premium.predict import PERIODS
 
     o, s = c.o, c.s
-    pm_cur = M.current_value(o, s, "premium") or {}
+    pm_cur = view(c) or M.current_value(o, s, "premium") or {}
     v = M.version(s)["v"]
     kp = f"prem_v{v}"
     st.markdown(
         f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("prem.cond.title"))}</b>{kit.tip(t("prem.cond.tip"))}</div>',
         unsafe_allow_html=True,
     )
+    st.markdown(f"<p class='kv-note'>{kit.esc(t('prem.cond.view'))}</p>", unsafe_allow_html=True)
     a, b, d, e = st.columns([1.3, 1.3, 1.1, 1.2], vertical_alignment="bottom")
     with a, st.container(key="kvseg_prem_sb"):
         st.segmented_control(
@@ -135,7 +137,7 @@ def conditions(c: nav.Ctx) -> None:
             args=(c.sid, kp),
             required=True,
         )
-    pm = M.premium(o, s, c.mode)
+    pm = M.premium(o, s, c.mode, view(c))
     with e:
         fixed = f'<span class="s">{kit.esc(t("prem.cond.fixed"))}</span>' if pm.get("pct_fixed") else ""
         st.markdown(
@@ -149,7 +151,7 @@ def conditions(c: nav.Ctx) -> None:
 
 
 def methods(c: nav.Ctx) -> None:
-    pm = M.premium(c.o, c.s, c.mode)
+    pm = M.premium(c.o, c.s, c.mode, view(c))
     nb, bd, rg = pm.get("neighbour") or {}, pm.get("band") or {}, pm.get("regression") or {}
     cv = pm.get("cv_improvement")
     pub = c.mode == "public"
@@ -206,14 +208,14 @@ def methods(c: nav.Ctx) -> None:
     ui.tbl(head, rows, min_width=640)
     if warns:
         st.markdown(
-            f'<div class="kv-pwarn kv-root">{kit.tip_wrap(kit.esc(t("prem.mt.warn", n=len(warns))), warns)}</div>',
+            f'<div class="kv-pwarn kv-root">{kit.tip_wrap(kit.esc(tn("prem.mt.warn", len(warns))), warns)}</div>',
             unsafe_allow_html=True,
         )
 
 
 def block(c: nav.Ctx) -> None:
     o, s, mn = c.o, c.s, c.mn
-    pm = M.premium(o, s, c.mode)
+    pm = M.premium(o, s, c.mode, view(c))
     blk = pm.get("block")
     wait = not M.price_entered(s, c.mode)  # P7-U5 U5-2: example prices -> block prices wait for the user's price
     pw = t("prem.price_wait")  # = M.PRICE_WAIT in Korean
@@ -221,7 +223,9 @@ def block(c: nav.Ctx) -> None:
     qs = ("q25", "q50", "q75")
     rows = [
         {"c": [t("prem.bl.cp")] + [F.pct_signed(pm[q]) for q in qs], "strong": True},
-        [t("prem.bl.block")] + ([F.won0(blk[q]) for q in qs] if blk else ([pw] + [""] * 2 if wait else [t("num.na")] * 3)),
+        # KVI2 R3-10 (1-B 13): while the price waits, one note in the row name (it stood in the median cell alone)
+        [t("prem.bl.block") + (f" ({pw})" if wait and not blk else "")]
+        + ([F.won0(blk[q]) for q in qs] if blk else (["—"] * 3 if wait else [t("num.na")] * 3)),
         [t("prem.bl.dloc")] + [F.p1(pm[q] / (1 + pm[q])) for q in qs],
     ]
     n = pm.get("n_neighbour") if pm["method"] == "neighbours" else (pm.get("band") or {}).get("n")
@@ -229,7 +233,7 @@ def block(c: nav.Ctx) -> None:
     sub = t("prem.bl.sub", m=m, n=n) if n else t("prem.bl.sub0", m=m)
     ui.title_copy(t("prem.bl.title"), sub, "", ui.tsv(head, rows))
     ui.tbl(head, rows)
-    a, b, d = st.columns([2.2, 1.4, 2.4], vertical_alignment="bottom")
+    a, b, d = st.columns([2.2, 1.4, 2.4], vertical_alignment="center")  # KVI2 R3-10 (1-B 13): one middle line
     vw = F.won_l(pm.get("vwap")) if pm.get("vwap") else (pw if wait else t("prem.bl.vwap_none"))
     src = t("prem.bl.vwap_pub") if c.mode == "public" else t("prem.bl.vwap_pc")
     a.markdown(

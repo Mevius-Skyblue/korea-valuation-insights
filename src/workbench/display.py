@@ -26,8 +26,9 @@ PLAIN = [
     # KVI2 R3-9: 「자동 진단(config/… ranking)」 said 「자동 진단(자동 진단 규칙)」 - the same word twice
     (re.compile(r"자동 진단\s*\(config/[\w/.\-]+\.yaml(?:\s+[\w.\-]+)*\)"), "자동 진단"),
     (re.compile(r"\(?config/[\w/.\-]+\.yaml(?:\s+[\w.\-]+)*\)?"), "(자동 진단 규칙)"),
-    (re.compile(r"기본 경로 v1\s*\(대안\)"), "3년 평균 방식(이전 기본값)"),
-    (re.compile(r"기본 경로 v1"), "3년 평균 방식(이전 기본값)"),
+    # KVI2 R3-10 (1-C 13): inside sentences the alternative path is 「3년 평균 방식」 (the item itself is renamed by NAMES)
+    (re.compile(r"기본 경로 v1\s*\(대안\)"), "3년 평균 방식"),
+    (re.compile(r"기본 경로 v1"), "3년 평균 방식"),
     (re.compile(r"\bv1:\s*"), "3년 평균 방식: "),
     (re.compile(r"\bv1\b"), "3년 평균 방식"),
     (re.compile(r"mechanical_v2|\bv2\b"), "기본 방식"),
@@ -46,6 +47,47 @@ PLAIN = [
         "자동 진단",
     ),
 ]
+# KVI2 R3-10 (1-C 13 · 17 · 27 · 36): engine sentences in plain Korean - applied after PLAIN, on every screen and product.
+# The hold reasons use the same words as the company list (app dictionary home.why.*, tests/test_r3_10.py compares them).
+REWRITE = [
+    (re.compile(r"(\S+) 빼고 βu"), r"\1 제외 시 βu"),
+    (re.compile(r"\bH1\s?(20\d\d) D&A 추정"), r"\1 상반기 D&A 추정"),
+    (re.compile(r"\bH2\s?(20\d\d) D&A 추정"), r"\1 하반기 D&A 추정"),
+    (re.compile(r"지주회사\(별도 매출 ÷ 연결 매출 ([\d.]+%) < (\d+%)\(지주형\)\)인데 연결 범위 상장 종속회사 0"),
+     r"지주회사(별도 매출이 연결 매출의 \1로 \2 미만)인데 연결 범위에 상장 종속회사 없음"),
+    (re.compile(r"별도 매출 ÷ 연결 매출 ([\d.]+%) < (\d+%)\(지주형\)"), r"별도 매출이 연결 매출의 \1로 \2 미만(지주회사형)"),
+    (re.compile(r"회전일수 5년 평균 DSO (\d+)·DIO (\d+)·DPO (\d+)일"), r"회전일수 5년 평균 매출채권 \1일 · 재고자산 \2일 · 매입채무 \3일"),
+    (re.compile(r"기본 DSO (\d+)·DIO (\d+)·DPO (\d+)일"), r"기본 매출채권 \1일 · 재고자산 \2일 · 매입채무 \3일"),
+    (re.compile(r"\(DSO·DIO·DPO\)"), "(매출채권·재고자산·매입채무)"),
+    (re.compile(r"DSO (\d+)일·DIO (\d+)일·DPO (\d+)일"), r"매출채권 \1일 · 재고자산 \2일 · 매입채무 \3일"),  # spec.fmt days3
+    # field labels inside joined change texts (src/workbench/spec.LABEL stored in the audit) -> the table names
+    (re.compile(r"Peer 쪽 이익률 수렴 비율"), "이익률의 Peer 수렴 비율"),
+    (re.compile(r"정상 영업이익률\(출발\)"), "정상화 영업이익률"),
+    (re.compile(r"Rf 만기\(년\)"), "무위험이자율(Rf) 만기"),
+    # hold reasons (src/pipeline/diagnose.py guard texts) -> the list's words
+    (re.compile(r"지주회사: 연결 범위 상장 종속회사 0"), "지주회사(상장 종속회사 없음)"),
+    (re.compile(r"대상 핵심 지표 결측"), "핵심 지표 없음"),
+    (re.compile(r"SOTP 모회사 영업가치 ≤ 0"), "SOTP 모회사 영업가치 0 이하"),
+    (re.compile(r"SOTP 주당\(상장 지분 할인 최대\) ÷ 종가 > (\d+)배"), r"SOTP 값이 종가의 \1배 초과"),
+    (re.compile(r"SOTP 주당\(할인 0%\) ÷ 종가 < 1/(\d+)"), r"SOTP 값이 종가의 1/\1 미만"),
+    (re.compile(r"주식가치 ≤ 0"), "주식가치 0 이하"),
+    (re.compile(r"영구가치 비중 > (\d+%)"), r"영구가치 비중 \1 초과"),
+    (re.compile(r"Peer 중앙값·시장가 양쪽과 (\d+)배 이상 차이"), r"Peer · 시장가와 \1배 이상 차이"),
+    (re.compile(r"Peer 범위 해석 불가 \+ 시장가와 (\d+)배 이상 차이"), r"Peer 비교 불가 · 시장가와 \1배 이상 차이"),
+]
+# the canonical hold reason words by guard key (the company list, the summary chips and the first judgement say the same)
+REASON = {
+    "sotp_parent_ev": "SOTP 모회사 영업가치 0 이하",
+    "sotp_share_mismatch": "SOTP 보유 수량 불일치",
+    "sotp_market_low": "SOTP 값이 종가의 1/3 미만",
+    "sotp_market_high": "SOTP 값이 종가의 3배 초과",
+    "holding_no_listed_sub": "지주회사(상장 종속회사 없음)",
+    "key_metric_missing": "핵심 지표 없음",
+    "equity_nonpositive": "주식가치 0 이하",
+    "terminal_heavy": "영구가치 비중 85% 초과",
+    "far_from_both": "Peer · 시장가와 3배 이상 차이",
+    "far_from_market": "Peer 비교 불가 · 시장가와 3배 이상 차이",
+}
 DROP_RE = re.compile(r"^(?P<n>.+?) 빼기$")  # KVI2 R3-9: a peer-removal candidate 「대덕전자 빼기」 -> 「대덕전자 제외」
 
 CODE_RE = re.compile(
@@ -62,6 +104,13 @@ NAMES = {
     # items
     "SRP 열": "규모위험프리미엄(SRP) 수준",
     "3년 평균 방식(이전 기본값)": "출발 이익률·성장률(3년 평균과 비교)",
+    "3년 평균 방식": "출발 이익률·성장률(3년 평균과 비교)",  # KVI2 R3-10: PLAIN no longer adds 「(이전 기본값)」
+    # KVI2 R3-10 (1-C 13): field labels stored in the audit / compare texts (src/workbench/spec.LABEL) -> the table names
+    "Peer 쪽 이익률 수렴 비율": "이익률의 Peer 수렴 비율",
+    "정상 영업이익률(출발)": "정상화 영업이익률",
+    "Rf 만기(년)": "무위험이자율(Rf) 만기",
+    "Peer 목록": "Peer 목록",
+    "운전자본 회전일수(매출채권·재고자산·매입채무)": "운전자본 회전일수(매출채권·재고자산·매입채무)",
     "±2%p(성장·이익률) 기본값, g 2%": "시나리오 폭(기본 ±2%p)",
     "g 2%(사람 값 기본)": "영구성장률(초안 기본값 2%)",
     "신용등급 자동 탐색 안 함": "타인자본비용(Kd) 신용등급(자동으로 찾지 않음)",
@@ -80,6 +129,8 @@ def plain_words(s):
     if not isinstance(s, str):
         return s
     for pat, rep in PLAIN:
+        s = pat.sub(rep, s)
+    for pat, rep in REWRITE:
         s = pat.sub(rep, s)
     return s
 

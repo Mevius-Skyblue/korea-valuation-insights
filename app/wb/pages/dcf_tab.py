@@ -87,7 +87,7 @@ def _u(mn: bool) -> str:
     """The unit right after an amount: 억 / 백만 (the old screen) or bn / mn."""
     if _en():
         return "mn" if mn else "bn"
-    return F.unit(mn).replace("원", "")
+    return F.unit(mn)  # KVI2 R3-10 (1-C 16): 「55,259백만원」 (was 「백만」 without 원)
 
 
 def _au(x, mn: bool, paren: bool = True) -> str:
@@ -401,7 +401,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
             t("dcf.br.debt"),
             f"{_p()}({_a(br['total_debt'], mn, paren=False)}) · ({_a(br['nci'], mn, paren=False)}){u}",
         ),
-        (t("dcf.br.equity", n=f"{sh['out']:,.0f}"), _au(d["equity"], mn), True),
+        # KVI2 R3-10 (1-C 73): the share count above the line that divides by it
         (
             t("dcf.br.shares") + (t("dcf.br.shares_pref") if sh.get("pref_out") else ""),
             f"{(sh.get('common_issued') or 0):,} − {(sh.get('common_treasury') or 0):,}"
@@ -409,6 +409,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
             False,
             _eng(c, sh.get("source") or ""),
         ),
+        (t("dcf.br.equity", n=f"{sh['out']:,.0f}"), _au(d["equity"], mn), True),
         _dilution_row(d.get("dilution"), mn, u),
         (t("dcf.br.ps"), _ps_html(d["per_share"], _held(c)), True, "", True),
     ]
@@ -426,7 +427,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
             if cf.get("items"):
                 ui.tbl(
                     [t("dcf.br.funds_item"), t("dcf.br.funds_amt"), t("dcf.br.funds_src")],
-                    [[str(x["label"])[:40], _a(x["amount"] / 100, False), str(x.get("source", ""))[:40]] for x in cf["items"]],
+                    [[tx.plain_words(str(x["label"]))[:40], _a(x["amount"] / 100, False), tx.plain_words(str(x.get("source", "")))[:40]] for x in cf["items"]],
                     tips=False,
                 )
                 st.markdown(
@@ -645,7 +646,7 @@ def css() -> str:
 .st-key-wtab .wb-sg-h, .st-key-wtab .wb-sg-r {{ font-size: 12px; color: {v["text_2"]}; }}
 .st-key-wtab .wb-sens-pv {{ font-size: 13px; background: {v["bg"]}; border: 1px solid {v["card_line_in"]}; border-radius: {r["control"]}px; }}
 /* spec 5.6: the columns of a row end at the same height (the last card of a column fills it) */
-:is({row}) > div > div[data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+:is({row}) > div > div[data-testid="stHorizontalBlock"] {{ align-items: flex-start; }}  /* KVI2 R3-10 (1-C 73): cards as tall as their content */
 :is({row}) > div > div > div[data-testid="stColumn"] {{ display: flex; flex-direction: column; }}
 :is({row}) > div > div > div[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {{ flex: 1 1 auto; }}
 :is({row}) > div > div > div[data-testid="stColumn"] > div > div:last-child {{ flex: 1 1 auto; display: flex; flex-direction: column; }}

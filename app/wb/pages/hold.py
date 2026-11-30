@@ -29,7 +29,7 @@ from app.wb import model as M
 from app.wb import text as tx
 from app.wb import tokens as K
 from app.wb import workhead as W
-from app.wb.i18n import t
+from app.wb.i18n import t, tn
 from app.wb.pages import assume_tab as AT
 
 V4 = K.V4
@@ -51,7 +51,7 @@ def reasons(c: nav.Ctx, st_: dict) -> list[tuple[str, str]]:
     hl = dict(st_["headline"])
     out = []
     for x in hl.get("reasons") or []:
-        x = tx.plain_words(x)
+        x = tx.plain_ko(x)  # split and read the Korean form; each chip is shown in the page language (KVI2 R3-10)
         if c.mode == "public":
             x = tx.public_mask(x)
         for part in [p.strip() for p in x.replace("; ", " + ").split(" + ") if p.strip()]:
@@ -60,7 +60,7 @@ def reasons(c: nav.Ctx, st_: dict) -> list[tuple[str, str]]:
                 tip = (t("hold.tip.price_public") if c.mode == "public" else t("hold.tip.price_pc"), t("hold.tip.no_multiple"))
             else:
                 tip = (t("hold.tip.other"),)
-            out.append((part, " ".join(tip)))
+            out.append((tx.plain_words(part), " ".join(tip)))
     return out or [(t("hold.banner"), t("hold.tip.other"))]
 
 
@@ -131,9 +131,35 @@ def waterfall_rows(comp: dict) -> list[dict]:
     return out
 
 
+def current_comp(c: nav.Ctx) -> dict | None:
+    """The waterfall of the CURRENT version (백만원, the diagnostics' keys): explicit + terminal = EV, + cash-like − debt +
+    non-operating − NCI = equity, from values.dcf_detail (the numbers the key figures show). None when the version's
+    bridge does not add up to its equity (an SOTP or associate path) - the draft's stored breakdown is shown then."""
+    from app.wb import values as V
+
+    try:
+        d = V.dcf_detail(c.o, c.s, c.mode)
+    except Exception:  # noqa: BLE001
+        return None
+    if d.get("error") or not F.ok(d.get("ev")):
+        return None
+    ev, br = float(d["ev"]), d.get("bridge") or {}
+    tvp = ev * float(d.get("tv_share") or 0)
+    debt = br.get("total_debt") if br.get("total_debt") is not None else br.get("net_debt", 0) + br.get("cash_like", 0)
+    comp = {
+        "explicit": (ev - tvp) * 100, "tv": tvp * 100, "ev": ev * 100,
+        "cash_like": float(br.get("cash_like") or 0) * 100, "debt": -float(debt or 0) * 100,
+        "non_operating": float(br.get("non_operating") or 0) * 100, "nci": -float(br.get("nci") or 0) * 100,
+        "equity": float(d["equity"]) * 100,
+    }
+    s_ = comp["ev"] + comp["cash_like"] + comp["debt"] + comp["non_operating"] + comp["nci"]
+    return comp if abs(s_ - comp["equity"]) <= max(100.0, abs(comp["equity"]) * 1e-3) else None
+
+
 def composition(c: nav.Ctx) -> None:
     diag = c.o.summ.get("diagnostics") or {}
-    comp = diag.get("composition") or {}
+    # KVI2 R3-10 (1-C 50): the breakdown of the version on screen (it showed the automatic draft's after a save)
+    comp = current_comp(c) or diag.get("composition") or {}
     share = diag.get("composition_share") or {}
     unit = F.unit_l(mn=c.mn)
     st.markdown(
@@ -195,9 +221,21 @@ def _peers_row(c: nav.Ctx) -> dict | None:
     return None
 
 
-def _open_peers(jid: str) -> None:
+def _open_peers(jid: str, cat: str | None = None) -> None:
+    """「Peer 직접 지정」: the judgement list filtered to the Peer category with its first row open (1-C 95)."""
     st.session_state["judge_open"] = jid
+    if cat:
+        st.session_state["j_cat"] = cat
+        st.session_state["_j_sid"] = st.query_params.get("sid")  # keep the filter on the next draw (judge.reset_on_company)
     nav.go("assume")
+
+
+PEER_CAP = 8  # config/p7b.yaml draft.peers.cap (closest market caps first)
+
+
+def _some(names: list[str], n: int = 5) -> str:
+    """「A · B · C · D · E 외 12곳」 - a long list cut to five (1-C 46)."""
+    return " · ".join(names) if len(names) <= n else t("hold.p.more", x=" · ".join(names[:n]), n=len(names) - n)
 
 
 def peer_record(c: nav.Ctx) -> None:
@@ -216,7 +254,7 @@ def peer_record(c: nav.Ctx) -> None:
         last = len(levels) - 1
         body = "".join(
             f'<tr class="{"on" if i == last else ""}"><td>{lv.get("step", "")}</td><td>{kit.esc(lv.get("ksic", ""))}'
-            f" <span>({kit.esc(t('hold.p.digits', n=lv.get('ksic_digits', '')))})</span></td>"
+            f" <span>({kit.esc(tn('hold.p.digits', lv.get('ksic_digits', '')))})</span></td>"
             f"<td>{kit.esc(t('hold.p.band', a=_band(lv, 0), b=_band(lv, 1)))}</td><td>{lv.get('candidates', 0)}</td><td>{lv.get('pass', 0)}</td></tr>"
             for i, lv in enumerate(levels)
         )
@@ -229,16 +267,19 @@ def peer_record(c: nav.Ctx) -> None:
         chosen = (summ.get("gate") or {}).get("usable_peers") or [p["name"] for p in c.o.cfg.get("peers", [])]
         lines = [t("hold.p.chosen", n=len(chosen), names=" · ".join(chosen))]
         lv = levels[-1]
+        # KVI2 R3-10 (1-C 28 · 19): how the passed companies become the chosen ones (cap, then beta and EV/EBITDA)
+        lines.append(t("hold.p.rule", p=lv.get("pass", 0), cap=PEER_CAP, n=len(chosen)))
         if lv.get("dropped_profit"):
-            lines.append(t("hold.p.drop_profit", names=" · ".join(_name(x) for x in lv["dropped_profit"])))
+            lines.append(t("hold.p.drop_profit", names=_some([_name(x) for x in lv["dropped_profit"]])))
         if lv.get("dropped_holding"):
-            lines.append(t("hold.p.drop_holding", names=" · ".join(_name(x) for x in lv["dropped_holding"])))
+            lines.append(t("hold.p.drop_holding", names=_some([_name(x) for x in lv["dropped_holding"]])))
         st.markdown("".join(f'<p class="kv-note kv-pl">{kit.esc(x)}</p>' for x in lines), unsafe_allow_html=True)
     pr = _peers_row(c)
     with st.container(horizontal=True, key="hold_peer_btns", gap="small"):
         if pr is not None:
             st.button(
-                t("hold.p.direct"), key="hold_peer_direct", on_click=_open_peers, args=(pr["id"],), help=t("hold.p.direct_tip")
+                t("hold.p.direct"), key="hold_peer_direct", on_click=_open_peers, args=(pr["id"], str(pr.get("category") or "")),
+                help=t("hold.p.direct_tip")
             )
         st.button(t("hold.p.table"), key="hold_peer_table", on_click=nav.go, args=("rel",))
 
@@ -257,13 +298,30 @@ def _name(x: str) -> str:
 # ---------------------------------------------------------------- data warnings the engine already gives
 
 
+def _period(p) -> str:
+    """FY / H1 / H2 of an estimated D&A period in words (1-C 93: 「2023 FY D&A 추정값」)."""
+    return t({"FY": "hold.w.fy", "H1": "hold.w.h1", "H2": "hold.w.h2"}.get(str(p), "hold.w.fy")) if p else ""
+
+
+def peer_invalid_text(why: str) -> str:
+    """The engine's peer-range reason in plain words: 「q75 ÷ q25 = 3.7 > 3」 -> 「Peer 배수 범위가 넓음(3.7배)」."""
+    import re
+
+    m = re.search(r"q75 ÷ q25 = ([\d.]+)", why)
+    if m:
+        return t("hold.w.spread", x=m.group(1))
+    if "범위 하단" in why:
+        return t("hold.w.low")
+    return t("hold.w.peer", why=tx.plain_words(why))
+
+
 def warnings(c: nav.Ctx, d: dict) -> list[str]:
     """Data warnings already in the draft / signals: estimated D&A periods (diagnostics.dna estimated), peer-range validity
     reasons (signals.peer_invalid), a missing key metric (diagnostics.guard key_metric_missing). Nothing new."""
     diag = c.o.summ.get("diagnostics") or {}
-    out = [t("hold.w.dna_est", y=x.get("year"), p=x.get("period")) for x in diag.get("dna") or [] if x.get("estimated")]
+    out = [t("hold.w.dna_est", y=x.get("year"), p=_period(x.get("period"))) for x in diag.get("dna") or [] if x.get("estimated")]
     for why in (d.get("sig") or {}).get("peer_invalid") or []:
-        out.append(t("hold.w.peer", why=str(why).replace("q25", t("sum.q1")).replace("q75", t("sum.q3"))))
+        out.append(peer_invalid_text(str(why)))
     for g in (diag.get("guard") or {}).get("reasons") or []:
         if g.get("key") == "key_metric_missing":
             out.append(t("hold.w.metric"))

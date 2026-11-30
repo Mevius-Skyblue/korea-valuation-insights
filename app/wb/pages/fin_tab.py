@@ -34,6 +34,17 @@ def _unit(mn: bool) -> str:
     return t("fin.unit.mn" if mn else "fin.unit.eok")
 
 
+def _amt(v, mn: bool) -> str:
+    """KVI2 R3-10 (1-B 27): English screens in KRW bn like the menu's unit (억 / 10, one decimal); Korean as before."""
+    from app.wb.i18n import lang
+
+    if lang() == "en" and not mn and F.ok(v):
+        x = float(v) / 10
+        s_ = f"{abs(x):,.1f}"
+        return f"({s_})" if x < 0 else s_
+    return F.amt(v, mn)
+
+
 def _label(key: str, tip: str = ""):
     """A first-column label by key. The glossary tooltip is looked up with the Korean label (the glossary is Korean, R4),
     so an English label keeps its tooltip."""
@@ -54,7 +65,7 @@ def table(c: nav.Ctx) -> None:
     head = [_unit(mn)] + [f"FY{y}" for y in ys] + ["LTM"]
 
     def amt(k):
-        return [F.amt(col[y][k], mn) for y in ys]
+        return [_amt(col[y][k], mn) for y in ys]
 
     def pct(k):
         return [F.p1(col[y][k], paren=True) for y in ys]
@@ -70,9 +81,9 @@ def table(c: nav.Ctx) -> None:
     lt = f["ltm"]
     bs = f["bs_date"][5:].replace("-", "/")
     rows = [
-        {"c": [_label("fin.row.revenue"), *amt("revenue"), F.amt(lt["revenue"], mn)], "strong": True},
+        {"c": [_label("fin.row.revenue"), *amt("revenue"), _amt(lt["revenue"], mn)], "strong": True},
         [_label("fin.row.growth"), *pct("growth"), ""],
-        {"c": [_label("fin.row.op"), *amt("op"), F.amt(lt["op"], mn)], "strong": True},
+        {"c": [_label("fin.row.op"), *amt("op"), _amt(lt["op"], mn)], "strong": True},
         [_label("fin.row.margin"), *pct("margin"), F.p1(lt["margin"], paren=True)],
         [_label("fin.row.ebitda_margin"), *pct("ebitda_margin"), ""],
         [_label("fin.row.roe"), *pct("roe"), ""],
@@ -80,8 +91,8 @@ def table(c: nav.Ctx) -> None:
         [_label("fin.row.dna"), *pct("dna_ratio"), ""],
         [_label("fin.row.dio"), *days("dio"), ""],
         [_label("fin.row.rcpay", t("fin.row.rcpay_tip")), *rc, ""],
-        {"c": [t("fin.row.net_cash", d=bs), *[""] * len(ys), F.amt(lt["net_cash"], mn)], "top": True},
-        [_label("fin.row.debt"), *amt("debt"), F.amt(lt["debt"], mn)],
+        {"c": [t("fin.row.net_cash", d=bs), *[""] * len(ys), _amt(lt["net_cash"], mn)], "top": True},
+        [_label("fin.row.debt"), *amt("debt"), _amt(lt["debt"], mn)],
     ]
     fs = t(FS_KEY[f["fs"]]) if f["fs"] in FS_KEY else f["fs"]
     ui.title_copy(t("fin.title"), "", ui.esc(t("fin.note", fs=fs, unit=_unit(mn))), ui.tsv(head, rows))

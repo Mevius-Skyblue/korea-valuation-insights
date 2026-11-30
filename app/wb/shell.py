@@ -186,6 +186,7 @@ def open_company(code: str, mode: str, new: bool = False) -> None:
     search): its latest session in this browser if there is one - before R3-9 every open made a new session, so 유니셈
     #001 was followed by #003 - else a new session from the automatic draft. new=True (「새 세션으로 시작」 on the
     company screen) always starts a new one. Runs in the page body (the start shows its progress box); ends with a rerun."""
+    st.session_state["scen"] = "base"  # KVI2 R3-10 (1-C 85): the last company's Bear / Bull does not carry over
     r = None if new else last_session(code)
     if r is not None:
         drop_pick()
@@ -316,11 +317,13 @@ def mini_bar(c: nav.Ctx) -> None:
     """The 44px bar (shown by client.py when the KPI band is out of view): tab menu · scenario · numbers · expand."""
     mini = st.session_state.get("_mini") or mini_empty()
     lab = {tid: t(f"rail.tab.{tid}") for tid in nav.TAB_IDS}  # KVI2 R3-2: by key (EN)
+    lab["history"] = t("rail.history")  # KVI2 R3-10 (1-C 70): the same eight pages as the menu and keys 1~8
     with st.container(key="minibar"):
         a, b, m, d = st.columns([2.0, 2.1, 7.1, 1.2], vertical_alignment="center")  # R3-9: the tab name was cut at 768 / 1100
         with a, st.popover(lab.get(c.page, t("bar.tab")), width="stretch"):
             for t_id, t_lab in lab.items():
-                st.button(t_lab, key=f"mb_tab_{t_id}", on_click=nav.go, args=(t_id,), width="stretch", disabled=t_id == c.page)
+                st.button(("✓ " if t_id == c.page else "") + t_lab, key=f"mb_tab_{t_id}", on_click=nav.go, args=(t_id,), width="stretch",
+                          disabled=t_id == c.page)
         with b:
             scen_switch("scen_bar")
         items = "".join(
@@ -339,14 +342,56 @@ def mini_bar(c: nav.Ctx) -> None:
         )
 
 
+class _Bad(ValueError):
+    """A price box that cannot be saved; the message is the screen's (KVI2 R3-10 1-C 31)."""
+
+
+def plain_corp(name: str) -> str:
+    """A company name as the list shows it: 「KG에코솔루션㈜」 / 「㈜KG이니시스」 -> without the legal mark (1-C 92)."""
+    import re as _re
+
+    return _re.sub(r"\s*(?:\(주\)|㈜|주식회사)\s*", "", str(name or "")).strip()
+
+
+def date_check(d: str) -> tuple[bool, bool]:
+    """(valid YYYY-MM-DD, far: after today or more than 31 days from the valuation date)."""
+    from datetime import date as _date
+    from datetime import datetime, timedelta, timezone
+
+    try:
+        x = _date.fromisoformat(d)
+    except ValueError:
+        return False, False
+    today = datetime.now(timezone(timedelta(hours=9))).date()
+    try:
+        asof = _date.fromisoformat(str(M.AS_OF))
+    except ValueError:
+        asof = today
+    return True, x > today or abs((x - asof).days) > 31
+
+
+def plain_error(msg: str) -> str:
+    """Session-store messages in the screen's words (KVI2 R3-10 1-C 31): field codes -> names, 「~한다」 -> 「~습니다」."""
+    import re as _re
+
+    m = _re.match(r"\s*(close|vwap20|mktcap|상장 종속회사 종가|시세 날짜)\s*:\s*(.*)$", msg)
+    if m:
+        f_ = {"close": t("pub.close"), "vwap20": t("pub.vwap"), "mktcap": "시가총액"}.get(m.group(1), m.group(1))
+        if "0보다" in m.group(2):
+            return t("pub.err.pos", f=f_)
+        if "YYYY" in m.group(2):
+            return t("pub.err.date")
+    return _re.sub(r"한다$", "합니다", _re.sub(r"없다$", "없습니다", msg))
+
+
 def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
     """Public mode: target close and 20-day VWAP (KPI cell) or the listed subsidiaries', associates' and preferred closes
     (DCF bridge). Saving recalculates with the user's prices; 'example values' fills round example prices."""
     o, s = c.o, c.s
     u = s.get("public_inputs") or {}
     ex = M.example_prices()
-    if u.get("example"):
-        st.markdown(f"<p class='wb-kpi-note wb-warn'>{ui.esc(t('pub.example_label'))}</p>", unsafe_allow_html=True)
+    if u.get("example"):  # KVI2 R3-10 (1-C 8): a state line, not a red warning, while nothing was typed
+        st.markdown(f"<p class='wb-kpi-note'>{ui.esc(t('pub.example_state'))}</p>", unsafe_allow_html=True)
     elif st.button(
         t("pub.example_fill"),
         key=f"pub_example_{key}",
@@ -384,20 +429,18 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                 help=t("pub.date_tip"),
             )  # fmt: skip
         else:
-            for x in o.subs:
-                cur = (u.get("sub_close") or {}).get(x["stock_code"])
-                subs[x["stock_code"]] = st.text_input(
-                    t("pub.sub_close", name=x.get("name", ""), code=x["stock_code"]),
-                    value=f"{cur:.0f}" if cur else "",
-                    key=f"pub_sub_{x['stock_code']}_{key}",
-                )
-            for x in getattr(o, "assocs", []):
-                cur = (u.get("sub_close") or {}).get(x["stock_code"])
-                subs[x["stock_code"]] = st.text_input(
-                    t("pub.assoc_close", name=x.get("name", ""), code=x["stock_code"]),
-                    value=f"{cur:.0f}" if cur else "",
-                    key=f"pub_as_{x['stock_code']}_{key}",
-                )
+            # KVI2 R3-10 (1-C 7 · 92): while the subsidiaries' closes are the screen's example (not typed) the boxes are
+            # empty with the example as a faint hint (as the target close since R3-9); names as the company list shows them
+            exs = not M.sub_typed(s)
+            for kind, rows_ in (("sub", o.subs), ("as", getattr(o, "assocs", []))):
+                for x in rows_:
+                    cur = (u.get("sub_close") or {}).get(x["stock_code"])
+                    subs[x["stock_code"]] = st.text_input(
+                        t("pub.sub_close" if kind == "sub" else "pub.assoc_close", name=plain_corp(x.get("name", "")), code=x["stock_code"]),
+                        value="" if exs or not cur else f"{cur:,.0f}",
+                        key=f"pub_{kind}_{x['stock_code']}_{key}",
+                        placeholder=t("pub.ph", x=f"{ex['other_close']:,}"),
+                    )
             for p in o.prefs:
                 cur = (u.get("pref") or {}).get(p) or {}
                 q1, q2 = st.columns(2)
@@ -413,12 +456,36 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                 }
         ok = st.form_submit_button(t("pub.save"), type="primary")
     if ok:
+        labels = {"close": t("pub.close"), "vwap": t("pub.vwap")}
 
-        def num(x):
-            t = str(x).replace(",", "").strip()
-            return float(t) if t else None
+        def num(x, name: str = ""):
+            v_ = str(x if x is not None else "").replace(",", "").strip()
+            if not v_:
+                return None
+            try:
+                f_ = float(v_)
+            except ValueError:  # KVI2 R3-10 (1-C 31): the field's name, not Python's message
+                raise _Bad(t("pub.err.num", f=name or t("pub.err.this"))) from None
+            if not f_ > 0:
+                raise _Bad(t("pub.err.pos", f=name or t("pub.err.this")))
+            return f_
 
         try:
+            if target_only:
+                num(close, labels["close"]), num(vw, labels["vwap"])
+                for k_, v_ in subs.items():
+                    num(v_, k_)
+            d_ = str(pdate or "").strip() if target_only else ""
+            if d_:
+                d_ok, far = date_check(d_)
+                if not d_ok:
+                    raise _Bad(t("pub.err.date"))
+                if far:
+                    st.session_state["_pub_date_warn"] = t("pub.warn.date", d=d_, a=M.AS_OF)
+            if not target_only:
+                for k_, v_ in subs.items():
+                    num(v_, k_)
+            typed_sub = (not target_only) and any(str(v_ or "").strip() for v_ in subs.values())
             keep_ex = target_only and not num(close) and not num(vw) and bool(u.get("example"))  # empty boxes: still the example
             user = {
                 "close": u.get("close") if keep_ex else (num(close) if target_only else u.get("close")),
@@ -426,7 +493,9 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
                 # P7-U5 U5-2: saving the target form makes the price the user's (even when it equals the example value)
                 "typed": True if target_only and num(close) else bool(u.get("typed")),
                 "date": (str(pdate or "").strip() if target_only else u.get("date")) or None,
-                "sub_close": {k_: num(v_) for k_, v_ in subs.items() if num(v_)},
+                "sub_close": {k_: num(v_) for k_, v_ in subs.items() if num(v_)} if (target_only or typed_sub)
+                else dict(u.get("sub_close") or {}),
+                "sub_typed": True if typed_sub else bool(u.get("sub_typed")),
                 "pref": {
                     k_: {"close": num(v_["close"]), "listed": num(v_["listed"])}
                     for k_, v_ in prefs.items()
@@ -436,9 +505,15 @@ def public_form(c: nav.Ctx, key: str, target_only: bool = False) -> None:
             if M.is_example(o, user):
                 user["example"] = True
             M.S.set_public_inputs(s, user)
+            st.session_state["_close_pop"] = True
             st.rerun()
-        except ValueError as e:
-            st.error(f"입력 확인: {e}")
+        except _Bad as e:
+            st.error(str(e))
+        except ValueError as e:  # a message from the session store: shown in plain words
+            st.error(t("pub.err.store", x=plain_error(str(e))))
+    warn = st.session_state.pop("_pub_date_warn", None)
+    if warn:
+        st.warning(warn)
     miss = M.public_missing(o, s)
     if miss:
         st.markdown(f"<p class='wb-kpi-note wb-warn'>남은 입력: {ui.esc(', '.join(miss))}</p>", unsafe_allow_html=True)

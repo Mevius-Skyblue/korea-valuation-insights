@@ -21,6 +21,7 @@ from pathlib import Path
 from src import yamlio
 from src.collect.core import ROOT
 from src.report.josa import J
+from src.report.wording import prem_method, prem_reason, report_plain, structure_words
 from src.report.xlsx import Model
 
 HEADER = "자동 생성 초안 — 주식가치 산정 결과(기계적 가치산정), 전문가 판단 전, 투자 권유 아님"
@@ -37,6 +38,7 @@ MEMO_KEY = {
 FORBIDDEN = ["매수", "매도", "목표주가", "저평가", "고평가", "상승 여력", "상승여력", "투자의견", "추천", "목표 주가"]
 TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PREREG = ["1386d1d", "19b03c4", "370efdb", "bf5211c", "7e14f06"]
+CHECK_KO = {"OK": "통과", "WARN": "주의", "ERR": "오류", "INFO": "엔진 대조", "DIFF": "차이"}  # KVI2 R3-10 (1-C 55)
 
 
 def fmtv(v, fmt: str) -> str:
@@ -168,21 +170,32 @@ class Doc:
             p.runs[0].font.size = Pt(8)
         no_autospace(self.d)
 
+    def w(self, text):
+        """KVI2 R3-10 (1-C 51 · 55): the visitor words of src/report/wording (no internal codes, 'Peer'). A swap never adds
+        a number of its own; if a fixed phrase does, its digits are registered as literals (the number check stays exact)."""
+        if not isinstance(text, str):
+            return text
+        out = report_plain(text)
+        new = set(TOKEN.findall(out)) - set(TOKEN.findall(text))
+        if new:
+            self.lit(" ".join(sorted(new)))
+        return out
+
     def h(self, text, level=1):
-        self.d.add_heading(text, level=level)
+        self.d.add_heading(self.w(text), level=level)
 
     def p(self, text, italic=False, size=None):
         from docx.shared import Pt
 
         para = self.d.add_paragraph()
-        run = para.add_run(text)
+        run = para.add_run(self.w(text))
         run.italic = italic
         if size:
             run.font.size = Pt(size)
         return para
 
     def b(self, text):
-        self.d.add_paragraph(text, style="List Bullet")
+        self.d.add_paragraph(self.w(text), style="List Bullet")
 
     def table(self, headers, rows, widths=None):
         from docx.shared import Pt
@@ -190,11 +203,11 @@ class Doc:
         t = self.d.add_table(rows=1, cols=len(headers))
         t.style = "Light Grid Accent 1"
         for j, h in enumerate(headers):
-            t.rows[0].cells[j].text = h
+            t.rows[0].cells[j].text = self.w(h)
         for r in rows:
             cells = t.add_row().cells
             for j, v in enumerate(r):
-                cells[j].text = v
+                cells[j].text = self.w(v)
         for row in t.rows:
             for cell in row.cells:
                 for para in cell.paragraphs:
@@ -204,6 +217,7 @@ class Doc:
         return t
 
     memos: dict = {}  # P7-U1: report boxes the evaluator wrote on the confirm screen (config report.memos)
+    cfg: dict = {}  # KVI2 R3-10: the company config (price / subsidiary example marks of the diagnostics section)
     lit = staticmethod(lambda x: x)
 
     def human(self, title, guidance):
@@ -215,7 +229,7 @@ class Doc:
         cell = t.rows[0].cells[0]
         text = self.memos.get(MEMO_KEY.get(title, ""), "")
         # an empty box keeps the '[사람 작성 칸]' form (check.human_boxes); a written one is marked as the evaluator's text
-        cell.text = f"{WRITTEN} {title}\n{self.lit(text)}" if text else f"{HUMAN} {title}\n작성 안내: {guidance}\n\n"
+        cell.text = f"{WRITTEN} {title}\n{self.lit(text)}" if text else f"{HUMAN} {title}\n작성 안내: {self.w(guidance)}\n\n"
         shd = OxmlElement("w:shd")
         shd.set(qn("w:val"), "clear")
         shd.set(qn("w:fill"), "FFF2CC")
@@ -228,7 +242,9 @@ def git_record(h: str) -> str:
     return r.stdout.strip()  # full first line of the commit message (no cut inside a word)
 
 
-def football_png(m: Model, out: Path, title: str) -> Path:
+def football_png(m: Model, out: Path, title: str, wait: bool = False) -> Path:
+    """wait (KVI2 R3-10, 1-C 52): the target price was not typed -> no close line and no block bars (both lean on the
+    example price); the axis starts at 0 and covers every drawn bar."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -243,7 +259,9 @@ def football_png(m: Model, out: Path, title: str) -> Path:
     plt.rcParams["axes.unicode_minus"] = False
     rows = [[v for v, _ in r] for r in m.rng("FootballTable")]
     rows = [r for r in rows if "목표" not in str(r[1])]  # broker target bar not shown in the report
-    close = m.val("Close")
+    if wait:
+        rows = [r for r in rows if "블록" not in str(r[0]) + str(r[1])]
+    close = None if wait else m.val("Close")
     pal = {}
     colors = ["#2A6F97", "#61A5C2", "#E09F3E", "#9E9E9E"]
     fig, ax = plt.subplots(figsize=(8.5, 0.5 * len(rows) + 1.6))
@@ -254,12 +272,13 @@ def football_png(m: Model, out: Path, title: str) -> Path:
             continue
         ax.barh(y, r[3] - r[2], left=r[2], color=col, height=0.55)
         ax.plot([r[4]], [y], marker="D", color="black", ms=4)
-    ax.axvline(close, color="#C00000", ls="--", lw=1)
-    ax.set_xlim(0, max(max((r[3] for r in rows if isinstance(r[3], (int, float))), default=0), close) * 1.08)
+    if close is not None:
+        ax.axvline(close, color="#C00000", ls="--", lw=1)
+    ax.set_xlim(0, max(max((r[3] for r in rows if isinstance(r[3], (int, float))), default=0), close or 0) * 1.08)
     from matplotlib.ticker import FuncFormatter
 
     ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:,.0f}"))
-    ax.set_yticks(range(len(rows))[::-1], [str(r[1]) for r in rows], fontsize=8)
+    ax.set_yticks(range(len(rows))[::-1], [report_plain(str(r[1])) for r in rows], fontsize=8)
     ax.set_xlabel("주당 원 (가정 하 추정·참고 범위)")
     ax.set_title(title, fontsize=10)
     fig.tight_layout()
@@ -270,7 +289,8 @@ def football_png(m: Model, out: Path, title: str) -> Path:
 
 
 P7B_PREREG = "ed17691"  # P7-B pre-registration (auto drafts)
-WITHHELD = "공개 배포: 경영권 프리미엄 집계는 한국거래소 서면 확인 뒤 공개(블록 1주당 가격은 PC 모드에서 계산)"
+WITHHELD = "공개판: 경영권 프리미엄 집계는 한국거래소 서면 확인 뒤 공개(블록 1주당 가격은 PC 모드에서 계산)"
+PRICE_WAIT = "주가 입력 시 표시"  # KVI2 R3-10 (1-C 52): same words as the screen (app/wb/model.PRICE_WAIT)
 
 
 def build_report(
@@ -280,7 +300,6 @@ def build_report(
     section) take their company facts and warning lines from the draft instead of the JW texts."""
     cfg = yamlio.load((ROOT / cfg_path).read_text(encoding="utf-8"))
     auto = isinstance(cfg.get("report"), dict)
-    basis_ko = "별도" if cfg.get("meta", {}).get("fs_div") == "OFS" else "연결"
     meta_name = Path(cfg_path).stem.replace("valuation_", "")
     if xlsx is None:
         base = ROOT / cfg["excel"]["output"].format(as_of=cfg["meta"]["as_of"])
@@ -291,6 +310,7 @@ def build_report(
     D = Doc()
     D.memos = dict(((cfg.get("report") or {}).get("memos")) or {})  # P7-U1 (empty for RF / JW and plain auto drafts)
     D.lit = R.lit
+    D.cfg = cfg
     cap = cfg["excel"]["forecast_type"] == "scenario_capex"
     name = cfg["meta"]["target"]["name"] if cap else cfg["target"]["name"]
     code = cfg["meta"]["target"]["stock_code"] if cap else cfg["target"]["stock_code"]
@@ -314,13 +334,19 @@ def build_report(
     D.d.add_heading(L(f"{name} 주식가치 산정 결과 보고서 (자동 생성 초안)"), 0)
     D.p(L(f"평가기준일 {asof} · 자동 생성 {Path(xlsx).name} 기준 · 금액 단위 백만원(주당 값은 원)"), italic=True, size=9)
     D.p(
-        "이 문서는 기계적 가치산정 결과다. 전문가 판단을 거친 가치평가(평가보고서)가 아니며, 판단 칸은 사람이 채운다.",
+        "이 문서는 기계적 가치산정 결과입니다. 전문가 판단을 거친 가치평가(평가보고서)가 아니며, 판단 칸은 사람이 채웁니다.",
         italic=True,
         size=9,
     )
-    from src.report.engagement import example_label
+    from src.report.engagement import PRICE_WAIT_SRC, example_label, price_date, price_source, price_wait
 
     ex_label = example_label(cfg)  # P7-D: public mode with the screen's round example prices
+    wait = price_wait(cfg)  # KVI2 R3-10 (1-C 52): no target price typed -> '주가 미입력', no line leaning on the price
+    struct = (  # KVI2 R3-10 (1-C 53): the screen's structure words (src/report/wording.structure_words)
+        f"SOTP: 모회사 사업 DCF + 상장 종속회사({sub_name}) 지분 시가 + 모회사 순현금·비영업자산"
+        if sotp
+        else structure_words(cfg)
+    )
     if ex_label:
         D.p(L(ex_label))
 
@@ -331,24 +357,21 @@ def build_report(
     )
     conv_live = m.rng("ConvLive")[0]
     srows = [
-        [
-            "평가 구조",
-            "SOTP(모회사 DCF + 상장 종속회사 지분 시가 + 순현금·비영업)"
-            if sotp
-            else f"{basis_ko} DCF − 순차입금 + 비영업 − 비지배",
-        ],
+        ["평가 구조", L(struct)],
         [L("기본 DCF 주당(SRP 0~2%)"), f"{c_(grid[bi][-1], 'num0')}~{c_(grid[bi][0], 'won')} (SRP 0%: {c_(grid[bi][0], 'won')})"],
         [L("상대가치 주당(피어 사분위 q25~q75)"), rel],
         [
             L("지배 블록 1주당(참고, q25~q75)"),
             (
-                f"{n('Block_q1', 'num0')}~{n('Block_q3', 'won')} (중앙 {n('Block_q2', 'won')})"
+                PRICE_WAIT
+                if wait and "Block_q1" in m.names
+                else f"{n('Block_q1', 'num0')}~{n('Block_q3', 'won')} (중앙 {n('Block_q2', 'won')})"
                 if "Block_q1" in m.names
                 else L(WITHHELD)
             ),
         ],
         ["수렴 시험(사전 고정)", f"{L(cv[1][0][0])}: {L(cv[1][5][0])} · 살아 있는 모델: {L(conv_live[5][0])}"],
-        ["기준일 종가", n("Close", "won")],
+        ["기준일 종가", ("주가 미입력 — " + PRICE_WAIT) if wait else n("Close", "won")],
     ]
     D.table(["항목", "값"], srows)
     warn3 = (
@@ -389,12 +412,7 @@ def build_report(
             ["목적", L(eng["report_purpose"])],
             *([["평가자", L(eng["evaluator"])]] if eng["evaluator"] else []),
             *([["시세 입력", L(ex_label)]] if ex_label else []),
-            [
-                "평가 구조",
-                L(f"SOTP: 모회사 사업 DCF + 상장 종속회사({sub_name}) 지분 시가 + 모회사 순현금·비영업자산")
-                if sotp
-                else f"{basis_ko} DCF − 순차입금 + 비영업자산 − 비지배지분",
-            ],
+            ["평가 구조", L(struct)],
             ["작성 방식", "엑셀 모델(수식이 살아 있는 모델)의 계산값을 자동으로 옮긴 초안. 판단 문단은 사람 작성 칸"],
         ],
     )
@@ -431,28 +449,30 @@ def build_report(
         )
         D.b(L(f"신용등급 {cfg['kd']['rating']}: {cfg['kd']['rating_source']}"))
         D.b(L(f"재무상태표일 뒤 사건: {cfg['bridge']['post_bs_event']}"))
-    from src.report.engagement import PRICE_WAIT_SRC, price_date, price_source
-
     psrc = price_source(cfg)  # P7-U5 U5-2: public mode -> the user's or the example price (PC unchanged)
     pdate = price_date(cfg)  # KVI2 R3-9: the typed price's date (text only)
-    D.b(
-        J(f"기준일 종가 {n('Close', 'won')}", "은")
-        + L(
-            " 한국거래소 통계정보(보통주) 값이다"
-            if psrc is None
-            else (
-                " 예시 값이다(주가 미입력, 실제 종가 아님 — 시장 신호·블록 거래가는 참고 불가)"
-                if psrc == PRICE_WAIT_SRC
-                else (f" 사용자 입력 시세(보통주, 시세 날짜 {pdate})다" if pdate else " 사용자 입력 시세(보통주)다")
+    if psrc == PRICE_WAIT_SRC:  # KVI2 R3-10 (1-C 52): the example close is not shown as a close
+        D.b(
+            L(
+                "주가 미입력: 대상 회사 종가를 넣지 않았습니다. 계산은 화면의 예시 시세로 했으며(실제 종가 아님), "
+                "시장가·시장 신호·블록 거래가·역DCF는 주가를 넣으면 표시합니다."
             )
         )
-    )
+    else:
+        D.b(
+            J(f"기준일 종가 {n('Close', 'won')}", "은")
+            + L(
+                " 한국거래소 통계정보(보통주) 값입니다"
+                if psrc is None
+                else (f" 사용자 입력 시세(보통주, 시세 날짜 {pdate})입니다" if pdate else " 사용자 입력 시세(보통주)입니다")
+            )
+        )
     evs = (cfg.get("report") or {}).get("events") or []  # P7-U1: disclosure reviews of the work screen (values unchanged)
     if evs:
         na = sum(1 for e in evs if e["mark"] == "해당 없음")
         D.b(
             L(
-                f"기준일 뒤 사건(작업 화면 공시 검토): 검토 {len(evs)}건 중 해당 없음 {na}건. 가치는 다시 계산하지 않았다(반영은 평가자가 가정·브리지에서 직접)"
+                f"기준일 뒤 사건(작업 화면 공시 검토): 검토 {len(evs)}건 중 해당 없음 {na}건. 가치는 다시 계산하지 않았습니다(반영은 평가자가 가정·브리지에서 직접)"
             )
         )
         for e in [e for e in evs if e["mark"] != "해당 없음"]:
@@ -473,18 +493,18 @@ def build_report(
             [
                 "시장가",
                 L("기준일 종가·20거래일 VWAP(비교 기준으로만)"),
-                f"{n('Close', 'won')} / VWAP {n('VWAP20', 'won')}",
+                ("주가 미입력 — " + PRICE_WAIT) if wait else f"{n('Close', 'won')} / VWAP {n('VWAP20', 'won')}",
                 "Inputs·Premium",
             ],
             ["자산가치(순자산, 장부)", "지배주주지분 장부 ÷ 주식수(재평가 없음, 참고)", n("NavPerShare", "won"), "Bridge"],
             ["배당할인(DDM)", "적용하지 않음(채택 여부는 사람 판단)", "—", "—"],
-            ["블록 프리미엄(참고)", "지배 블록 1주당 가격 범위. 지분 전체 가치에 곱하지 않음", "5.2절", "Premium"],
+            ["블록 프리미엄(참고)", "지배 블록 1주당 가격 범위. 지분 전체 가치에 곱하지 않음", "5.3절", "Premium"],
         ],
     )
     D.human(
         "평가방법 선택 근거·채택·가중치",
         "시가·자산가치·수익가치·상대가치 중 무엇을 채택하고 어떤 가중치를 두는지, DDM·순자산가치를 "
-        "주 방법으로 쓰지 않는 이유를 평가자가 쓴다(자본시장법 개정 공정가액 산정 항목 대응). 자동 문장 금지",
+        "주 방법으로 쓰지 않는 이유를 평가자가 씁니다(자본시장법 개정 공정가액 산정 항목 대응). 자동 문장은 넣지 않습니다",
     )
     D.table(
         ["방법", "채택 여부(사람)", "가중치(사람)", "근거(사람)"],
@@ -494,8 +514,8 @@ def build_report(
     # 4 ---------------------------------------------------------------- assumptions
     D.h(L("4. 주요 가정과 출처"))
     D.p(
-        "값은 엑셀 Inputs·계산 시트의 값이고, 출처·상태(✅ 1차 출처 / 🔸 단일 출처·직접 계산 / ⚠️ 미확인·프로젝트 가정)는 Inputs 열을 그대로 옮겼다. "
-        "규칙상 결과에 쓰이지 않는 값은 '미사용'으로 표시했다."
+        "값은 엑셀 Inputs·계산 시트의 값이고, 출처·상태(✅ 1차 출처 / 🔸 단일 출처·직접 계산 / ⚠️ 미확인·프로젝트 가정)는 Inputs 열을 그대로 옮겼습니다. "
+        "규칙상 결과에 쓰이지 않는 값은 '미사용'으로 표시했습니다."
     )
     rows = []
     use = {"Kd_Actual": m.val("KdActualUse"), "Kd_Pre": m.val("KdUse"), "T_Kd": m.val("KdUse")}
@@ -533,17 +553,17 @@ def build_report(
     ):
         irow(key, fmt)
     D.table(["항목", "값", "출처", "기준일", "상태", "사용 여부"], rows)
-    D.p(L("WACC·RONIC·영구성장률은 기본 시나리오·SRP 열 1 기준. 베타 R² 점검: ") + L(str(m.val("BetaWarn"))), size=9)
+    D.p(L("WACC·RONIC·영구성장률은 기본 시나리오·SRP 첫째 열 기준입니다. 베타 R² 점검: ") + L(str(m.val("BetaWarn"))), size=9)
     dtg = m.rng("DT_G")
     D.p(
         L(
-            "Rf 만기: 기본은 국고채 5년(P3 공통 장부, 사전 고정)이다. 실무 외부평가 의견서는 10년이 대부분이다(P5-B, Rf 만기 표시 57건 중 10년 56건). "
-            "10년을 쓰면 기본 시나리오·SRP 0% 주당 "
+            "Rf 만기: 기본은 국고채 5년(공통 규칙, 사전 고정)입니다. 실무 외부평가 의견서는 10년이 대부분입니다(외부평가 의견서 집계, "
+            "Rf 만기 표시 57건 중 10년 56건). 10년을 쓰면 기본 시나리오·SRP 0% 주당 "
         )
         + c_(dtg[0][0], "won")
         + L(" → ")
-        + J(c_(dtg[1][0], "won"), "이다")
-        + L("(엑셀 Scenarios G 표, Inputs 'Rf 만기 선택'). SRP 인용 참고값은 민감도에만 쓴다(6장 G 표)."),
+        + c_(dtg[1][0], "won")
+        + L("입니다(엑셀 Scenarios G 표, Inputs 'Rf 만기 선택'). SRP 인용 참고값은 민감도에만 씁니다(6장 G 표)."),
         size=9,
     )
     D.h(L("4.1 예측 경로"), 2)
@@ -572,7 +592,7 @@ def build_report(
         )
     else:
         D.p(
-            L((cfg["report"]["path_note"] + " ") if auto else "기계적 경로(사전 고정 370efdb): 출발 성장률 = 매출 5년 CAGR ")
+            L((cfg["report"]["path_note"] + " ") if auto else "기계적 경로(사전 고정): 출발 성장률 = 매출 5년 CAGR ")
             + n("CAGR", "pct2")
             + L(" + 시나리오 이동, 2030년까지 g로 체감. 정상 영업이익률 = 과거 3년 평균 ")
             + n("HistMargin", "pct2")
@@ -583,11 +603,11 @@ def build_report(
     _p5b_reference(D, m, R)
     D.h(L("4.2 사업계획 검증(예측 vs 과거, 기본 시나리오)"), 2)
     D.table(["항목", "값"], [[L(r[0][0]), c_(r[2], "pct1")] for r in m.rng("PlanCheck")])
-    D.p("괴리 경고 기준은 정하지 않았다(사람 판단). 차이는 사실로만 표시한다.", size=9)
+    D.p("괴리 경고 기준은 정하지 않았습니다(사람 판단). 차이는 사실로만 표시합니다.", size=9)
     D.human(
         "정상화 조정(비경상 손익)",
-        "과거 이익에 일회성 손익·영업 외 항목이 있는지, 예측 출발점이나 피어 배수(특히 PER)에 정상화가 필요한지 평가자가 판단해 쓴다. "
-        "이 모델은 정상화 조정을 하지 않았다",
+        "과거 이익에 일회성 손익·영업 외 항목이 있는지, 예측 출발점이나 피어 배수(특히 PER)에 정상화가 필요한지 평가자가 판단해 씁니다. "
+        "이 모델은 정상화 조정을 하지 않았습니다",
     )
     D.h(L("4.3 브리지(EV → 주식가치)"), 2)
     if sotp:
@@ -612,7 +632,7 @@ def build_report(
     D.table(["항목", "값", "엑셀 칸"], [[L(lab), R.num(m.val(k), f, m.addr(k)), L(m.addr(k))] for lab, k, f in br])
     D.human(
         "우발채무·비영업자산 명세 확인",
-        "소송·지급보증·약정 등 우발채무와 비영업자산 분류(특히 '기타 금융자산')를 주석으로 확인해 브리지 조정 필요 여부를 쓴다",
+        "소송·지급보증·약정 등 우발채무와 비영업자산 분류(특히 '기타 금융자산')를 주석으로 확인해 브리지 조정 필요 여부를 씁니다",
     )
 
     # 5 ---------------------------------------------------------------- results
@@ -623,13 +643,14 @@ def build_report(
     wg = m.rng("ScenGridWACC")
     D.p("같은 표의 WACC")
     D.table(hdr, [[L(names[i])] + [c_(cell, "pct2") for cell in wg[i]] for i in range(len(names))])
-    D.p(
-        L("기준일 종가 ")
-        + J(n("Close", "won"), "과")
-        + L(" 기본 시나리오(SRP 열 1) 값 ")
-        + c_(grid[bi][0], "won")
-        + L("의 차이는 성장·이익률·할인율 가정의 차이로 읽는다(판단 아님).")
-    )
+    if not wait:  # KVI2 R3-10 (1-C 52): no comparison with an example close
+        D.p(
+            L("기준일 종가 ")
+            + J(n("Close", "won"), "과")
+            + L(" 기본 시나리오(SRP 첫째 열) 값 ")
+            + c_(grid[bi][0], "won")
+            + L("의 차이는 성장·이익률·할인율 가정의 차이로 읽습니다(판단 아님).")
+        )
     D.h(L("5.1 영구가치 교차 확인 (Gordon vs Exit)"), 2)
     tv = m.rng("TVCross")
     D.table(
@@ -642,7 +663,8 @@ def build_report(
         + L(" 쓰면 주당 ")
         + J(c_(tv[1][2], "won"), "이고")
         + L(", Gordon 영구가치의 함의 배수는 ")
-        + J(c_(tv[0][3], "x"), "이다")
+        + c_(tv[0][3], "x")
+        + L("입니다")
         + L("(주당 ")
         + c_(tv[0][2], "won")
         + L("). Exit 방식의 함의 영구성장률은 ")
@@ -650,8 +672,8 @@ def build_report(
         + L(" 영구가치 비중은 Gordon ")
         + c_(tv[0][5], "pct1")
         + L(", Exit ")
-        + J(c_(tv[1][5], "pct1"), "이다")
-        + L(".")
+        + c_(tv[1][5], "pct1")
+        + L("입니다.")
     )
     D.h(L("5.2 상대가치(피어 배수)"), 2)
     D.table(
@@ -663,53 +685,74 @@ def build_report(
     )
     if cap:
         D.p(
-            L("PER의 분자(지배순이익)에는 이자수익·법인세 효과 등 영업 외 항목이 섞여 있어 PER 범위가 넓을 수 있다(피어 PER q75 ")
+            L(
+                "PER의 분자(지배순이익)에는 이자수익·법인세 효과 등 영업 외 항목이 섞여 있어 PER 범위가 넓을 수 있습니다(Peer PER q75 "
+            )
             + c_(ps["PER"][5], "x")
             + L(", n=")
             + c_(ps["PER"][2], "int")
-            + L("). 이익 정상화는 하지 않았다.")
+            + L("). 이익 정상화는 하지 않았습니다.")
         )
     D.h(L("5.3 블록 프리미엄(참고, 지배 블록 1주당)"), 2)
     if "Block_q1" in m.names:
+        # KVI2 R3-10 (1-C 51): the engine codes of the Excel cells (PremMethod 'neighbours', PremReason 'rule_market') in words
         D.p(
-            L("경영권 프리미엄 DB(주 표본 n=510, 집계값만) 적용 규칙 D6: method ")
-            + L(m.val("PremMethod"))
-            + L(", 이유 ")
-            + L(m.val("PremReason"))
-            + L(". 기준일 시총 백분위(고정, 입력한 주가로 바뀌지 않음) " if "PremPctFixed" in m.names else ". 시총 백분위 ")
+            L("경영권 프리미엄 DB(주 표본 n=510, 집계값만) 적용 규칙: ")
+            + L(prem_method(m.val("PremMethod")))
+            + L("(")
+            + L(prem_reason(m.val("PremReason")))
+            + L("). 기준일 시총 백분위(고정, 입력한 주가로 바뀌지 않음) " if "PremPctFixed" in m.names else "). 시총 백분위 ")
             + n("Prem_Pct", "days")
-            + L(", 20거래일 VWAP(사용자 입력) " if "PremPctFixed" in m.names else ", 20거래일 VWAP ")
-            + n("VWAP20", "won")
+            + (
+                L(". 20거래일 VWAP와 블록 1주당 가격은 " + PRICE_WAIT + "합니다.")
+                if wait
+                else L(", 20거래일 VWAP(사용자 입력) " if "PremPctFixed" in m.names else ", 20거래일 VWAP ") + n("VWAP20", "won")
+            )
         )
+    if "Block_q1" in m.names and not wait:
         D.table(
             ["분위", "프리미엄", "블록 1주당(원)"],
             [[L(q), n(f"PremQ{i + 1}", "pct1"), n(f"Block_q{i + 1}", "num0")] for i, q in enumerate(("q25", "q50", "q75"))],
         )
-    else:  # P7-C3 public deployment
+    elif "Block_q1" not in m.names:  # P7-C3 public deployment
         D.p(L(WITHHELD + "."))
     D.human(
         "DLOM·경영권 프리미엄 조정 여부와 근거",
-        "이 산정은 시장성 할인(DLOM)과 경영권 프리미엄을 주식가치에 적용하지 않았다. "
-        "평가 목적상 조정이 필요한지, 프리미엄 DB의 블록 띠를 어떻게 쓸지 평가자가 쓴다",
+        "이 산정은 시장성 할인(DLOM)과 경영권 프리미엄을 주식가치에 적용하지 않았습니다. "
+        "평가 목적상 조정이 필요한지, 프리미엄 DB의 블록 띠를 어떻게 쓸지 평가자가 씁니다",
     )
     D.h(L("5.4 풋볼필드"), 2)
     png = football_png(
         m,
         (Path(fig_dir) if fig_dir else ROOT / "outputs" / "report" / "figures") / f"{meta_name}_football.png",
         f"{name} 풋볼필드 (초안, 기준일 {asof})",
+        wait=wait,
     )
     from docx.shared import Cm
 
     D.d.add_picture(str(png), width=Cm(16))
-    D.p("그림은 엑셀 Football 시트 표와 같은 값으로 그렸다(빨간 점선 = 기준일 종가, 점 = 대표값).", italic=True, size=8)
+    D.p(
+        "그림은 엑셀 Football 시트 표와 같은 값으로 그렸습니다("
+        + (
+            "점 = 대표값. 주가 미입력이라 종가 선과 블록 막대는 " + PRICE_WAIT + ")."
+            if wait
+            else "빨간 점선 = 기준일 종가, 점 = 대표값)."
+        ),
+        italic=True,
+        size=8,
+    )
     ft = [r for r in m.rng("FootballTable") if "목표" not in str(r[1][0])]
+    if wait:  # KVI2 R3-10 (1-C 52): the block row leans on the example VWAP
+        ft = [r for r in ft if "블록" not in str(r[0][0]) + str(r[1][0])]
     D.table(
         ["그룹", "항목", "낮음(원)", "높음(원)", "대표(원)"],
         [[L(r[0][0]), L(r[1][0])] + [c_(r[k], "num0") for k in (2, 3, 4)] for r in ft],
     )
     D.h(L("5.5 시장 가격이 전제하는 가정(역DCF)"), 2)
     rv = m.rng("ReverseTable")
-    if cap:
+    if wait:  # KVI2 R3-10 (1-C 52): the reverse DCF solves for the example close
+        D.p(L("주가 미입력: 시장 가격이 전제하는 가정은 " + PRICE_WAIT + "합니다."))
+    elif cap:
         D.p("기준일 종가를 같은 모델 구조로 맞추려면 필요한 2027~2032 매출 성장률(정상 이익률별, 엔진 계산값):")
         D.table(
             ["정상 이익률", "필요 성장률", "2032 매출 함의(백만원)"],
@@ -749,7 +792,7 @@ def build_report(
         )
     D.p(
         L(
-            "데이터 표는 엑셀 What-If 표({=TABLE()})로 살아 있다. 보고서 값은 생성 시 저장된 값이며 실제 Excel 재계산 값과 1원 안에서 같다(P4-B·P4-C 검증)."
+            "데이터 표는 엑셀 What-If 표({=TABLE()})로 살아 있습니다. 보고서 값은 생성 시 저장된 값이며 실제 Excel 재계산 값과 1원 안에서 같습니다(엑셀 재계산으로 검증)."
         ),
         size=9,
     )
@@ -759,15 +802,15 @@ def build_report(
     D.human(
         "주요 가정의 합리성",
         "성장 경로·이익률·영구성장률·할인율(MRP·SRP·베타)·RONIC·브리지 항목이 각각 왜 합리적인지, "
-        "외부 자료·과거 실적과 어떻게 비교되는지 평가자가 쓴다. 자동 문장 금지",
+        "외부 자료·과거 실적과 어떻게 비교되는지 평가자가 씁니다. 자동 문장은 넣지 않습니다",
     )
 
     # 8 ---------------------------------------------------------------- limitations (grouped)
     D.h(L("8. 평가상 한계"))
-    D.p("묶음별로 정리했다. '결과 영향'의 숫자는 엑셀 표·칸의 값이다(없으면 '엑셀 민감도 없음').")
+    D.p("묶음별로 정리했습니다. '결과 영향'의 숫자는 엑셀 표·칸의 값입니다(없으면 '엑셀 민감도 없음').")
     lim = _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto)
     D.table(["묶음", "항목", "가정(값)", "왜 미확인·한계인가", "결과 영향"], lim)
-    D.human("평가상 한계 보완", "자동 항목 외에 평가자가 아는 한계(정보 비대칭, 산업 위험, 모델 단순화 등)를 덧붙인다")
+    D.human("평가상 한계 보완", "자동 항목 외에 평가자가 아는 한계(정보 비대칭, 산업 위험, 모델 단순화 등)를 덧붙입니다")
 
     # 9 ---------------------------------------------------------------- appendix
     D.h(L("9. 부록"))
@@ -782,43 +825,57 @@ def build_report(
     )
     D.b(L("재무: DART 정기보고서(접수번호 " + ", ".join(rce) + ")"))
     D.b(L("금리: 한국은행 ECOS 817Y002(국고채 5년 010200001, 국고채 10년 010210000, 회사채 3년 AA- 010300000, BBB- 010320000)"))
-    D.b(
-        L(
-            "외부평가 의견서 집계(P5-B): 스팩 합병 추정 달성률·Rf 만기·한공회 SRP 인용(2차 인용 🔸) — reports/p5b_final.md, 커밋 0a8d7c6"
-        )
-    )
-    D.b(L("종가·시가총액·20일 VWAP·베타 회귀 결과·시총 백분위: 한국거래소 통계정보(기준일 단일 값·집계)"))
+    D.b(L("외부평가 의견서 집계(이 프로젝트): 스팩 합병 추정 달성률·Rf 만기·한공회 SRP 인용(2차 인용 🔸)"))
+    if psrc is None:
+        D.b(L("종가·시가총액·20일 VWAP·베타 회귀 결과·시총 백분위: 한국거래소 통계정보(기준일 단일 값·집계)"))
+    else:  # KVI2 R3-10 (1-C 52): public mode - the price is the user's (or not entered)
+        D.b(L("종가·20일 VWAP: " + ("주가 미입력(" + PRICE_WAIT + ")" if wait else psrc)))
+        D.b(L("베타 회귀 결과·시총 백분위: 한국거래소 통계정보(기준일 집계)"))
     D.b(L("경영권 프리미엄: 프로젝트 DB(KIND 서식 71207·71209, 주 표본 n=510) 집계값"))
-    D.h(L("9.2 사전 고정 기록(커밋 해시·시각·메시지 첫 줄)"), 2)
-    for h in ["1386d1d", "bf5211c", "7e14f06", P7B_PREREG] if auto else PREREG:
-        D.b(L(git_record(h)))
-    D.h(L("9.3 엑셀 check 요약"), 2)
+    # KVI2 R3-10 (1-C 51 · 55): the pre-registration record shows only the time it was fixed (no hash or commit message),
+    # and the section is left out when there is no record (a copy without git history, e.g. the public deployment)
+    recs = [git_record(h) for h in (["1386d1d", "bf5211c", "7e14f06", P7B_PREREG] if auto else PREREG)]
+    recs = [x.split(" ")[1] for x in recs if x and len(x.split(" ")) > 1]
+    sec = iter(range(2, 10))
+    if recs:
+        D.h(L(f"9.{next(sec)} 사전 고정 기록(규칙을 고정한 시각)"), 2)
+        for x in recs:
+            D.b(L(x.replace("T", " ")))
+    D.h(L(f"9.{next(sec)} 엑셀 점검 요약"), 2)
     ck = m.rng("CheckTable")
     cnt = {}
     for r in ck:
         cnt[r[1][0]] = cnt.get(r[1][0], 0) + 1
+    ko = lambda k: f"{CHECK_KO.get(k, k)}({k})" if k in CHECK_KO else str(k)  # noqa: E731
     D.p(
         L(
-            f"master check: {m.val('MasterCheck')} · "
-            + " / ".join(f"{k} {v}" for k, v in sorted(cnt.items(), key=lambda x: str(x[0])))
+            f"전체 점검: {ko(m.val('MasterCheck'))} · "
+            + " / ".join(f"{ko(k)} {v}" for k, v in sorted(cnt.items(), key=lambda x: str(x[0])))
         )
     )
     for r in ck:
         if r[1][0] in ("WARN", "ERR", "DIFF"):
-            D.b(L(f"{r[1][0]}: {r[0][0]}"))
+            D.b(L(f"{ko(r[1][0])}: {r[0][0]}"))
     D.b(L(f"엑셀 파일: {Path(xlsx).name}"))
-    D.h(L("9.4 설정 출처(Inputs 출처가 설정 파일인 항목)"), 2)
+    D.h(L(f"9.{next(sec)} 설정 출처(Inputs 출처가 평가 설정인 항목)"), 2)
     cfg_rows = [
         [L(r["label"]), L(r["src"]), r["status"]]
         for r in inp.values()
-        if (".yaml" in r["src"] or r["src"].startswith("config")) and not any(w in r["label"] for w in FORBIDDEN)
+        if any(w in r["src"] for w in ("설정", "공통 평가 규칙", "적용 규칙", ".yaml"))
+        and not any(w in r["label"] for w in FORBIDDEN)
     ]
     D.table(["항목", "설정 출처", "상태"], cfg_rows)
-    D.h(L("9.5 산출물 요건 대조(docs/output_structure.md 3-2·3-3)"), 2)
+    D.h(L(f"9.{next(sec)} 산출물 요건 대조(평가보고서 요건 3-2·3-3)"), 2)
     D.table(["요건", "이 초안", "남은 것"], [[L(a), L(b), L(c)] for a, b, c in REQ_TABLE])
 
     out = out or ROOT / "outputs" / "report" / f"{meta_name}_{code}_report_draft.docx"
     out.parent.mkdir(parents=True, exist_ok=True)
+    cp = D.d.core_properties  # KVI2 R3-10 (1-C 51): file properties in visitor words (was 'python-docx')
+    cp.title = f"{name} 주식가치 산정 결과 보고서(자동 생성 초안)"
+    cp.subject = "자동 생성 초안 — 가정 하의 추정 내재가치(예시)"
+    cp.author = cp.last_modified_by = "Korea Valuation Insights"
+    cp.comments = "자동 생성 초안입니다. 투자 권유가 아닙니다."
+    cp.keywords = cp.category = ""
     D.d.save(out)
     return out, R, Path(xlsx)
 
@@ -848,12 +905,14 @@ REQ_TABLE = [
     ("3-3 #8 Gordon·Exit·implied·mid-year", "5.1절 교차 확인 표, mid-year", "—"),
     ("3-3 #9 민감도·시나리오·풋볼필드·범위", "6장 데이터 표 3개, 시나리오 × SRP, 5.4 풋볼필드", "—"),
     ("3-3 #10 DLOM·경영권 프리미엄 조정 여부", "블록 띠(참고) 표시, 조정 없음 명시", "조정 여부·근거(사람 칸 5.3)"),
-    ("3-3 #11 엑셀 표준", "입력·계산·출력 분리, check·master check, Guide 시트", "—"),
+    ("3-3 #11 엑셀 표준", "입력·계산·출력 분리, 항목별 점검·전체 점검, Guide 시트", "—"),
 ]
 
 
 def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False) -> list[list[str]]:
     """Grouped limitations: what was assumed (value) · why it is unconfirmed · result impact (Excel numbers)."""
+    from src.report.engagement import price_wait
+
     L = R.lit
     n = lambda key, fmt: R.num(m.val(key), fmt, m.addr(key))  # noqa: E731
     c_ = lambda cell, fmt: R.num(cell[0], fmt, cell[1])  # noqa: E731
@@ -882,14 +941,14 @@ def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False
             "할인율",
             "Rf 만기",
             n("Rf_5Y", "pct3") + L("(국고채 5년, 선택 10년 ") + n("Rf_10Y", "pct3") + L(")"),
-            "실무 외부평가 의견서는 10년이 대부분(P5-B, Rf 만기 표시 57건 중 10년 56건). 기본 5년은 P3 공통 장부(사전 고정)",
+            "실무 외부평가 의견서는 10년이 대부분(외부평가 의견서 집계, Rf 만기 표시 57건 중 10년 56건). 기본 5년은 공통 규칙(사전 고정)",
             L("기본·SRP 0%: 5년 ") + c_(dtg[0][0], "won") + L(" → 10년 ") + c_(dtg[1][0], "won"),
         ],
         [
             "할인율",
             "SRP",
-            L("0·1·2% 세 열(결정 D4)"),
-            "한공회 규모위험프리미엄 구간 표 원문 미확보. 의견서 인용(P5-B, 2차 인용 🔸): "
+            L("0·1·2% 세 열(프로젝트 결정)"),
+            "한공회 규모위험프리미엄 구간 표 원문 미확보. 의견서 인용(외부평가 의견서 집계, 2차 인용 🔸): "
             + _srp_cite_summary(m)
             + ". 구간 경계와 대상 회사가 속한 구간은 미확인",
             L("기본: SRP 0% ")
@@ -907,7 +966,7 @@ def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False
             "베타",
             L("βu ") + n("BetaU", "beta") + L(", 피어 R² 중앙값 ") + n("BetaR2Median", "x2"),
             "주간 2년 회귀의 설명력이 낮을 수 있음(지수·기간 선택은 사전 고정)",
-            "엑셀 민감도 없음(P3-C3 보고서 3절 베타 민감도)",
+            "엑셀 민감도 없음",
         ],
     ]
     if cap:
@@ -985,7 +1044,7 @@ def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False
                 "구조·브리지",
                 "SOTP 판단",
                 L("종속회사 지분 시가 반영"),
-                "구조 규칙(비지배 시가 비중) 판정, 사용자 결정 D2",
+                "구조 규칙(비지배 시가 비중) 판정, 사용자 결정",
                 L("연결 교차 확인 주당 ") + n("CrossPerShare", "won") + L(" vs SOTP ") + n("PerShare", "won"),
             ],
             [
@@ -1058,9 +1117,11 @@ def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False
             "블록 프리미엄",
             "관찰된 경영권 거래 프리미엄(시너지·과다지급 포함) 집계",
             "지분 전체 가치에 곱하지 않음",
-            (n("Block_q1", "num0") + L("~") + n("Block_q3", "won") + L("(참고)"))
+            L(PRICE_WAIT)  # KVI2 R3-10 (1-C 52): the block prices lean on the example VWAP
+            if "Block_q1" in m.names and price_wait(cfg)
+            else (n("Block_q1", "num0") + L("~") + n("Block_q3", "won") + L("(참고)"))
             if "Block_q1" in m.names
-            else L("공개 배포: 비공개"),
+            else L("공개판: 비공개"),
         ],
         [
             "방법",
@@ -1068,7 +1129,7 @@ def _limitations(cfg, m, R, cap, grid, bi, ps, cv, dtm, mrps, auto: bool = False
             L(cv[1][0][0]),
             L("사전 고정 기준(피어 EV/EBITDA 사분위)")
             if cap
-            else L("기계적 경로라 기록만(P7-B 성공 기준 아님). 결과를 본 뒤 규칙을 바꾸지 않음")
+            else L("기계적 경로라 기록만(자동 초안의 성공 기준 아님). 결과를 본 뒤 규칙을 바꾸지 않음")
             if auto
             else L("KOSPI 기준 피어 베타 설명력 낮음 → 낮은 WACC. 결과를 본 뒤 지수·SRP를 바꾸지 않음"),
             L(cv[1][5][0]) + L(": DCF ") + c_(cv[1][1], "won") + L(" vs ") + c_(cv[1][2], "num0") + L("~") + c_(cv[1][3], "won"),
@@ -1089,7 +1150,7 @@ def _judge_section(D, m, R) -> None:
     D.h(L("사람 판단 반영 내역 (평가 세션 확정)"))
     D.p(
         L(
-            "자동 초안의 가정 중 사람이 바꾼 것. 확정값이 모델(엑셀 Inputs '사람 확정값'과 각 입력 칸)에 들어가 이 보고서의 숫자가 됐다."
+            "자동 초안의 가정 중 사람이 바꾼 것. 확정값이 모델(엑셀 Inputs '사람 확정값'과 각 입력 칸)에 들어가 이 보고서의 숫자가 됐습니다."
         )
     )
     if not rows:
@@ -1112,8 +1173,30 @@ def _diag_section(D, m, R) -> None:
         return
     L = R.lit
     n = lambda key, fmt: R.num(m.val(key), fmt, m.addr(key))  # noqa: E731
-    c_ = lambda cell, fmt: R.num(cell[0], fmt, cell[1])  # noqa: E731
     D.h(L("결과 해석 주의 (자동 진단, 값은 바꾸지 않음)"))
+    from src.report.engagement import price_wait
+
+    if price_wait(D.cfg):  # KVI2 R3-10 (1-C 52): the market signal and the overall light lean on the example close
+        D.p(
+            L("신호등(사전 고정 기준, 엑셀 Diagnostics A): Peer ")
+            + L(m.val("DiagLightPeer"))
+            + L("(DCF ")
+            + n("DiagDcf", "won")
+            + L(" vs Peer ")
+            + L(m.val("DiagPeerBasis"))
+            + L(" 사분위 ")
+            + n("DiagQ25", "num0")
+            + L("~")
+            + n("DiagQ75", "won")
+            + L("). 시장 신호와 종합은 주가 입력 시 표시합니다.")
+        )
+    else:
+        _lights(D, m, R, n)
+    _diag_rest(D, m, R, n)
+
+
+def _lights(D, m, R, n) -> None:
+    L = R.lit
     D.p(
         L("신호등(사전 고정 기준, 엑셀 Diagnostics A): 종합 ")
         + L(m.val("DiagLight"))
@@ -1133,6 +1216,11 @@ def _diag_section(D, m, R) -> None:
         + n("DiagMktRatio", "x2")
         + L(")")
     )
+
+
+def _diag_rest(D, m, R, n) -> None:
+    L = R.lit
+    c_ = lambda cell, fmt: R.num(cell[0], fmt, cell[1])  # noqa: E731
     if "DiagHeadline" in m.names:  # P7-B2b validity guard and the v1 alternative
         hl = m.val("DiagHeadline")
         reasons = [r[0][0].replace("  사유: ", "") for r in m.rng("DiagGuardTable")[1:] if r[0][0]]
@@ -1160,10 +1248,19 @@ def _diag_section(D, m, R) -> None:
     if "DiagSotpTable" in m.names:  # P7-B3 general SOTP section
         D.p(
             L(
-                "SOTP(일반, config/p7b3.yaml): 모회사(별도 재무, 기본 경로 v2) 영업가치에 상장 종속회사 지분 시가(보유 주식수 × 종가)와 "
-                "비상장 종속회사 장부가를 더했다. 별도 재무상태표의 종속기업 투자 줄은 빼고 바꿔 넣었다(엑셀 Bridge·Checks 이중 계산 점검)."
+                "SOTP(일반): 모회사(별도 재무, 기본 경로) 영업가치에 상장 종속회사 지분 시가(보유 주식수 × 종가)와 "
+                "비상장 종속회사 장부가를 더했습니다. 별도 재무상태표의 종속기업 투자 줄은 빼고 바꿔 넣었습니다(엑셀 Bridge·Checks 이중 계산 점검)."
             )
         )
+        from src.report.engagement import sub_example
+
+        if sub_example(D.cfg):  # KVI2 R3-10 (1-C 60): the subsidiaries' closes are the screen's example values
+            D.p(
+                L(
+                    "자회사 종가 미입력(예시값): 아래 상장 지분 시가와 비중은 화면의 예시 종가로 계산했습니다(실제 종가 아님). "
+                    "자회사 종가를 넣으면 다시 계산됩니다."
+                )
+            )
         D.table(
             ["SOTP 항목", "값"],
             [
@@ -1173,7 +1270,7 @@ def _diag_section(D, m, R) -> None:
         )
     if "DiagLossText" in m.names:  # P7-B3b loss path (config/p7b3b.yaml loss_path)
         D.p(
-            L("적자 경로(config/p7b3b.yaml): ")
+            L("적자 경로: ")
             + L(m.val("DiagLossText"))
             + L(". (a) 피어 EV/Sales 사분위 주당 ")
             + n("DiagLossQ25", "num0")
@@ -1193,27 +1290,25 @@ def _diag_section(D, m, R) -> None:
             + n("DiagLossCash", "mn")
             + L("백만원 — 추가 자금 필요: ")
             + L(m.val("DiagLossNeed"))
-            + L(". 피어는 흑자 회사라 범위는 이익률 개선을 전제한다.")
+            + L(". Peer는 흑자 회사라 범위는 이익률 개선을 전제합니다.")
         )
     if "DiagTurnLtm" in m.names:  # P7-B3b turnaround detection (default unchanged)
         D.p(
-            L("실적 전환 감지(config/p7b3b.yaml turnaround): LTM 영업이익률 ")
+            L("실적 전환 감지: LTM 영업이익률 ")
             + J(n("DiagTurnLtm", "pct2"), "이")
             + L(" 5년 중앙값 ")
             + J(n("DiagTurnM0", "pct2"), "과")
-            + L(" 크게 다르다. LTM 이익률에서 출발하면 주당 ")
+            + L(" 크게 다릅니다. LTM 이익률에서 출발하면 주당 ")
             + n("DiagTurnPS", "won")
             + L("(후보, 기본값은 5년 중앙값 그대로) — 어느 쪽이 정상 이익률인지 판단 목록 1순위")
         )
     if "DiagSotpGuard" in m.names and m.val("DiagSotpGuard") not in (None, "해당 없음"):
-        D.p(L("SOTP 가드(config/p7b3b.yaml sotp_guard): ") + L(m.val("DiagSotpGuard")) + L(" → 대표값 보류"))
+        D.p(L("SOTP 점검: ") + L(m.val("DiagSotpGuard")) + L(" → 대표값 보류"))
     if "DiagMistagTable" in m.names:
         mt = [r for r in m.rng("DiagMistagTable") if r[0][0] not in (None, "", "없음")]
         if mt:
             D.p(
-                L(
-                    "계정 오표기(원문 대조, config/p7b3b.yaml mistag): 원문 재무상태표의 차입금 줄이 API에서 다른 계정으로 와서 총차입금에 더했다 — "
-                )
+                L("계정 오표기(원문 대조): 원문 재무상태표의 차입금 줄이 API에서 다른 계정으로 와서 총차입금에 더했습니다 — ")
                 + L("; ".join(f"{r[0][0]} {r[2][0]}" for r in mt))
                 + L(" (")
                 + c_(mt[0][1], "mn")
@@ -1222,10 +1317,10 @@ def _diag_section(D, m, R) -> None:
     if "DiagPeerValid" in m.names and m.val("DiagPeerValid") == 0:
         sh, cell = m.ref("DiagPeerValid")
         why = m.wb[sh][cell].offset(column=1).value or ""
-        D.p(L("피어 범위 해석 불가(config/p7b3.yaml peer_validity, 신호 회색): ") + L(str(why)))
+        D.p(L("Peer 범위 해석 불가(신호 회색): ") + L(str(why)))
     rev = m.rng("DiagRevTable")
     if isinstance(rev[0][0][0], str) and rev[0][0][0].startswith("RF"):
-        D.p(L("RF 전용 경로: 원인 분해·후보·민감도는 일반 경로(자동 초안) 회사에만 계산한다. 역DCF는 5.5절."), size=9)
+        D.p(L("RF 전용 경로: 원인 분해·후보·민감도는 일반 경로(자동 초안) 회사에만 계산합니다. 역DCF는 5.5절."), size=9)
         return
     D.p(L("역산 — 피어 중앙값 주당을 맞추려면 필요한 값(하나만 움직임):"))
     fm = ["num0", "pct2", "pct2", "pct2", "num0"]
@@ -1268,7 +1363,8 @@ def _diag_section(D, m, R) -> None:
         [[L(r[0][0]), L(r[1][0]), L(r[2][0]), L(r[3][0]), c_(r[5], "num0"), c_(r[6], "pct1")] for r in rk[:5]],
     )
     D.p(
-        L(f"나머지 계산 항목 {max(len(rk) - 5, 0)}개와 계산할 수 없는 항목 {len(other)}개는 엑셀 Diagnostics G표에 있다."), size=9
+        L(f"나머지 계산 항목 {max(len(rk) - 5, 0)}개와 계산할 수 없는 항목 {len(other)}개는 엑셀 Diagnostics G표에 있습니다."),
+        size=9,
     )
 
 
@@ -1299,7 +1395,7 @@ def _p5b_reference(D, m, R) -> None:
     ach = m.rng("P5bAchTable")
     D.p(
         L(
-            "참고: P5-B 스팩 합병 외부평가 추정의 실제 달성률(실적 ÷ 예측). 중앙값 [Q1, Q3] (n). 엑셀 Forecast 사업계획 검증 옆 표, 표시만 🔸"
+            "참고: 스팩 합병 외부평가 추정의 실제 달성률(실적 ÷ 예측). 중앙값 [Q1, Q3] (n). 엑셀 Forecast 사업계획 검증 옆 표, 표시만 🔸"
         )
     )
     rows = []
@@ -1339,13 +1435,13 @@ def _p5b_reference(D, m, R) -> None:
         + L(", 2차 ")
         + n("PlanBandH2", "pct1")
         + L(", 3차 ")
-        + J(n("PlanBandH3", "pct1"), "이다")
-        + L(".")
+        + n("PlanBandH3", "pct1")
+        + L("입니다.")
     )
     D.p(
         L(
-            "스팩 합병 외부평가 추정 기준 참고값이다. 대상 회사와 상황이 다르다. 달성률은 예측이 분모라 높은 예측일수록 낮게 나오는 기계적 성분이 있다. "
-            "예측을 자동으로 깎거나 경고 판정하지 않는다. 출처: reports/p5b_final.md(커밋 0a8d7c6), DB p5b_error·p5b_forecast"
+            "스팩 합병 외부평가 추정 기준 참고값입니다. 대상 회사와 상황이 다릅니다. 달성률은 예측이 분모라 높은 예측일수록 낮게 나오는 기계적 성분이 있습니다. "
+            "예측을 자동으로 깎거나 경고 판정하지 않습니다. 출처: 외부평가 의견서 집계(이 프로젝트)"
         ),
         size=9,
     )

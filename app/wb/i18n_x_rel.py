@@ -203,7 +203,7 @@ EN: dict[str, str] = {
     "prem.mt.band": "Market-cap percentile band {b}",
     "prem.mt.cut": "n<10 hidden",
     "prem.mt.cv": "Cross-validation error down {cv}",
-    "prem.mt.col.method": "Way",
+    "prem.mt.col.method": "Method",
     "prem.mt.col.adopt": "Chosen",
     "prem.mt.rule": (
         "Rule: KOSPI companies and the top 20% of KOSDAQ by market cap (percentile P80 or above) use the 50 most similar deals "
@@ -225,7 +225,7 @@ EN: dict[str, str] = {
     "prem.bl.cp": "Control premium (CP)",
     "prem.bl.block": "Block price per share",
     "prem.bl.dloc": "Implied discount for lack of control (DLOC)",
-    "prem.price_wait": "Shown after a price",
+    "prem.price_wait": "Needs a price",
     "prem.bl.vwap": "20-day volume-weighted average price (VWAP)",
     "prem.bl.vwap_none": "not entered",
     "prem.bl.vwap_pub": "price input above",

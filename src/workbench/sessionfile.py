@@ -111,6 +111,11 @@ def load(data: bytes) -> tuple[dict, list[str]]:
         )
     src = p["session"]
     s = S.create(code)
+    v0 = next((v for v in src.get("versions") or [] if isinstance(v, dict) and v.get("v") == 0), None)
+    if v0 and v0.get("created"):  # KVI2 R3-10 (1-C 59): v0 keeps its time (it read as later than v1)
+        s["versions"][0]["created"] = str(v0["created"])
+    if src.get("confirmed_v") is not None or p.get("confirmed_v") is not None:
+        notes.append("확정 기록과 산출물 파일은 세션 파일에 들어가지 않습니다. 필요하면 다시 확정해 주세요.")
     now_sha = (s.get("snapshot") or {}).get("public_snapshot")
     if p.get("snapshot_sha") and now_sha and p["snapshot_sha"] != now_sha:
         notes.append("회사 자료(공개 스냅샷)가 바뀌었습니다. 같은 가정으로 다시 계산한 값이라 파일을 만들 때와 다를 수 있습니다.")

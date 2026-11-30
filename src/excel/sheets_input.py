@@ -112,20 +112,20 @@ def cover(c: Ctx):
         ("재무 기준일", f"{m['bs_date']} · {fs_basis(m).removeprefix('재무 기준: ')}"),  # R3-6 0-3: the basis once
         ("기준가치", "주당 내재가치 추정(가치산정, 가정 하의 예시). '공정가치'(K-IFRS 1113·자본시장법 공정가액)가 아님"),
         ("평가 전제", (d.get("engagement") or {}).get("premise", "계속기업")),
-        ("목적", (d.get("engagement") or {}).get("excel_purpose", "방법론 예시·교육(실제 거래·공시용 아님)")),
+        ("목적", (d.get("engagement") or {}).get("excel_purpose", "평가 방법 예시·교육(실제 거래·공시용 아님)")),
         *([("평가자", d["engagement"]["evaluator"])] if (d.get("engagement") or {}).get("evaluator") else []),
         (
             "평가 구조",
             "SOTP: 모회사 DCF + 상장 종속회사 지분 시가 + 모회사 순현금·비영업 (교차 확인: 연결 DCF − 비지배 시가)"
             if m["structure"] == "sotp"
-            else "연결 DCF − 비지배지분",
+            else d.get("structure_words") or "연결 DCF − 비지배지분",  # KVI2 R3-10 (1-C 53): the screen's words
         ),
         ("단위", "백만원(주당 값은 원). 비율은 %"),
         (
             "출처 표시",
             "재무: DART 접수번호 / 금리: ECOS 817Y002 / 시세·시가총액·VWAP·베타: 한국거래소 통계정보(기준일 단일 값·집계만)",
         ),
-        ("생성", f"src/excel/build.py ← {d['cfg_label']} (P4, 엔진 형태 {d['type']}). 결과 확인: Checks 시트의 master check"),
+        ("생성", "평가 설정에서 자동으로 만든 엑셀 모델입니다. 결과 확인: Checks 시트의 전체 점검"),  # KVI2 R3-10 (1-C 51)
     ]
     rule = {"bottom": 1, "bottom_color": V4_LINE_IN}
     for i, (k, v) in enumerate(rows):
@@ -135,7 +135,7 @@ def cover(c: Ctx):
     s.fx(
         16, 2, '="시나리오: "&ScenSel&" / SRP: "&TEXT(SRP_Sel,"0.0%")&" / 주당 가치(Gordon): "&TEXT(PerShare,"#,##0")&"원"', "gen"
     )
-    s.text(17, 1, "master check", "bold", font_color=V4_TEXT)
+    s.text(17, 1, "전체 점검", "bold", font_color=V4_TEXT)  # KVI2 R3-10 (1-C 58): the defined name stays MasterCheck
     s.fx(17, 2, "=MasterCheck", "gen", bold=True)
     s.text(19, 1, "사람이 작성할 칸", "bold", font_color=V4_TEXT, bg_color=V4_BG)
     s.ws.write_blank(19, 2, None, c.book.fmt("label", "gen", bg_color=V4_BG))
@@ -163,18 +163,19 @@ def guide(c: Ctx):
             "Bridge",
             "SOTP(모회사 EV + 종속회사 지분 시가 + 순현금·비영업) → 주당 가치. 구조 판단, 연결 교차 확인"
             if c.d["meta"]["structure"] == "sotp"
-            else "연결 EV − 순차입금(리스 포함) + 비영업 − 비지배 → 주당 가치. 계열사 대여금 표시·토글, 구조 판단",
+            else f"{c.d.get('structure_words') or '연결 DCF − 비지배지분'}: EV − 순차입금(리스 포함) + 비영업 − 비지배 → 주당 가치. "
+            "계열사 대여금 표시·토글, 구조 판단",
         ),
         ("Peers", "피어 배수 4종(LTM), N/M 처리, 사분위(QUARTILE.INC) → 주당 가치"),
-        ("Premium", "시총 백분위와 D6 적용 규칙(method·이유) → 20일 VWAP × (1+프리미엄) 블록 1주당 범위, 상증법 할증 비교"),
+        ("Premium", "시총 백분위와 적용 규칙(방법·이유) → 20일 VWAP × (1+프리미엄) 블록 1주당 범위, 상증법 할증 비교"),
         (
             "Scenarios",
             f"시나리오 {len(c.d['excel']['scenarios'])} × SRP 3 표(살아 있는 수식, Scen_Calc), 데이터 표 2개(WACC×g, 성장×이익률, 엑셀 What-If), 역DCF(엔진 값)",
         ),
         ("Scen_Calc", "Scenarios 표를 계산하는 시나리오별 블록(Forecast와 같은 수식, 시나리오 고정)"),
         ("Football", "방법별 주당 범위 그림(수식 셀 참조) + 기준일 종가 선"),
-        ("Convergence", "수렴 시험(사전 고정 기준): 엔진 기록 판정(C2 1차, C3)과 살아 있는 모델 재계산"),
-        ("Checks", "항목별 check와 master check(전부 OK면 OK). INFO는 엔진 대조(입력을 바꾸면 달라지는 것이 정상)"),
+        ("Convergence", "수렴 시험(사전 고정 기준): 엔진 기록 판정(1차 판정, 공통 규칙 수정 후 판정)과 살아 있는 모델 재계산"),
+        ("Checks", "항목별 점검과 전체 점검(전부 OK면 OK). INFO는 엔진 대조(입력을 바꾸면 달라지는 것이 정상)"),
         ("", ""),
         (
             "색 규칙",
@@ -189,10 +190,13 @@ def guide(c: Ctx):
         ),
         ("SRP 선택", "Inputs의 'SRP 선택' 칸에서 0%/1%/2% 중 고른다. 표 전체(3 × 3)는 Scenarios 시트에 항상 같이 나온다"),
         (
-            "check 읽는 법",
-            "Checks 시트: OK = 통과, ERR = 모델 오류(master check가 ERR), WARN = 주의(표본 수 등), INFO = 엔진 값과의 대조",
+            "점검 결과 읽는 법",
+            "Checks 시트: OK = 통과, ERR = 모델 오류(전체 점검이 ERR), WARN = 주의(표본 수 등), INFO = 엔진 값과의 대조",
         ),
-        ("생성 시 고정", "기간 열 수(명시 끝 연도·체감 연수)는 생성 시 고정. 바꾸려면 config를 고치고 다시 생성(Checks에 표시)"),
+        (
+            "생성 시 고정",
+            "기간 열 수(명시 끝 연도·체감 연수)는 생성 시 고정. 바꾸려면 평가 설정을 고치고 다시 생성(Checks에 표시)",
+        ),
         (
             "데이터 표",
             "WACC×g, 성장×이익률은 엑셀 데이터 표({=TABLE()})다. 입력 칸(WaccOvr 등)은 Scenarios 시트에 있고 비워 둔다. 계산 옵션이 '데이터 표 제외 자동'이면 F9. 역DCF는 엔진 값",
@@ -202,12 +206,12 @@ def guide(c: Ctx):
             "종가·시가총액·20일 VWAP·베타 회귀 결과·시총 백분위는 기준일 단일 값·집계값만 넣었다(시세 시계열 없음). 출처 한국거래소 통계정보",
         ),
         (
-            "Rf 만기 선택(P6-A)",
+            "Rf 만기 선택",
             "Inputs의 'Rf 만기 선택' 칸: 5 = 국고채 5년(기본, 사전 고정 결과) / 10 = 국고채 10년. 10이면 모델 전체(Ke·Kd 하한)가 10년 값으로 바뀌고 "
             "Checks의 'Rf 10년' 대조가 Scenarios G-2(엔진)와 비교한다. 기본 결과를 바꾸지 않고 보려면 Scenarios G-1 데이터 표",
         ),
         (
-            "P5-B 참고값(P6-A)",
+            "외부평가 의견서 참고값",
             "Forecast 사업계획 검증 옆 달성률 표, Inputs SRP 옆 한공회 인용 표는 스팩 합병 외부평가 의견서 집계(회색, 표시만). 자동 감액·경고 판정 없음",
         ),
     ]
@@ -256,7 +260,7 @@ def inputs(c: Ctx):
         "config/valuation_rf.yaml decisions.srp_columns (D4)",
         "",
         "⚠️",
-        "목록: SRP 열 세 값. 한공회 구간 표 미확보 → 세 열 병기",
+        "목록: SRP 세 값(0·1·2%). 한공회 구간 표 미확보 → 세 열 병기",
         name="SRP_Sel",
     )
     srp_row = w.r - 1
@@ -282,7 +286,7 @@ def inputs(c: Ctx):
         "config/valuation_rules.yaml common_rules.ronic",
         "",
         "🔸",
-        "normal = P3-C3 공통 규칙(FY2026 매출 × 정상 이익률) / mixed = P3-B2·C2 방식(1H 실적 + 2H 정상)",
+        "normal = 정상(공통 규칙: FY2026 매출 × 정상 이익률) / mixed = 혼합(이전 규칙: 1H 실적 + 2H 정상)",
         name="RonicStart",
     )
     ronic_row = w.r - 1
@@ -409,7 +413,11 @@ def inputs(c: Ctx):
         f"{cfgp} {'decisions.structure (D2)' if cap else 'structure (규칙 판정)'}",
         "",
         "🔸",
-        "Bridge 시트의 구조 판단 규칙(valuation_rules.yaml) 결과와 같아야 한다",
+        (
+            "consolidated = EV − 순차입금 + 비영업 − 비지배 / sotp = 모회사 DCF + 종속회사 지분 시가. "
+            + (f"이 모델의 평가 구조: {d['structure_words']}. " if d.get("structure_words") and m["structure"] != "sotp" else "")
+            + "Bridge 시트의 구조 판단 규칙 결과와 같아야 한다"
+        ),  # KVI2 R3-10 (1-C 53 · 58): the code stays, words beside it
         name="StructureChoice",
     )
 
@@ -1066,7 +1074,7 @@ def inputs(c: Ctx):
             "사용자 입력 시세",
             asof,
             "🔸",
-            "공개 모드: 사용자가 넣은 값",
+            "공개판: 사용자가 넣은 값",
             name="VWAP20",
             krx="20-day VWAP (user input)",
         )
@@ -1104,7 +1112,7 @@ def inputs(c: Ctx):
                 pr["pct"],
                 "days",
                 "백분위",
-                KRX + " → predict.mktcap_percentile, 기준일 값 고정(공개 모드: 입력한 주가로 바뀌지 않음)",
+                KRX + " → predict.mktcap_percentile, 기준일 값 고정(공개판: 입력한 주가로 바뀌지 않음)",
                 asof,
                 "🔸",
                 "중간 순위 백분위(0~100). 공개 배포 스냅샷은 소수 첫째 자리",
@@ -1113,7 +1121,7 @@ def inputs(c: Ctx):
             )
             w.item(
                 "prem_pct_fixed",
-                "시총 백분위 고정 여부(공개 모드)",
+                "시총 백분위 고정 여부(공개판)",
                 1,
                 "int",
                 "",
@@ -1140,7 +1148,7 @@ def inputs(c: Ctx):
         w.item("prem_market", "시장", pr["market"], "gen", "", f"{cfgp} meta.target.market", "", "✅", "", name="Prem_Market")
         w.item(
             "prem_cv",
-            "C3 판정: CV q50 손실 개선",
+            "조건부 범위 판정: CV q50 손실 개선",  # KVI2 R3-10 (1-C 51): was 「C3 판정」
             pr["cv_improvement"],
             "pct",
             "%",
@@ -1220,7 +1228,7 @@ def inputs(c: Ctx):
                 "사용자 입력 시세",
                 asof,
                 "🔸",
-                "공개 모드: 사용자가 넣은 값",
+                "공개판: 사용자가 넣은 값",
                 name="VWAP20",
                 krx="20-day VWAP (user input)",
             )
@@ -1645,7 +1653,7 @@ def _growth_capex_table(c: Ctx, s, r):
 def _beta_public(c: Ctx, s, r):
     """P7-C1 public mode: the beta aggregates as inputs (per-peer regression rows are not shown)."""
     b = c.d["public"]["beta"]
-    s.text(r, 0, "표 B. 피어 베타 집계 (공개 모드: 피어별 회귀 결과는 표시하지 않음, PC에서 계산한 집계값)", "subtitle")
+    s.text(r, 0, "표 B. 피어 베타 집계 (공개판: 피어별 회귀 결과는 표시하지 않음, PC에서 계산한 집계값)", "subtitle")
     _hdr(s, r + 1, ["항목", "값", "출처"])
     s.text(r + 2, 0, "포함 피어 수")
     s.inp(r + 2, 1, b["n"], "int", name="BetaPubN")
@@ -1659,7 +1667,7 @@ def _beta_public(c: Ctx, s, r):
         s.text(
             r + 3,
             2,
-            f"공개 모드: 회귀가 있는 피어 {b['n']}곳 < {pubcut.params()['peer_min_n']}곳이라 중앙값을 표시하지 않고 βu 1.0(시장 평균, "
+            f"공개판: 회귀가 있는 피어 {b['n']}곳 < {pubcut.params()['peer_min_n']}곳이라 중앙값을 표시하지 않고 βu 1.0(시장 평균, "
             "config/p7x2a.yaml public_scope) — 사람이 βu를 직접 입력할 수 있음",
             "wrap",
         )
@@ -1669,7 +1677,7 @@ def _beta_public(c: Ctx, s, r):
 def _peer_public(c: Ctx, s, r):
     """P7-C1 public mode: peer names and inclusion, and the quartile multiples as inputs (no per-peer market cap / multiple)."""
     p = c.d["public"]
-    s.text(r, 0, "표 P. 피어 목록과 배수 사분위 (공개 모드: 피어별 시가총액·배수는 표시하지 않음)", "subtitle")
+    s.text(r, 0, "표 P. 피어 목록과 배수 사분위 (공개판: 피어별 시가총액·배수는 표시하지 않음)", "subtitle")
     _hdr(s, r + 1, ["회사", "등급(tier)", "포함(1/0)", "재무 기준"])
     for i, x in enumerate(p["peers"]):
         rr = r + 2 + i
@@ -1691,7 +1699,7 @@ def _peer_public(c: Ctx, s, r):
         r + 1 + len(rows),
         0,
         "PC에서 계산한 집계값(포함 피어의 양(+) 배수, QUARTILE.INC). 재무는 DART 정기보고서, 시가총액은 한국거래소 통계정보. "
-        f"공개 모드는 포함 피어 {pubcut.params()['peer_min_n']}곳 미만인 배수의 사분위를 표시하지 않음(config/p7x2a.yaml public_scope)",
+        f"공개판는 포함 피어 {pubcut.params()['peer_min_n']}곳 미만인 배수의 사분위를 표시하지 않음(config/p7x2a.yaml public_scope)",
         "note",
     )
     c.layout["peer_pub_rows"] = rows

@@ -44,8 +44,14 @@ WIDTHS = [26, 13, 13, 30, 18]
 
 
 def lab(f: str) -> str:
-    """The table label of a field in the page's language (LABEL is the Korean source, KVI2 R3-3 keys at.f.<field>)."""
-    return tr(f"at.f.{f}") if f in LABEL else M.spec.LABEL.get(f, f)
+    """The table label of a field in the page's language (LABEL is the Korean source, KVI2 R3-3 keys at.f.<field>).
+    KVI2 R3-10 (1-C 13): every field has a key now (the engine label 「피어 쪽 이익률 수렴 비율」 is never shown)."""
+    from app.wb.i18n import DICTS
+
+    return tr(f"at.f.{f}") if f"at.f.{f}" in DICTS["ko"] else tx.name(M.spec.LABEL.get(f, f))
+
+
+field_label = lab  # the same function under a name no local variable shadows
 
 
 def visible_rows(s: dict) -> list[dict]:
@@ -80,7 +86,10 @@ def _clean(c: nav.Ctx, r: dict) -> dict:
         r = {**r, **{k: tx.public_mask(r.get(k)) for k in ("item", "detail", "alternative")}}
     # KVI2 R3-9 (item 19): category and item by the display dictionary (src/workbench/display.name), the same words as
     # the Excel model and the report; the stored judgement texts are unchanged
-    return {**r, **{k: tx.jname(r.get(k)) for k in ("category", "item")}, **{k: tx.plain_words(r.get(k)) for k in ("detail", "alternative")}}
+    out = {**r, **{k: tx.jname(r.get(k)) for k in ("category", "item")}, **{k: tx.plain_words(r.get(k)) for k in ("detail", "alternative")}}
+    if tx.plain_ko(str(r.get("category") or "")) == "Peer 유사성":  # KVI2 R3-10 (1-C 95): what is judged, not only a name
+        out["item"] = tr("judge.peer_item", n=out["item"])
+    return out
 
 
 def _ps(c: nav.Ctx, v):
@@ -119,6 +128,12 @@ def _keep_rest(sid: str, ids: list[str]) -> None:
 
 def _short(label: str) -> str:
     """Candidate label without the repeated prefix ('정상 이익률 후보: ', '3년 평균 방식: ')."""
+    from app.wb.i18n import lang
+
+    if lang() == "en":  # KVI2 R3-10: translate the candidate itself (the prefix names the item, which is shown already)
+        k = tx.name(label)
+        k = k.split(": ", 1)[1] if isinstance(k, str) and ": " in k else k
+        return tx.jname(k)
     t = tx.jname(label)
     return t.split(": ", 1)[1] if ": " in t else t
 
@@ -147,10 +162,10 @@ def _cand_label(c: nav.Ctx, cd: dict, compact: bool = False) -> tuple[str, bool,
     val = value_text(cd["field"], cd["value"], c.mn) if cd["field"] != "peers" else tr("judge.peers_n", n=len(cd["value"]))
     pv = M.candidate_preview(c.o, c.s, c.mode, cd["field"], cd["value"])
     ok = pv.get("after") is not None or "시세 입력" in str(pv.get("error"))
-    full = f"{tx.plain_words(cd['label'])} {val} · " + (
-        f"현재 {F.won0(pv['before'])} → 반영 후 {F.won0(pv['after'])}원"
+    full = f"{_short(cd['label'])} {val} · " + (
+        tr("at.cand.now_after", a=F.won0(pv["before"]), b=F.won_l(pv["after"]))
         if pv.get("after") is not None
-        else tx.plain_words(pv.get("error") or "계산 불가")
+        else tx.engine_msg(pv.get("error") or "계산 불가")
     )
     import re
 
@@ -163,13 +178,13 @@ def _cand_label(c: nav.Ctx, cd: dict, compact: bool = False) -> tuple[str, bool,
     sc = pv.get("scen") or {}
     if cd["field"] == "scenario_width" and F.ok(sc.get("pessimistic")) and F.ok(sc.get("optimistic")):
         # P7-U5 U5-5: the width does not move Base, so the button shows the Bear ~ Bull range at that width
-        rng = f"{F.won0(sc['pessimistic'])} ~ {F.won0(sc['optimistic'])}원"
-        full = f"{tx.plain_words(cd['label'])} {val} · Bear ~ Bull {rng} (Base {F.won0(pv.get('after'))}원 그대로)"
+        rng = tr("at.cand.range", a=F.won0(sc["pessimistic"]), b=F.won_l(sc["optimistic"]))
+        full = f"{_short(cd['label'])} {val} · Bear ~ Bull {rng} " + tr("at.cand.base_same", b=F.won_l(pv.get("after")))
         return (f"{head_}  \n{rng}" if compact else f"{head_} · Bear ~ Bull {rng}"), ok, full
     if pv.get("after") is not None:
-        ps = f"{F.won0(pv['after'])}원"
+        ps = F.won_l(pv["after"])
         return (f"{head_}  \n{ps}" if compact else f"{head_} · {ps}"), ok, full
-    return (head_ if compact else f"{head_} · {tx.plain_words(pv.get('error') or '계산 불가')}"), ok, full
+    return (head_ if compact else f"{head_} · {tx.engine_msg(pv.get('error') or '계산 불가')}"), ok, full
 
 
 def _item(c: nav.Ctx, r: dict) -> None:
@@ -180,7 +195,10 @@ def _item(c: nav.Ctx, r: dict) -> None:
     if r.get("changed_v") is not None:
         b, a = _ps(c, r["changed_v"] - 1), _ps(c, r["changed_v"])
         ba = f" · {F.won0(b)} → {F.won0(a)}원"
-    title = f"{r['category']}  ·  {str(r['item'])[:60]}  ·  {IMPACT_HEAD} {_impact(r)}  ·  {st_}{ba}"
+    from app.wb.pages.judge import STATUS_KEY
+
+    st_w = tr(f"judge.status.{STATUS_KEY[st_]}") if st_ in STATUS_KEY else st_
+    title = f"{r['category']}  ·  {str(r['item'])[:60]}  ·  {tr('sum.top.col.impact')} {_impact(r)}  ·  {st_w}{ba}"
     # P7-U2 speed: the candidate previews (a recalculation each) are computed when the row is opened, not for every row
     xkey = f"jx_{jid}"
     if st.session_state.get("judge_open") == jid:
@@ -188,9 +206,9 @@ def _item(c: nav.Ctx, r: dict) -> None:
     opened = bool(st.session_state.get(xkey))
     with st.expander(title, key=xkey, on_change="rerun"):
         st.markdown(
-            f"{ui.badge(st_, STATUS_CLS.get(st_, ''))} <span class='wb-kpi-note'>{ui.esc(r.get('detail') or '')[:300]}</span>"
+            f"{ui.badge(st_w, STATUS_CLS.get(st_, ''))} <span class='wb-kpi-note'>{ui.esc(r.get('detail') or '')[:300]}</span>"
             + (
-                f"<br><span class='wb-kpi-note'>자동 진단 대안: {ui.esc(r['alternative'])}</span>" if r.get("alternative") else ""
+                f"<br><span class='wb-kpi-note'>{ui.esc(tr('at.alt_label'))}: {ui.esc(r['alternative'])}</span>" if r.get("alternative") else ""
             ),
             unsafe_allow_html=True,
         )
@@ -225,7 +243,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
             fld = a.selectbox(
                 tr("judge.direct_field"),
                 fields,
-                format_func=lambda f: tx.plain_words(LABEL.get(f, M.spec.LABEL[f])),
+                format_func=field_label,  # (a local `lab` in this function is a chip label)
                 key=f"jf_f_{jid}",
             )
             if fld == "peers":
@@ -306,7 +324,7 @@ def _do(
         kw.update({"field": fld, "value": raw if fld in ("peers", "premium", "fade_reinvest") else FD.parse(fld, raw)})
     item = s["judgements"][jid]["item"]
     if action not in ("keep", "note"):
-        shell.note_change(s, tx.plain_words(str(item))[:30])
+        shell.note_change(s, tx.plain_ko(str(item))[:30])
     r = M.resolve(s, jid, action, **kw)
     st.session_state["judge_open"] = jid
     if r["ok"]:
@@ -316,10 +334,10 @@ def _do(
             msg = tr("at.noted", x=nm)
         elif action != "keep":
             msg += f" → v{M.version(s)['v']}"
-        st.session_state["judge_flash"] = (True, msg + (tr("at.caution", x=r["reason"]) if r.get("reason") else ""))
+        st.session_state["judge_flash"] = (True, msg + (tr("at.caution", x=tx.engine_msg(r["reason"])) if r.get("reason") else ""))
     else:
         st.session_state.pop("toast_from", None)
-        st.session_state["judge_flash"] = (False, tr("at.rejected", x=r["reason"]))
+        st.session_state["judge_flash"] = (False, tr("at.rejected", x=tx.engine_msg(r["reason"])))
 
 
 # ---------------------------------------------------------------- assumption tables
@@ -341,11 +359,37 @@ def _apply(sid: str, f: str, key: str) -> None:
     r = M.set_value(s, f, val, reason)
     st.session_state["recalc_s"] = round(time.time() - t0, 3)
     if r["ok"]:
-        st.session_state[f"msg_{f}"] = (True, r.get("reason") or "")
+        st.session_state[f"msg_{f}"] = (True, tx.engine_msg(r.get("reason") or ""))
         st.session_state["chg_reason"] = ""
     else:
+        # KVI2 R3-10 (1-C 32): 「영구성장률은 -2%~4% 사이로 넣어 주세요」 in the units of the box, and the box goes back to
+        # the applied value (the refused 15 stayed in it)
         st.session_state.pop("toast_from", None)
-        st.session_state[f"msg_{f}"] = (False, r["reason"])
+        st.session_state[f"msg_{f}"] = (False, refusal(f, r["reason"]))
+        if f != "rf_tenor":
+            try:
+                st.session_state[key] = FD.to_text(f, _applied(s, f))
+            except Exception:  # noqa: BLE001 - the message still shows
+                pass
+
+
+def _applied(s: dict, f: str):
+    """The value the version uses for f (an override, else the stored automatic value of v0)."""
+    ov = M.version(s)["overrides"]
+    if f in ov:
+        return ov[f]
+    o = st.session_state.get("_at_opened")
+    return M.auto_value(o, s, f) if o is not None else None
+
+
+def refusal(f: str, reason: str) -> str:
+    """The screen's sentence for a refused value: the allowed range in the box's units, or 「숫자를 넣어 주세요」."""
+    rng = FD.rng_text(f)
+    if "숫자" in reason or "유한" in reason:
+        return tr("at.err.num", f=lab(f))
+    if rng and ("허용 범위" in reason or "0 이상" in reason):
+        return tr("at.err.range", f=lab(f), x=rng)
+    return tx.engine_msg(reason)
 
 
 def _set(sid: str, f: str, value, why: str) -> None:
@@ -432,8 +476,8 @@ def _auto_tip(c: nav.Ctx, f: str) -> str:
     if f in ("g_start", "normal_margin"):
         h = M.history_info(c.o)
         if f == "g_start":
-            return f"기본 방식 = 자사 CAGR {F.p1(h['own_cagr'], 2)}와 Peer 성장률 {F.p1(h['peer_growth'], 2)}의 평균 · 3년 평균 방식 = 매출 CAGR {F.p1(h['cagr'], 2)}"
-        return f"기본 방식 = 5년 중앙값에서 Peer 쪽 수렴(출발 {F.p1(h['m0'], 2)}) · 3년 평균 방식 = {F.p1(h['margin'], 2)} · Peer {F.p1(h['peer_margin'], 2)}"
+            return tr("at.auto.g", a=F.p1(h["own_cagr"], 2), b=F.p1(h["peer_growth"], 2), c=F.p1(h["cagr"], 2))
+        return tr("at.auto.m", a=F.p1(h["m0"], 2), b=F.p1(h["margin"], 2), c=F.p1(h["peer_margin"], 2))
     return ""
 
 
@@ -470,6 +514,7 @@ def table(c: nav.Ctx, g: str) -> None:
 
 def _row(c: nav.Ctx, f: str, d: dict) -> None:
     o, s = c.o, c.s
+    st.session_state["_at_opened"] = o
     v = M.version(s)["v"]
     key = f"in_{f}_v{v}"
     cur = M.current_value(o, s, f)
@@ -546,13 +591,25 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
                 on_click=_set,
                 args=(c.sid, "srp", float(_srp_cite()), "한공회 인용값(민감도)"),
             )
+    if f == "rf_tenor" and d.get("step_label"):  # KVI2 R3-10: 「10년」 -> '10 y' on English screens
+        import re as _re2
+
+        m2 = _re2.search(r"(\d+)\s*년", str(d["step_label"]))
+        if m2:
+            d = {**d, "step_label": tr("at.years", n=int(m2.group(1)))}
+    if f.endswith("_mn") and d.get("step_label"):  # KVI2 R3-10 (1-C 16): the step in the chosen unit (was 「+10억」 next to 백만원)
+        import re as _re
+
+        m_ = _re.search(r"([\d.]+)\s*억", str(d["step_label"]))
+        if m_:
+            d = {**d, "step_label": "+" + F.amt_l(float(m_.group(1)), mn=c.mn)}
     if d.get("error"):
         dt = f"{d.get('step_label', '')} → {d['error']}"
     elif f == "scenario_width":
         dt = f"{d.get('step_label', '')} → {tr('at.no_base')}"
     else:
         dt = f"{d.get('step_label', '')} → {F.signed(d.get('delta'))}"
-    cols[4].markdown(f"<div style='text-align:right;white-space:nowrap'>{ui.esc(dt)}</div>", unsafe_allow_html=True)
+    cols[4].markdown(f"<div style='text-align:right'>{ui.esc(dt)}</div>", unsafe_allow_html=True)
     msg = st.session_state.get(f"msg_{f}")
     if msg and not msg[0]:
         st.markdown(
@@ -622,6 +679,12 @@ def band_label(label: str) -> str:
     return tx.plain_words(tx.plain_label(label))
 
 
+def band_range(label: str, lo: str, hi: str) -> str:
+    """「1구간(1사분위 이하, 1.1%~9.5%)」 - the range inside the band's own brackets (KVI2 R3-10 1-C 17: two brackets)."""
+    b = band_label(label)
+    return f"{b[:-1]}, {lo}~{hi})" if b.endswith(")") else f"{b} ({lo}~{hi})"
+
+
 def plan(c: nav.Ctx) -> None:
     pc = M.plan_check(c.o, c.s, c.mode)
     b = pc["band"]
@@ -634,7 +697,7 @@ def plan(c: nav.Ctx) -> None:
             {
                 "k": tr("at.p.cagr"),
                 "v": F.p1(pc["cagr"], 2),
-                "s": f"{band_label(b['label'])} ({F.p1(b['cagr_lo'])}~{F.p1(b['cagr_hi'])})"
+                "s": band_range(b["label"], F.p1(b["cagr_lo"]), F.p1(b["cagr_hi"]))
                 + ("" if b["inside"] else tr("at.p.outside")),
             },
             {"k": tr("at.p.h1"), "v": F.p1(b["h1_median"]), "s": tr("at.p.h1_s", n=int(b["h1_n"]))},

@@ -40,7 +40,7 @@ def wacc_sheet(c: Ctx):
         if d["engine"].get("beta_src") == "override":
             _vlist(s, r + 1, "βu = 사람 확정값(평가 세션)", "=BetaOverride", "beta", "", "BetaU", bold=True)
         else:
-            _vlist(s, r + 1, "βu(공개 모드 집계 입력)", "=BetaPubU", "beta", "", "BetaU", bold=True)
+            _vlist(s, r + 1, "βu(공개판 집계 입력)", "=BetaPubU", "beta", "", "BetaU", bold=True)
         _vlist(s, r + 2, "R² 중앙값(포함 피어, 집계 입력)", "=BetaPubR2", "beta", "", "BetaR2Median")
     else:
         hdr = [
@@ -102,7 +102,7 @@ def wacc_sheet(c: Ctx):
     s.text(r + 3, 0, "베타 신뢰성 경고", "bold")
     warn = '=IF(BetaR2Median<BetaR2Warn,"경고: 회귀 베타 신뢰 낮음(R² 중앙값 "&TEXT(BetaR2Median,"0.00")&" < "&TEXT(BetaR2Warn,"0.00")&")","경고 없음")'
     if d.get("public"):  # P7-X2a: the R² median of fewer than 5 peers is a text in the public mode
-        warn = f'=IF(ISNUMBER(BetaR2Median),{warn[1:]},"공개 모드: 피어 부족 — R² 중앙값 표시 안 함")'
+        warn = f'=IF(ISNUMBER(BetaR2Median),{warn[1:]},"공개판: 피어 부족 — R² 중앙값 표시 안 함")'
     s.fx(r + 3, 2, warn, "gen", name="BetaWarn")
     s.text(r + 3, 3, "표시만(경로 불변, common_rules)", "note")
     s.text(r + 1, 3, "엔진 βu 중앙값", "note")
@@ -748,7 +748,7 @@ def bridge_cons(c: Ctx):
     h1 = f"H1{L}"
     k = lambda a: fs[("CFS", h1, a)]  # noqa: E731
     s.widths({0: 50, 1: 9, 2: 15, 3: 56})
-    s.text(0, 0, "Bridge — EV → 주식가치 → 주당 (연결 DCF − 비지배지분)", "title")
+    s.text(0, 0, f"Bridge — EV → 주식가치 → 주당 · {d.get('structure_words') or '연결 DCF − 비지배지분'}", "title")
     s.text(
         1,
         0,

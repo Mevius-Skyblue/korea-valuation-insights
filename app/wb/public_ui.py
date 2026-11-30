@@ -364,14 +364,21 @@ def _calc_body(back: str | None = None) -> None:
         left, right = st.columns([3, 2], gap="medium")
     with left:
         with ui.card("calc_path", kit.esc(t("calc.path"))):
-            c = st.columns(2)
-            rev0 = c[0].number_input(t("calc.in.rev0"), min_value=0.0, step=100.0, key="calc_rev0")
+            c = st.columns([1.3, 1, 1])
+            rev0 = c[0].number_input(t("calc.in.rev0"), min_value=0.0, step=100.0, key="calc_rev0", format="%.0f")
             first = c[1].number_input(
                 t("calc.in.first"), min_value=2000, max_value=2100, step=1, key="calc_first"
             )
-            path = pd.DataFrame({cg: [g * 100 for g in D["growth"]], cm: [m * 100 for m in D["margin"]]})
-            # the old key 'path' in Korean; the English column names get their own editor state
-            path = st.data_editor(path, num_rows="dynamic", width="stretch", key="path" if lang() == "ko" else f"path_{lang()}")
+            # KVI2 R3-10 (1-B 15, 1-C 33 · 83): a year on every row and the number of years as an input - the editor's
+            # empty extra row showed 「None」 and no year said which row was which
+            ny = int(c[2].number_input(t("calc.in.years"), min_value=2, max_value=10, step=1, value=len(D["growth"]), key="calc_ny"))
+            gs = (list(D["growth"]) + [D["growth"][-1]] * 10)[:ny]
+            ms = (list(D["margin"]) + [D["margin"][-1]] * 10)[:ny]
+            path = pd.DataFrame({cg: [g * 100 for g in gs], cm: [m * 100 for m in ms]}, index=[str(int(first) + i) for i in range(ny)])
+            path.index.name = t("calc.fcff.year")
+            # the old key 'path' in Korean; the English column names get their own editor state (a new state per row count)
+            path = st.data_editor(path, num_rows="fixed", width="stretch",
+                                  key=("path" if lang() == "ko" else f"path_{lang()}") + ("" if ny == len(D["growth"]) else f"_{ny}"))
             path = path.dropna()
             c = st.columns(3)
             dna = c[0].number_input(t("calc.in.dna"), step=0.5, key="calc_dna")
@@ -390,10 +397,10 @@ def _calc_body(back: str | None = None) -> None:
             g = c[3].number_input(t("calc.in.g"), step=0.25, key="calc_g")
             c = st.columns(4)
             exm = c[0].number_input(t("calc.in.exm"), min_value=0.0, step=0.5, key="calc_exm")
-            mid = c[1].checkbox(t("calc.in.mid"), key="calc_mid")
+            mid = c[1].checkbox(t("calc.in.mid"), key="calc_mid", help=t("calc.in.mid_tip"))  # R3-10: one line + tooltip
             nd = c[2].number_input(t("calc.in.nd"), step=10.0, key="calc_nd")
             sh = c[3].number_input(
-                t("calc.in.sh"), min_value=0.0, step=1000.0, key="calc_sh", help=t("calc.sh_note")
+                t("calc.in.sh"), min_value=0.0, step=1000.0, key="calc_sh", help=t("calc.sh_note"), format="%.0f"
             )
             if not sh:  # KVI2 R3-9 (item 46): the default 0 gives 「—」 per share - say why beside the box
                 st.markdown(f"<p class='wb-kpi-note'>{kit.esc(t('calc.sh_note'))}</p>", unsafe_allow_html=True)
@@ -429,7 +436,9 @@ def _calc_body(back: str | None = None) -> None:
                     raise ValueError(t("calc.err.years"))
                 r = calculate(inp)
             except ValueError as e:  # e.g. WACC <= g
-                st.error(t("calc.err", e=e))
+                from app.wb import text as tx
+
+                st.error(t("calc.err", e=tx.engine_msg(str(e))))
                 r = None
             st.session_state["calc_result"] = r
             if r:
@@ -460,11 +469,17 @@ def _calc_body(back: str | None = None) -> None:
                 x = r["cagr5"]
                 band = 1 + sum(x >= cb.cagr_lo.iloc[k] for k in (1, 2, 3))
                 row = cb[cb.band == band].iloc[0]
-                lab = row.label.replace("하위 25%", "1사분위 이하").replace("상위 25%", "3사분위 이상")
-                st.markdown(t("calc.cagr.line", x=pct(x), band=lab))
+                from app.wb.pages import assume_tab as AT
+
+                lab = AT.band_label(row.label)  # 「1구간(1사분위 이하)」 / 'Band 1' (KVI2 R3-10)
+                # KVI2 R3-10 (1-B 36): the card's text in the other cards' size (it was the old 15 px paragraph)
                 st.markdown(
-                    t("calc.cagr.ach")
-                    + " · ".join(t("calc.cagr.h", h=h, v=pct(row[f"h{h}_median"]), n=row[f"h{h}_n"]) for h in (1, 2, 3))
+                    "<div class='kv-cagr kv-root'><p>"
+                    + kit.esc(t("calc.cagr.line", x=pct(x), band=lab)).replace("**", "")
+                    + "</p><p>"
+                    + kit.esc(t("calc.cagr.ach") + " · ".join(t("calc.cagr.h", h=h, v=pct(row[f"h{h}_median"]), n=row[f"h{h}_n"]) for h in (1, 2, 3)))
+                    + "</p></div>",
+                    unsafe_allow_html=True,
                 )
 
     if r:
@@ -475,7 +490,19 @@ def _calc_body(back: str | None = None) -> None:
                 columns=[pct(gg, 1) for gg in inp["g_values"]],
             )
             gr.index.name = "WACC \\ g"
-            st.dataframe(gr.style.format("{:,.1f}", na_rep="WACC ≤ g"), width="stretch")
+            # KVI2 R3-10 (1-B 10): the base cell (current WACC and g) marked as on the DCF tab's grids
+            from app.wb import tokens as K
+
+            bi = next((i for i, dw in enumerate(inp["wacc_steps"]) if abs(dw) < 1e-12), None)
+            bj = next((j for j, gg in enumerate(inp["g_values"]) if abs(gg - inp["g"]) < 1e-9), None)
+
+            def _base(df):
+                out = pd.DataFrame("", index=df.index, columns=df.columns)
+                if bi is not None and bj is not None:
+                    out.iat[bi, bj] = f"background-color: {K.V4['accent_bg']}; color: {K.V4['accent_bg_text']}; font-weight: 700"
+                return out
+
+            st.dataframe(gr.style.format("{:,.1f}", na_rep="WACC ≤ g").apply(_base, axis=None), width="stretch")
         with ui.card("calc_fcff", kit.esc(t("calc.fcff")) + kit.tip(t("calc.formula"))):
             names = {
                 "label": t("calc.fcff.year"),
@@ -497,21 +524,36 @@ def _calc_body(back: str | None = None) -> None:
                 hide_index=True,
                 width="stretch",
             )
-    # the old footer (app/lib/common.footer): disclaimer + sources, the same Korean text by key
+    # KVI2 R3-10 (1-B 6 · 15, section 1 extra 5): the sources as a page note and the work screens' footer line (one frame
+    # on every page); no internal commit number, page names instead of file names, the scope in the page language
+    from app.wb import components as ui
+    from app.wb import model as M
+    from app.wb.i18n import lang
+
     m = meta()
-    st.divider()
-    st.caption(t("calc.foot.disc"))
-    st.caption(
-        t(
-            "calc.foot.src",
-            dart=DART,
-            scope=md(m["data_scope"]),
-            asof=m["as_of"],
-            mu=m["methodology_url"],
-            du=m["data_notice_url"],
-            commit=m["internal_commit"],
-        )
+    mu = "?p=ref_method&m=" + (st.query_params.get("m") or "public") + ("&lang=en" if lang() == "en" else "")
+    scope = t("calc.scope") if lang() == "en" else m["data_scope"]
+    st.markdown(
+        f"<div class='kv-pnote kv-root'>{_md_links(t('calc.foot.src', dart=DART, scope=scope, asof=m['as_of'], mu=mu, du=m['data_notice_url']))}</div>",
+        unsafe_allow_html=True,
     )
+    ui.footer("public" if (M.public_deploy() or st.query_params.get("m") == "public") else "pc", M.AS_OF)
+
+
+def _md_links(s: str) -> str:
+    """[text](url) -> an HTML link (escaped text; app pages in the same tab, other sites in a new one)."""
+    import html
+    import re
+
+    out, last = [], 0
+    for m_ in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)", s):
+        out.append(html.escape(s[last : m_.start()]).replace("~", "&#126;"))
+        url = m_.group(2)
+        tgt = "_self" if url.startswith("?") else "_blank"
+        out.append(f'<a href="{html.escape(url, quote=True)}" target="{tgt}" rel="noopener">{html.escape(m_.group(1))}</a>')
+        last = m_.end()
+    out.append(html.escape(s[last:]).replace("~", "&#126;"))
+    return "".join(out)
 
 
 def _calc_css() -> str:
@@ -523,6 +565,7 @@ def _calc_css() -> str:
 .st-key-calcrow .kv-cres, .st-key-card_calc_res .kv-cres {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }}
 .kv-cres > div {{ display: flex; flex-direction: column; gap: 2px; min-width: 0; }}
 .kv-cres .k {{ font-size: 12px; line-height: 1.4; color: {v["text_2"]}; }}
+.kv-cagr p {{ font-size: 13px !important; line-height: 1.6; color: {v["text"]}; margin: 0 0 6px !important; }}
 .kv-cres .v {{ font-size: 20px; font-weight: 700; line-height: 1.3; color: {v["text"]}; font-variant-numeric: tabular-nums; }}
 @media (max-width: 1100px) {{
   .st-key-calcrow > div > div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; }}
@@ -606,15 +649,21 @@ def upload_part(c, key: str = "sf_up", rerun: bool = False) -> None:
             with M.LOCK:
                 s, notes = SF.load(up.getvalue())
             st.session_state[done_key] = up.file_id
-            st.session_state[f"sf_new_{key}"] = (s["session_id"], len(s["versions"]) - 1, notes)
+            st.session_state[f"sf_new_{key}"] = (s["session_id"], len(s["versions"]), notes, s.get("name", ""))
+            st.session_state[f"_life_seen_{s['session_id']}"] = True  # not the first-save notice for a loaded session
+            if not rerun:  # KVI2 R3-10 (1-C 59): the sessions list above is drawn again with the new session
+                st.rerun()
         except (SF.SessionFileError, ValueError) as e:
             st.error(sf_error_text(e))
     hit = st.session_state.get(f"sf_new_{key}") if up is not None else None
     if hit:
-        sid, n, notes = hit
-        st.success(t("sf.loaded", sid=sid, n=n))
+        sid, n, notes = hit[:3]
+        name = hit[3] if len(hit) > 3 else ""
+        from app.wb import text as tx
+
+        st.success(t("sf.loaded2", name=name or sid, n=n))
         for x in notes:
-            st.info(x)
+            st.info(tx.engine_msg(x))
         mode = "pc" if not M.public_deploy() else "public"
         if rerun:
             if st.button(t("sf.open"), key=f"sf_open_{key}", type="primary"):

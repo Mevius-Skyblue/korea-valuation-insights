@@ -57,6 +57,6 @@ params:
     fade_years: 8
     fade_to_offset: 4
   engagement_defaults:
-    report_purpose: 포트폴리오 예시(방법론 시연). 실제 거래·공시·과세 목적이 아님
-    excel_purpose: 방법론 예시·교육(실제 거래·공시용 아님)
+    report_purpose: 평가 방법 예시·교육(실제 거래·공시용 아님)
+    excel_purpose: 평가 방법 예시·교육(실제 거래·공시용 아님)
     premise: 계속기업

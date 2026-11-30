@@ -20,6 +20,7 @@ from app.wb import model as M
 from app.wb import text as tx
 from app.wb import tokens as K
 from app.wb.i18n import lang, t
+from app.wb.pages import assume_tab as AT
 from src.report.josa import J
 
 V4 = K.V4
@@ -68,6 +69,41 @@ def _model_text(x: str) -> str:
     return t(SESS_ONLY[x]) if x in SESS_ONLY else x
 
 
+def _cut(x: str, n: int):
+    """A long cell: the first n characters + 「…」, the whole text as the cell's tooltip (ui.tbl (text, title) cells)."""
+    x = str(x or "")
+    return (x[:n] + "…", x) if len(x) > n else x
+
+
+def _review_text(c, text: str) -> str:
+    """「20260908000092 반영」 of a filing review -> the report's name + the mark (the number alone said nothing, 1-C 15)."""
+    import re
+
+    m = re.match(r"^(\d{14})\s*(.*)$", str(text or ""))
+    if not m:
+        return text
+    try:
+        from src.workbench import events as E
+
+        ev = E.rows(c.o.cfg, c.s)
+        title = next((r["title"] for sec in (ev or {}).get("sections", []) for r in sec["rows"] if r["rcept_no"] == m.group(1)), "")
+    except Exception:  # noqa: BLE001
+        title = ""
+    return f"{title or m.group(1)} {m.group(2)}".strip()
+
+
+def _cmp_text(c, f: str, raw, text: str) -> str:
+    """A compared value as the assumption table shows it (KVI2 R3-10 1-C 14: the automatic value, not the word)."""
+    from app.wb.pages import judge as J
+
+    if raw is None:
+        return t("at.h.auto") if text == "자동값" else _model_text(text)
+    try:
+        return J.value_text(f, raw, c.mn)
+    except Exception:  # noqa: BLE001
+        return _model_text(text)
+
+
 def versions(c: nav.Ctx, held: bool = False) -> None:
     o, s = c.o, c.s
     vt = M.versions_table(o, s, c.mode)
@@ -76,6 +112,11 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
         if a.get("field"):
             reasons.setdefault(a["v"], a.get("reason") or "")
     head = [t("hist.col.v"), t("hist.col.at"), t("hist.col.ps"), t("hist.col.change"), t("hist.col.reason")]
+    # KVI2 R3-10 (1-C 77): the confirmation time beside its version (the head said 「확정 17:14」, the table only 17:12)
+    conf = {}
+    for x in s.get("confirmations") or []:
+        if not x.get("failure") and not x.get("aborted") and x.get("at"):
+            conf[x.get("v")] = F.kst(str(x["at"]))[11:16]
     rows = [
         {
             "c": [
@@ -85,10 +126,11 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
                     if x.get("reverted_to") is not None
                     else ""
                 ),
-                F.kst(str(x["created"]).replace(" ", "T"))[5:16],  # KVI2 R3-9 (item 14): Korean time (stored value unchanged)
+                F.kst(str(x["created"]).replace(" ", "T"))[5:16]  # KVI2 R3-9 (item 14): Korean time (stored value unchanged)
+                + (" · " + t("hist.conf_at", at=conf[x["v"]]) if x["v"] in conf else ""),
                 F.won0(x["per_share"]),
                 _model_text(tx.plain_words(x["change"])[:80]),
-                reasons.get(x["v"], "—") or "—",
+                _cut(reasons.get(x["v"], "—") or "—", 40),
             ],
             "strong": x["v"] == vt[-1]["v"],
         }
@@ -111,7 +153,7 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
         x1, x2 = st.columns(2)
         va = x1.selectbox(t("hist.cmp.a"), vs, index=0, key="cmp_a", format_func=lambda v: f"v{v}")
         vb = x2.selectbox(t("hist.cmp.b"), vs, index=len(vs) - 1, key="cmp_b", format_func=lambda v: f"v{v}")
-        diff = M.compare(s, va, vb)
+        diff = M.compare(s, va, vb, c.o)
         pa = next(x["per_share"] for x in vt if x["v"] == va)
         pb = next(x["per_share"] for x in vt if x["v"] == vb)
         d = F.signed((pb - pa) if F.ok(pa) and F.ok(pb) else None)
@@ -122,7 +164,7 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
         if diff:
             ui.tbl(
                 [t("hist.cmp.col"), f"v{va}", f"v{vb}"],
-                [[tx.plain_words(x["field"]), _model_text(x["a"]), _model_text(x["b"])] for x in diff],
+                [[AT.lab(x["f"]), _cmp_text(c, x["f"], x["ra"], x["a"]), _cmp_text(c, x["f"], x["rb"], x["b"])] for x in diff],
                 tips=False,
             )
         else:
@@ -142,7 +184,7 @@ def versions(c: nav.Ctx, held: bool = False) -> None:
                     st.rerun()
                 else:
                     st.session_state.pop("toast_from", None)
-                    st.error(rr["reason"])
+                    st.error(tx.engine_msg(rr["reason"]))
 
 
 def audit(c: nav.Ctx) -> None:
@@ -156,8 +198,9 @@ def audit(c: nav.Ctx) -> None:
                 F.kst(a["at"])[5:16],
                 f"v{a['v']}",
                 tx.jname(a["label"]),
-                f"{a.get('before_text', '')} → {a.get('after_text', '')}" if (a.get("field") or a.get("after_text")) else "",
-                a.get("reason") or "",
+                (tx.plain_words(f"{a.get('before_text', '')} → {a.get('after_text', '')}") if a.get("field")
+                 else _review_text(c, a.get("after_text", ""))) if (a.get("field") or a.get("after_text")) else "",
+                _cut(a.get("reason") or "", 30),
                 tx.plain_words(str(j.get("item") or ""))[:30],
             ]
         )
@@ -259,10 +302,10 @@ def checks(c: nav.Ctx) -> None:
                 ]
             )
         for d in est:
-            rws.append([t("hist.corr.est"), f"{d['year']} {d['period']}", f"{d.get('source', '')} {_eok(d.get('total'))}"])
+            rws.append([t("hist.corr.est"), f"{d['year']} {d['period']}", f"{tx.plain_words(d.get('source', ''))} {_eok(d.get('total'))}"])
         src = sorted({d.get("source", "") for d in cr["dna"]})
         if cr["dna"] and not est:
-            rws.append([t("hist.corr.src"), t("hist.corr.periods", n=len(cr["dna"])), ", ".join(src) + t("hist.corr.no_est")])
+            rws.append([t("hist.corr.src"), t("hist.corr.periods", n=len(cr["dna"])), ", ".join(tx.plain_words(x) for x in src) + t("hist.corr.no_est")])
         for y, p, other in cr["basis_fill"]:
             rws.append([t("hist.corr.basis"), f"{y} {p}", t("hist.corr.basis_v", other=other)])
         if cr["shares_note"]:

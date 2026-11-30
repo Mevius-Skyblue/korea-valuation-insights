@@ -16,7 +16,7 @@ from app.wb import jobs as JB
 from app.wb import kit, nav
 from app.wb import model as M
 from app.wb import tokens as K
-from app.wb.i18n import lang, t
+from app.wb.i18n import lang, t, tn
 
 V4 = K.V4
 
@@ -25,7 +25,7 @@ MIME = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
 }
-PUBLIC_WAIT = "공개 서버(무료)에서는 엑셀·보고서까지 1~2분 걸릴 수 있습니다(개발 PC 측정: 확정 → 엑셀 약 20초)"  # P7-U5 U5-8 (ex.public_wait)
+PUBLIC_WAIT = "공개 서버(무료)에서는 엑셀·보고서까지 1~2분 걸릴 수 있습니다."  # P7-U5 U5-8 (ex.public_wait)
 DEPLOY_TIP = "엑셀 수식으로 다시 계산한 값과 엔진 값이 같은지 대조한 결과"  # (ex.deploy_tip)
 MEMOS = [
     ("method", "평가방법 선택 근거·채택·가중치", "DCF 채택 이유, 상대가치·경영권 거래의 역할"),
@@ -95,8 +95,16 @@ def _hd(title: str, right: str = "") -> None:
     st.markdown(f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(title)}</b>{r}</div>', unsafe_allow_html=True)
 
 
+def _to_memos() -> None:
+    st.session_state["_scroll_memos"] = True
+
+
 def memos(c: nav.Ctx) -> None:
     s = c.s
+    if st.session_state.pop("_scroll_memos", False):  # the browser script scrolls to this marker once (client.py)
+        import time as _t
+
+        st.markdown(f"<div data-kv-scroll='{_t.time()}' data-kv-scroll-at='start'></div>", unsafe_allow_html=True)
     cur = s.get("memos") or {}
     done = sum(1 for k, _, _ in MEMOS if cur.get(k))
     _hd(t("ex.memos"), t("ex.memos_n", n=done))
@@ -159,7 +167,8 @@ def preflight_rows(c: nav.Ctx) -> list[dict]:
 
 def preflight(c: nav.Ctx) -> None:
     rows = preflight_rows(c)
-    _hd(t("ex.pf.title"), t("ex.pf.sub"))
+    done = (c.s.get("confirmed") or {}).get("v") == M.version(c.s)["v"]
+    _hd(t("ex.pf.title_done") if done else t("ex.pf.title"), t("ex.pf.sub"))  # KVI2 R3-10 (1-C 78)
     for r in rows:
         a, b = st.columns([5, 1.4], vertical_alignment="center")
         col = V4["hold"] if r["warn"] else V4["pass"]
@@ -170,8 +179,8 @@ def preflight(c: nav.Ctx) -> None:
         )
         if r["go"]:
             b.button(t("ex.pf.go." + r["key"]), key=f"pf_go_{r['key']}", type="tertiary", on_click=nav.go, args=(r["go"],))
-        elif r["key"] == "memos" and r["warn"]:
-            b.markdown(f'<span class="kv-note">{kit.esc(t("ex.pf.memos_below"))}</span>', unsafe_allow_html=True)
+        elif r["key"] == "memos" and r["warn"]:  # KVI2 R3-10 (1-B 14): a link like the other rows (it scrolls to the memos)
+            b.button(t("ex.pf.memos_below"), key="pf_go_memos", type="tertiary", on_click=_to_memos)
 
 
 def _confirm(c: nav.Ctx) -> None:
@@ -304,7 +313,7 @@ def pending_text(c: nav.Ctx) -> tuple[int, str]:
     n_all = M.S.pending(c.s)
     n_e = n_all - n_j
     m = tc.get("events") or 0
-    return n_all, t("ex.pending_txt", n=n_j) + (t("ex.pending_e", n=n_e, m=m) if n_e else "")
+    return n_all, tn("ex.pending_txt", n_j) + (tn("ex.pending_e", n_e, m=m) if n_e else "")
 
 
 def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
@@ -316,11 +325,30 @@ def confirm_texts(c: nav.Ctx, v: int) -> tuple[int, str, str]:
     n_all, ptxt = pending_text(c)
     n_j = shell.tab_counts(c)["assume"]
     n_e = n_all - n_j
-    btn = t("ex.btn_left", n=n_all, j=n_j) + (t("ex.btn_left_e", e=n_e) if n_e else "") + t("ex.btn_left_end")
+    btn = t("ex.btn_left", n=n_all, j=n_j) + (tn("ex.btn_left_e", n_e) if n_e else "") + t("ex.btn_left_end")
+    extra = ask_extra(c)
+    if not n_all:
+        return (1 if extra else 0), " ".join([t("ex.ask0", v=v)] + extra), t("ex.go", v=v)
     if lang() == "en":
-        return n_all, t("ex.ask", left=ptxt, v=v), btn
+        return n_all, " ".join([t("ex.ask", left=ptxt, v=v)] + extra), btn
     ask = f"{J(ptxt, '을')} 남긴 채 {J(f'v{v}', '을')} 확정할까요? (남은 항목은 보고서에 '미처리'로 기록)"
-    return n_all, ask, btn
+    return n_all, " ".join([ask] + extra), btn
+
+
+def ask_extra(c: nav.Ctx) -> list[str]:
+    """Lines added to the confirm question (KVI2 R3-10 1-C 42 · 90): a held company (the pre-hold value becomes the
+    representative one) and a value per share at or below zero."""
+    out = []
+    try:
+        st_ = M.status(c.o, c.s)
+        if st_["hold"]:
+            out.append(t("ex.ask_hold"))
+        ps = M.result(c.o, c.s, c.mode).get("per_share")
+        if F.ok(ps) and float(ps) <= 0:
+            out.append(t("ex.ask_nonpos"))
+    except Exception:  # noqa: BLE001 - the question still shows
+        pass
+    return out
 
 
 def _alive(j: dict | None) -> bool:
@@ -423,6 +451,7 @@ def _public(c: nav.Ctx) -> None:
         if not c.public:
             shell.public_form(c, "export", target_only=True)
     v = M.version(s)["v"]
+    busy = busy or _just_started(c.sid)
     n, ask, btn = confirm_texts(c, v)
     go_ = False
     if c.public and st.session_state.get("confirm_ask") == v and n:  # P7-C3: the public export is the confirmation
@@ -442,16 +471,31 @@ def _public(c: nav.Ctx) -> None:
             if c.public
             else (t("ex.pub_redo", v=v) if done_ else t("ex.pub_go", v=v))
         )
-        if st.button(label, key="pub_go", type="primary", disabled=bool(miss) or busy, width="stretch"):
+        # KVI2 R3-10 (1-C 9): after confirming, the downloads are the main buttons (this one grey)
+        if st.button(label, key="pub_go", type="secondary" if done_ else "primary", disabled=bool(miss) or busy, width="stretch"):
             if c.public and n:
                 st.session_state["confirm_ask"] = v
                 st.rerun()
             go_ = True
     if go_:
         st.session_state.pop("confirm_ask", None)
+        st.session_state[f"_conf_started_{c.sid}"] = __import__("time").time()
         JB.start_confirm(M.load(c.sid), "public", user=s.get("public_inputs"))
         st.rerun()
     _public_live(c)
+
+
+def _done_text(v, cur) -> str:
+    """「v0 확정본 파일」 and, when the work has moved on, 「(지금 버전 v1과 다름)」 (KVI2 R3-10 1-C 43)."""
+    return t("ex.pub_done", v=v) + ("" if v == cur else " " + t("ex.pub_old", cur=cur))
+
+
+def _just_started(sid: str) -> bool:
+    """A confirmation started in the last 8 s whose job may not show as alive yet (the button stays off, 1-C 9)."""
+    import time
+
+    t0 = st.session_state.get(f"_conf_started_{sid}")
+    return bool(t0) and time.time() - t0 < 8
 
 
 def _public_live(c: nav.Ctx) -> None:
@@ -531,7 +575,7 @@ def _public_body(c: nav.Ctx) -> None:
     if sc.get("deploy"):
         st.markdown(  # P7-U5 U5-9: the visitor line short, the scan note in the tooltip
             f"<p style='font-size:14px' title='{ui.attr(t('ex.deploy_tip') + (' · ' + sc['note'] if sc.get('note') else ''))}'>"
-            f"{ui.esc(t('ex.pub_done', v=rec.get('v')))} {ui.badge(recon_word(recon), 'ok' if recon == '일치' else '')} "
+            f"{ui.esc(_done_text(rec.get('v'), M.version(s)['v']))} {ui.badge(recon_word(recon), 'ok' if recon == '일치' else '')} "
             "<span class='wb-help'>ⓘ</span></p>",
             unsafe_allow_html=True,
         )
@@ -579,6 +623,8 @@ def _outputs(c: nav.Ctx) -> None:
                     ]
                 )
     _hd(t("ex.files"), t("ex.files_note_public") if c.public else t("ex.files_note_pc"))
+    if lang() == "en":  # KVI2 R3-10 (section 2): the Excel model, the report and the one-page summary are Korean until R8
+        st.markdown(f"<p class='kv-note'>{ui.esc(t('files.ko_now'))}</p>", unsafe_allow_html=True)
     if rows:
         ui.tbl(
             [t("ex.col.file"), t("ex.col.v"), t("ex.col.at"), t("ex.col.mode"), t("ex.col.recon"), t("ex.col.scan")],
@@ -633,7 +679,7 @@ def confirm_card(c: nav.Ctx) -> None:
     d = f" · {kit.esc(t('ex.vs_v0'))} <b>{kit.esc(F.signed(ps - ps0))}</b>" if v and F.ok(ps) and F.ok(ps0) else ""
     st_ = M.status(c.o, s)
     if st_["hold"] and st_["label"] != "확정":  # KVI2 R3-4 0-5: as the summary key figure - grey + 보류 (not a headline)
-        held = kit.tip_wrap(f'<span class="b kv-held">{kit.esc(F.won_l(ps))}</span>', t("sum.kpi.ps_hold_tip"))
+        held = kit.tip_wrap(f'<span class="b kv-held">{kit.esc(F.per_share_l(ps)[0])}</span>', t("sum.kpi.ps_hold_tip"))
         st.markdown(
             f'<div class="kv-xval kv-root">{held}<span class="kv-held-b">{kit.esc(t("status.hold"))}</span>'
             f'<span class="s">{kit.esc(t("ex.value_held"))}{d}</span></div>',
@@ -641,7 +687,7 @@ def confirm_card(c: nav.Ctx) -> None:
         )
     else:
         st.markdown(
-            f'<div class="kv-xval kv-root"><span class="b">{kit.esc(F.won_l(ps))}</span>'
+            f'<div class="kv-xval kv-root"><span class="b">{kit.esc(F.per_share_l(ps)[0])}</span>'
             f'<span class="s">{kit.esc(t("ex.value_sub"))}{d}</span></div>',
             unsafe_allow_html=True,
         )
@@ -732,11 +778,14 @@ def version_compare(c: nav.Ctx) -> None:
         pa = pb = None
     from app.wb import text as tx
 
-    def cell(x):
-        return t("at.h.auto") if x == "자동값" else x
+    from app.wb.pages import assume_tab as AT
+    from app.wb.pages import judge as J
+
+    def cell(f, raw):
+        return t("at.h.auto") if raw is None else J.value_text(f, raw, c.mn)
 
     rows = [(t("ex.cmp.ps"), F.won0(pa), F.won0(pb))] + [
-        (tx.plain_words(x["field"]), cell(x["a"]), cell(x["b"])) for x in M.compare(s, base, v)
+        (AT.lab(x["f"]), cell(x["f"], x["ra"]), cell(x["f"], x["rb"])) for x in M.compare(s, base, v, c.o)
     ]
     body = "".join(f"<span>{kit.esc(k)}</span><span>{kit.esc(x)}</span><b>{kit.esc(y)}</b>" for k, x, y in rows)
     st.markdown(
@@ -757,7 +806,8 @@ def css() -> str:
 .kv-hr {{ margin-left: auto; }}
 .kv-pf {{ display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; border-bottom: 1px solid {v["card_line_in"]}; }}
 .kv-pf i {{ width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }}
-.kv-pf .n {{ flex: 0 0 110px; color: {v["text"]}; }}
+.kv-pf .n {{ flex: 0 0 auto; min-width: 110px; color: {v["text"]}; white-space: nowrap; }}  /* KVI2 R3-10 (1-B 14) */
+.st-key-ex_to_history {{ display: flex; justify-content: flex-end; }}
 .kv-pf .v {{ font-size: 12px; }}
 .kv-xchip {{ margin-left: auto; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: {v["chart_bg"]}; color: {v["text_2"]}; }}
 .kv-xchip.done {{ background: {v["card"]}; box-shadow: inset 0 0 0 1px {v["pass"]}; color: {v["pass"]}; }}
@@ -776,12 +826,13 @@ def css() -> str:
 .kv-steps .run .i {{ color: {v["accent"]}; }}
 .kv-steps .wait .i {{ color: {v["text_3"]}; }}
 .kv-steps .bad .i, .kv-steps .bad .v {{ color: {v["fail"]}; }}
-.kv-xin {{ display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; font-size: 12px; color: {v["chart_line"]}; }}
+.kv-xin {{ display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; font-size: 12px; color: {v["chart_line"]}; }}
 .kv-xin .k {{ color: {v["text_2"]}; font-weight: 700; }}
 .kv-xcmp {{ display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; font-size: 12px; }}
 .kv-xcmp > * {{ text-align: right; }}
 .kv-xcmp > :nth-child(3n+1) {{ text-align: left; color: {v["text_2"]}; }}
 .kv-xcmp .h {{ color: {v["text_3"]}; }}
+.kv-xcmp b {{ color: {v["text"]}; font-weight: 700; }}  /* KVI2 R3-10 (1-C 89): the new value in the body colour */
 .kv-xval .b.kv-held {{ color: {v["text_3"]}; }}
 /* KVI2 R3-4 0-10: 「변경 이력 →」 at the right end of the card head */
 .st-key-ex_to_history {{ display: flex; justify-content: flex-end; }}

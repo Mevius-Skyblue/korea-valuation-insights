@@ -108,6 +108,25 @@ def _relax(step, short: bool = False) -> str:
     return t("rel.relax.n", n=step) if not short else str(step)
 
 
+def _pm(c: nav.Ctx, s: str) -> str:
+    """Public mode: the market-cap ratio of an engine reason is masked before it is shown (and translated)."""
+    return tx.public_mask(s) if c.mode == "public" else s
+
+
+def _relax_full(c: nav.Ctx, step) -> str:
+    """The relaxation as it happened: the market-cap step and a KSIC code shorter than the company's own (LX인터내셔널
+    4610 -> 46 read 「완화 없음」, KVI2 R3-10 1-C 19)."""
+    summ = c.o.summ or {}
+    levels = (summ.get("peer_screen") or {}).get("levels") or []
+    own = str((summ.get("facts") or {}).get("ksic") or "")
+    d = levels[-1].get("ksic_digits") if levels else None
+    widened = bool(d) and own.isdigit() and int(d) < len(own)
+    if widened and step in (None, 0):
+        return t("rel.relax.ksic", d=d)
+    base = _relax(step)
+    return base + (" · " + t("rel.relax.ksic", d=d) if widened else "")
+
+
 def vs(c: nav.Ctx) -> None:
     v = V.vs_peer(c.o, c.s, c.mode)
 
@@ -120,7 +139,7 @@ def vs(c: nav.Ctx) -> None:
         (t("rel.vs.margin"), m, True),
         (t("rel.vs.growth"), g, True),
         (t("rel.vs.de"), d, True),
-        (t("rel.vs.basis"), (t("rel.vs.ksic", k=v["ksic"]), t("rel.vs.basis_v", relax=_relax(v["relax"]))), False),
+        (t("rel.vs.basis"), (t("rel.vs.ksic", k=v["ksic"]), t("rel.vs.basis_v", relax=_relax_full(c, v["relax"]))), False),
     ]
     cells = "".join(
         f'<div><span class="k">{kit.esc(k)}</span><span class="v">{kit.esc(a)}</span>'
@@ -161,7 +180,7 @@ def peer_set(c: nav.Ctx) -> None:
         (st.success if msg[0] else st.error)(msg[1])
     ps = o.summ.get("peer_screen") or o.cfg.get("peer_screen") or {}
     step = ps.get("relax_step")
-    with st.expander(t("rel.exp")):
+    with st.expander(t("rel.exp") if c.mode == "pc" else t("rel.exp_public")):  # KVI2 R3-10 (1-C 11): what is inside
         st.text_input(t("rel.why"), key="peerwhy")
         st.markdown(
             f"<p class='kv-note'>{kit.esc(t('rel.step', s=_relax(step, short=True)))}</p>",
@@ -201,14 +220,35 @@ def peer_set(c: nav.Ctx) -> None:
 def overview(c: nav.Ctx) -> None:
     """KVI2 R3-6 0-2 (spec 5.6 balance rule): the per-peer reason and business overview, folded inside the Peer Set card
     before, as its own visible card - the space under the Peer Set was empty (audit A); real content, not a spacer."""
+    import re
+
+    from app.wb.i18n import lang
+
     rows = M.peer_rows(c.o, c.s, c.mode)
     ui.h2(t("rel.ov.title"), "", ui.esc(t("rel.ov.sub")))
+    reasons = [tx.plain_words(_pm(c, r["reason"].split(" — ")[0])) for r in rows]
+    # KVI2 R3-10 (1-C 75): the same selection reason once above the list (it repeated on every row), the receipt number of
+    # the source filing as a link (it was text and the ellipsis cut it), the summary marked as filing text in English
+    same = len(set(reasons)) == 1 and len(rows) > 1
+    rcp = re.compile(r"(?:FY\d{4}\s*)?사업보고서\s*(\d{14})\s*")
+    orig = f"<span class='kv-orig'>{ui.esc(t('rel.ov.orig'))}</span> " if lang() == "en" else ""
+
+    def body(r: dict) -> str:
+        ov = str(r.get("overview") or "")
+        m = rcp.search(ov)
+        link = tx.dart_link(m.group(1), t("rel.ov.report")) + " " if m else ""
+        ov = rcp.sub("", ov).strip(" ·|")
+        if ov.startswith("(") and ov.endswith(")"):  # KVI2 R3-10: the engine's own note (「(사업의 개요 추출 못 함)」), not filing text
+            return f"<span class='wb-quote-w'>{link}{ui.esc(tx.plain_words(ov))}</span>"
+        return (f"<span class='wb-quote-w'>{link}{orig}{tx.quote(ov, 220)}</span>" if ov else link)
+
+    head = f"<p class='kv-note'>{ui.esc(t('rel.ov.same', x=reasons[0]))}</p>" if same else ""
     st.markdown(
-        '<div class="kv-rpeers kv-root">'
+        head
+        + '<div class="kv-rpeers kv-root">'
         + "".join(
-            f"<div><b>{ui.esc(r['name'])}</b> — {ui.esc(tx.plain_words(r['reason'].split(' — ')[0]))}"
-            f"{tx.quote(r['overview'], 220) if r['overview'] else ''}</div>"
-            for r in rows
+            f"<div><b>{ui.esc(r['name'])}</b>" + ("" if same else f" — {ui.esc(reasons[i])}") + body(r) + "</div>"
+            for i, r in enumerate(rows)
         )
         + "</div>",
         unsafe_allow_html=True,
@@ -251,7 +291,7 @@ def _apply(sid: str, key: str, cur: list[str]) -> None:
         st.session_state["peer_msg"] = (True, t("rel.peers.done", n=len(pick), v=M.version(s)["v"]))
     else:
         st.session_state.pop("toast_from", None)
-        st.session_state["peer_msg"] = (False, r["reason"])
+        st.session_state["peer_msg"] = (False, tx.engine_msg(r["reason"]))
 
 
 def css() -> str:

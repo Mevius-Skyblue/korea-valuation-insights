@@ -1,6 +1,6 @@
 {
  "target": "<workspace>/sessions/035610_20260930_001/v1_public/valuation_035610_035610_20260930_001v1p.yaml",
- "started": "2026-11-29T14:01:52",
+ "started": "2026-12-01T06:29:37",
  "steps": {
   "engine": {
    "ok": true,
@@ -12,11 +12,11 @@
   },
   "excel": {
    "ok": true,
-   "sec": 60.1
+   "sec": 66.9
   },
   "report": {
    "ok": true,
-   "sec": 1.5
+   "sec": 1.6
   },
   "report_check": {
    "ok": true,
@@ -25,13 +25,13 @@
  },
  "errors": [],
  "timing": {
-  "engine": 0.48,
+  "engine": 0.52,
   "first_draft": 0.0,
-  "excel": 60.14,
-  "excel_build": 13.12,
-  "excel_reconcile": 47.02,
-  "report": 1.54,
-  "report_check": 0.61
+  "excel": 66.94,
+  "excel_build": 14.63,
+  "excel_reconcile": 52.32,
+  "report": 1.64,
+  "report_check": 0.57
  },
  "fast": false,
  "code": "035610",
@@ -294,7 +294,7 @@
   },
   "S3_report": {
    "pass": true,
-   "n_excel_numbers": 463,
+   "n_excel_numbers": 438,
    "bad_values": [],
    "stray_tokens": [],
    "forbidden": [],
@@ -1212,14 +1212,14 @@
   "status": "일치",
   "max_per_share_diff": 3.637978807091713e-12
  },
- "first_draft_seconds": 0.5,
+ "first_draft_seconds": 0.6,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_report_draft.docx"
  },
- "excel_ready_seconds": 13.7,
+ "excel_ready_seconds": 15.3,
  "result": "완료",
- "seconds": 63.4,
+ "seconds": 70.4,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

@@ -61,7 +61,7 @@ def session_list(c: nav.Ctx, rows: list[dict]) -> None:
     for r in show:
         sid = r["sid"]
         with st.container(key=f"srow_{sid}"):
-            a, b, cc, dd = st.columns([4, 3, 1.1, 1.8], vertical_alignment="center")
+            a, b, cc = st.columns([3.6, 2.8, 2.6], vertical_alignment="center")
             a.markdown(
                 f"<div class='kv-sname'><b>{ui.esc(label(r))}</b><span>{r['code']} · {kit.esc(t('sess.asof'))} {r['as_of']}"
                 f" · <small>#{sid[-3:]}</small></span></div>",
@@ -75,16 +75,16 @@ def session_list(c: nav.Ctx, rows: list[dict]) -> None:
                 f"<span class='kv-smod'>{kit.esc(when(r))}{(' · ' + kit.esc(auto)) if auto else ''}</span></div>",
                 unsafe_allow_html=True,
             )
-            cc.button(t("sess.open"), key=f"open_{sid}", on_click=nav.go, args=("summary", sid, c.mode), width="stretch")
-            with dd:
-                x1, x2 = st.columns(2)
-                x1.button(t("sess.clone"), key=f"clone_{sid}", on_click=_clone, args=(sid,), width="stretch")
-                x2.button(t("sess.del"), key=f"del_{sid}", on_click=ask_delete, args=(sid,), width="stretch")
+            # KVI2 R3-10 (1-B 26, 1-C 79): the three actions in one row that fits; delete in the danger colour
+            with cc, st.container(horizontal=True, gap="small", key=f"sact_{sid}", horizontal_alignment="right"):
+                st.button(t("sess.open"), key=f"open_{sid}", on_click=nav.go, args=("summary", sid, c.mode))
+                st.button(t("sess.clone"), key=f"clone_{sid}", on_click=_clone, args=(sid,))
+                st.button(t("sess.del"), key=f"del_{sid}", on_click=ask_delete, args=(sid,), type="tertiary")
     if len(rows) > 20:
         st.toggle(t("sess.show_all"), key="sess_all")
     msg = st.session_state.pop("sess_msg", None)
-    if msg:
-        st.success(msg)
+    if msg:  # KVI2 R3-10 (1-C 3): a toast (no band that moves the list)
+        st.toast(msg)
 
 
 def _clone(sid: str) -> None:
@@ -99,7 +99,12 @@ def label(r: dict) -> str:
     """「유니셈 · 자동 초안」 (no saved change yet) or 「유니셈 · 저장 3회」 (items 43 · 6): two sessions of one company no
     longer look the same 「v0」; the last change time and the small number stand beside it (when(r), #003)."""
     v = int(r.get("version") or 0)
-    return f"{r['name']} · " + (t("sess.v0") if v == 0 else t("sess.vn", n=v))
+    # KVI2 R3-10 (1-C 10 · 91): a confirmed current version reads 「v3 확정」, a copy gets 「(복제)」
+    if r.get("confirmed_v") is not None and r.get("confirmed_v") == v:
+        base = t("sess.conf", v=v)
+    else:
+        base = t("sess.v0") if v == 0 else t("sess.vn", n=v)
+    return f"{r['name']} · {base}" + (f" {t('sess.copy')}" if r.get("cloned") else "")
 
 
 def when(r: dict) -> str:
@@ -119,7 +124,6 @@ def ask_delete(sid: str) -> None:
 def delete(sid: str) -> None:
     """Delete one session. The open session -> the company list (its screens have nothing left to show)."""
     M.S.delete(sid)
-    st.session_state["sess_msg"] = t("sess.deleted", n=sid[-3:])
     st.toast(t("sess.deleted", n=sid[-3:]))
     if st.query_params.get("sid") == sid:
         nav.go("start", keep_sid=False)
@@ -139,7 +143,7 @@ def _delete_body(sid: str) -> None:
     if a.button(t("sess.del.cancel"), key="sdel_cancel", width="stretch"):
         _close_delete()
         st.rerun()
-    if b.button(t("sess.del.do"), key="sdel_do", type="primary", width="stretch"):
+    if b.button(t("sess.del.do"), key="sdel_do", width="stretch"):  # danger colour by CSS (not the brand orange)
         _close_delete()
         delete(sid)
         st.rerun()

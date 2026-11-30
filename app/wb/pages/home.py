@@ -187,10 +187,10 @@ def rows() -> list[dict]:
 
 
 def search_hit(r: dict, q: str) -> bool:
-    q = q.strip().lower()
-    if not q:
-        return True
-    return q in str(r["name"]).lower() or q in str(r["code"]) or q.replace(" ", "") in str(r["name"]).replace(" ", "").lower()
+    """KVI2 R3-10 (section 3): Korean name, DART English name, alias or stock code, one normalisation (app/wb/suggest)."""
+    from app.wb import suggest
+
+    return suggest.hit(r, q)
 
 
 # ---------------------------------------------------------------- filters
@@ -243,10 +243,13 @@ def _seg(key: str, options: list[str], fmt, default: str) -> str:
 def _header() -> str:
     a, b, d = st.columns([0.7, 4.2, 1.8], vertical_alignment="center")
     a.markdown(f'<h1 class="kv-home-h">{kit.esc(t("home.title"))}</h1>', unsafe_allow_html=True)
-    with b:
+    with b, st.container(horizontal=True, vertical_alignment="center", gap="small", key="home_qrow"):
         q = st.text_input(
-            t("home.search"), key="home_q", placeholder=t("home.search"), label_visibility="collapsed", icon=":material/search:"
+            t("home.search"), key="home_q", placeholder=t("home.search"), label_visibility="collapsed", icon=":material/search:",
+            help=t("home.enter_hint"),
         )
+        if q:  # KVI2 R3-10 (1-C 12): a clear button while there is a query
+            st.button("✕", key="home_q_clear", on_click=_clear_search, help=t("home.clear"), type="tertiary")
     with st.container(key="home_enter"):  # hidden; the browser script presses it after Enter in the box (client.py)
         st.button("Enter", key="home_enter_go", on_click=_entered)
     from app.wb import basis
@@ -259,7 +262,7 @@ def _header() -> str:
     return q or ""
 
 
-def _excluded(code: str, name: str) -> None:
+def _excluded(code: str, name: str, boxed: bool = True) -> None:
     """The out-of-scope card (KVI2 R3-2, spec 5.4 범위 밖 회사): why (gate labels by key; the long Korean reason in Korean
     only), the method that fits instead, and what can still be seen (the reference pages; no session is made)."""
     from app.wb import shell
@@ -279,7 +282,9 @@ def _excluded(code: str, name: str) -> None:
         or f"<li>{kit.esc(t('home.check.out'))}</li>"
     )
     methods = list(dict.fromkeys(t("out.method." + f["id"].lower()) for f in fails)) or [t("out.method.pub")]
-    with kit.card_box("home_out", t("home.out.title", name=name, code=code)):
+    import contextlib
+
+    with kit.card_box("home_out", t("home.out.title", name=name, code=code)) if boxed else contextlib.nullcontext():
         st.markdown(
             f'<div class="kv-out kv-root"><span class="h">{kit.esc(t("out.reason"))}</span><ul class="kv-home-ul">{items}</ul>'
             f'<span class="h">{kit.esc(t("out.method"))}</span><ul class="kv-home-ul">'
@@ -289,7 +294,9 @@ def _excluded(code: str, name: str) -> None:
         )
         with st.container(horizontal=True, key="home_out_see", gap="small"):
             for pid, k in (("ref_rates", "out.see.rates"), ("ref_premium", "out.see.premium"), ("ref_method", "out.see.method")):
-                st.button(t(k), key=f"out_{pid}", on_click=nav.go, args=(pid,))
+                if st.button(t(k), key=f"out_{pid}"):  # inside the window a button reruns the window only: move, then rerun
+                    nav.go(pid)
+                    st.rerun()
 
 
 def _picked(c: nav.Ctx, code: str, rmap: dict) -> None:
@@ -302,10 +309,27 @@ def _picked(c: nav.Ctx, code: str, rmap: dict) -> None:
         st.session_state["home_n"] = st.session_state.get("home_n", 0) + 1  # the next table is a new widget: no selection
         shell.open_company(code, c.mode)  # KVI2 R3-9: continues this company's latest session, else a new one
     elif r["status"] == "out":
-        _excluded(code, r["name"])
+        # KVI2 R3-10 (1-C 6): the reason in a window - the card below the full-height table was off the screen
+        st.session_state["home_n"] = st.session_state.get("home_n", 0) + 1
+        st.dialog(t("home.out.title", name=r["name"], code=code), width="large")(_excluded)(code, r["name"], False)
     else:  # PC, no draft yet: the gate line and the explicit [평가 시작] (calls the DART API)
         with kit.card_box("home_start"):
             shell.start_block(c, code)
+
+
+def no_match_html(q: str) -> str:
+    """The no-result card: 「‘…’와 맞는 회사가 없습니다」 + try the Korean name or the stock code (no scope claim)."""
+    return (
+        f'<div class="kv-state kv-root" role="status"><div class="ic" aria-hidden="true">∅</div>'
+        f'<h3>{kit.esc(t("home.none.title", q=q.strip()))}</h3><p>{kit.esc(t("home.none.body"))}</p></div>'
+    )
+
+
+def suggest_data(rows: list[dict]) -> None:
+    """The hidden list the browser's suggestion box reads (landing and company list)."""
+    from app.wb import suggest
+
+    st.markdown(suggest.data_html(rows, lang(), t("sg.empty")), unsafe_allow_html=True)
 
 
 def empty_kind(public: bool, any_hit: bool) -> str:
@@ -327,6 +351,7 @@ def render(c: nav.Ctx) -> None:
         ph.markdown(kit.state_card("waking", with_action=False), unsafe_allow_html=True)
     allr = rows()
     _BUILT.add(1)
+    suggest_data(allr)
     if ph is not None:
         ph.empty()
     from app.wb import shell
@@ -364,11 +389,11 @@ def render(c: nav.Ctx) -> None:
     if not shown:
         kind = empty_kind(c.public, bool(hit))
         if kind != "empty.filter":  # nothing in the list matches the search
-            st.markdown(kit.state_card(kind, with_action=False), unsafe_allow_html=True)
-            if c.public:
-                st.button(t("state.out_of_scope.action"), key="home_scope", on_click=nav.go, args=("ref_guide",))
-            else:
-                st.button(t("state.not_listed.action"), key="home_clear_q", on_click=_clear_search)
+            # KVI2 R3-10 (section 3): no 「190곳에 없는 회사」 claim - a name may simply be spelt another way
+            st.markdown(no_match_html(q), unsafe_allow_html=True)
+            x1, x2 = st.columns([1, 1.3], gap="small")
+            x1.button(t("home.clear"), key="home_clear_q", on_click=_clear_search)
+            x2.button(t("home.none.scope"), key="home_scope", on_click=nav.go, args=("ref_guide",), type="tertiary")
         else:  # the filters hide every match
             st.markdown(kit.state_card("empty.filter", with_action=False), unsafe_allow_html=True)
             st.button(t("state.empty.filter.action"), key="home_clear", on_click=_clear_filters)

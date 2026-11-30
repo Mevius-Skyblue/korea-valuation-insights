@@ -49,7 +49,8 @@ def mn_eok(v, unit: bool = True) -> str:
 def pct(v, d: int = 2, sign: bool = False) -> str:
     if not ok(v):
         return NA
-    return (f"{float(v) * 100:+.{d}f}" if sign else f"{float(v) * 100:.{d}f}") + "%"
+    s = (f"{float(v) * 100:+.{d}f}" if sign else f"{float(v) * 100:.{d}f}") + "%"
+    return s.replace("-", "−")  # KVI2 R3-10 (1-C 81): the screen's minus sign (−), never a hyphen
 
 
 def pp(v, d: int = 1) -> str:

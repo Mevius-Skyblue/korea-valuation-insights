@@ -53,6 +53,27 @@ def _all() -> None:
     st.session_state["ev_filter"] = "all"
 
 
+# KVI2 R3-10: the engine's Korean words of the table (config/p7u.yaml events) by key - Korean unchanged, English added
+KIND_KEY = {"정기": "periodic", "지분": "stake", "주요": "major", "발행": "issue", "공정": "fair", "기타": "other"}
+TAG_KEY = {"주식수": "shares", "순차입금": "netdebt", "우발": "contingent", "구조": "structure", "추정": "forecast"}
+
+
+def kind_word(k: str) -> str:
+    return t(f"ev.kind.{KIND_KEY[k]}") if k in KIND_KEY else k
+
+
+def tag_word(tg: str) -> str:
+    return t(f"ev.tagn.{TAG_KEY[tg]}") if tg in TAG_KEY else tg
+
+
+def tag_tip(tg: str) -> str:
+    return t(f"ev.tagt.{TAG_KEY[tg]}") if tg in TAG_KEY else E.tag_tip(tg)
+
+
+def fixed_word(x: str) -> str:
+    return {"반영 · 재무 탭": t("ev.fixed.used"), "참고": t("ev.fixed.ref")}.get(x, x)
+
+
 def _sec_label(c: nav.Ctx, sec: dict) -> str:
     """Section title: the config label (Korean, as before); in English the same sentence by key."""
     if lang() == "ko":
@@ -123,6 +144,8 @@ def body(c: nav.Ctx) -> None:
                 rows = [r for r in rows if r["tags"]]
             elif flt == "todo":
                 rows = [r for r in rows if r["review"] and not r["mark"]]
+            if flt != "all" and not rows and sec["id"] != "after_asof":  # KVI2 R3-10 (1-C 41): no empty head under a filter
+                continue
             st.markdown(
                 f"<div class='wb-evdiv kv-evsec'><span>{kit.esc(_sec_label(c, sec))}</span><span></span></div>",
                 unsafe_allow_html=True,
@@ -141,7 +164,8 @@ def body(c: nav.Ctx) -> None:
             unsafe_allow_html=True,
         )
         st.button(t("ev.empty.filter.action"), key="ev_filter_all", on_click=_all, type="tertiary")
-    legend = " ".join(f"<span class='wb-chip' title='{ui.attr(x['tip'])}'>{ui.esc(x['name'])}</span>" for x in E.rules()["tags"])
+    # KVI2 R3-10 (1-C 76): a plain text legend (the chips looked pressable), words in the page language
+    legend = " · ".join(f"<span class='kv-evlg' title='{ui.attr(tag_tip(x['name']))}'>{ui.esc(tag_word(x['name']))}</span>" for x in E.rules()["tags"])
     st.markdown(
         f"<div class='wb-subrow kv-evlegend'>{kit.esc(t('ev.legend'))} {legend}<span style='margin-left:auto'>{kit.esc(t('ev.legend_note'))}</span></div>",
         unsafe_allow_html=True,
@@ -193,19 +217,20 @@ def _after_controls(c: nav.Ctx, sec: dict) -> None:
 def _row(c: nav.Ctx, r: dict) -> None:
     cols = st.columns(COLS, vertical_alignment="center")
     cols[0].markdown(f"<span class='kv-evc'>{r['date']}</span>", unsafe_allow_html=True)
+    orig = t("ev.orig_tip") if lang() == "en" else ""  # filing titles stay as filed (original Korean text)
     cols[1].markdown(
-        f"<span class='kv-evc' title='{ui.attr(r['title'])}'>{ui.esc(r['title'][:44])}</span>", unsafe_allow_html=True
+        f"<span class='kv-evc' title='{ui.attr(orig + r['title'])}'>{ui.esc(r['title'][:44])}</span>", unsafe_allow_html=True
     )
-    cols[2].markdown(f"<span class='kv-evc kv-evk'>{ui.esc(r['kind'])}</span>", unsafe_allow_html=True)
+    cols[2].markdown(f"<span class='kv-evc kv-evk'>{ui.esc(kind_word(r['kind']))}</span>", unsafe_allow_html=True)
     with cols[3]:
         if r["tags"]:
             tg = r["tags"][0]
             tab = E.tag_tab(tg)
             st.button(
-                tg + (f" +{len(r['tags']) - 1}" if len(r["tags"]) > 1 else ""),
+                tag_word(tg) + (f" +{len(r['tags']) - 1}" if len(r["tags"]) > 1 else ""),
                 key=f"evtag_{r['rcept_no']}",
                 type="tertiary",
-                help=E.tag_tip(tg) + (" · " + " · ".join(r["tags"][1:]) if len(r["tags"]) > 1 else "") + t("ev.tag.to_tab"),
+                help=tag_tip(tg) + (" · " + " · ".join(tag_word(x) for x in r["tags"][1:]) if len(r["tags"]) > 1 else "") + t("ev.tag.to_tab"),
                 on_click=nav.go,
                 args=(tab or "summary",),
             )
@@ -226,7 +251,7 @@ def _row(c: nav.Ctx, r: dict) -> None:
                     width="stretch",
                 )
         else:
-            st.markdown(f"<span class='kv-evk'>{ui.esc(r['fixed'])}</span>", unsafe_allow_html=True)
+            st.markdown(f"<span class='kv-evk'>{ui.esc(fixed_word(r['fixed']))}</span>", unsafe_allow_html=True)
     cols[5].markdown(
         f"<a class='kv-evlink' href='{r['href']}' target='_blank' rel='noopener' title='rcept_no {r['rcept_no']}' "
         f"aria-label='{ui.attr(t('ev.link.sr'))}'>↗</a>",

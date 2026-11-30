@@ -12,6 +12,7 @@ import streamlit as st
 
 from app.wb import components as ui
 from app.wb import kit, version
+from app.wb import model as M
 from app.wb import tokens as K
 from app.wb.i18n import t
 
@@ -20,13 +21,19 @@ def render(c=None) -> None:
     from app.wb import main
     from app.wb import workhead as W
 
-    kit.inject()
-    st.markdown(f"<style>{W.css()}{main.tab_css()}{css()}</style>", unsafe_allow_html=True)
+    from app.wb import style
+
+    # KVI2 R3-10 (1-B 4): the same page frame as the other menu pages (the kit page frame started the body at 325 px)
+    style.inject("work")
+    st.markdown(f"<style>{kit.css()}{W.css()}{main.tab_css()}{css()}</style>", unsafe_allow_html=True)
     with st.container(key="wpage"):
         v = version.version()
         nxt = version.upcoming()  # R3-5 3-5: '2.3.0 예정' until promote moves VERSION
         sub = (t("changelog.version", v=v) if v else "") + (t("changelog.upcoming", v=nxt) if nxt else "")
         W.page_head(t("changelog.title"), sub)
+        from app.wb.pages import ref
+
+        ref.r4_notice()  # KVI2 R3-10 (section 4): the release notes stay Korean until R4
         text = version.changelog()
         with ui.card("changelog"):
             if not text:
@@ -35,7 +42,7 @@ def render(c=None) -> None:
                 body = text.split("\n", 1)[1] if text.startswith("# ") else text  # the page has its own title
                 with st.container(key="log_body"):
                     st.markdown(body.replace("~", "\\~"))  # '~' would strike through (P6-B1)
-        st.markdown(f'<div class="kv-foot">{kit.esc(t("app.footer"))}</div>', unsafe_allow_html=True)
+        ui.footer((c.mode if c is not None else "public"), M.AS_OF)  # KVI2 R3-10 (1-B 6): one footer frame
 
 
 def css() -> str:

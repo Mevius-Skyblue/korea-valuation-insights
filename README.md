@@ -4,7 +4,7 @@
 
 > If the first load hangs on the spinner for over a minute, please refresh — the free server can be slow on a first visit.
 
-**EN** — Drafts an equity valuation of a Korean listed company from public filings, ranks the judgement calls by per-share impact, and turns the analyst's decisions into a live-formula Excel model and a report draft (screens in Korean and English: menu → 언어 / EN).
+**EN** — Drafts an equity valuation of a Korean listed company from public filings, ranks the judgement calls by per-share impact, and turns the analyst's decisions into a live-formula Excel model and a report draft (screens in Korean and English: the 한 | EN switch on the landing page).
 
 상장사 가치평가 워크벤치 · Listed-company valuation workbench
 
@@ -21,7 +21,7 @@
 
 **핵심 결과**: 검증 표본 44곳 전체 초안 생성(중앙값 48.6초, 개발 PC), 외부평가의견서 20건 중 17건 주당가치 ±0.5% 이내 재현(의견서 가정 기준). 전체 품질 기준 결과는 아래 [검증 결과](#검증-결과)
 
-결과는 **가정 하의 추정 내재가치(예시)**이며 투자 권유가 아닙니다.
+**결과는 가정 하의 추정 내재가치(예시)이며 투자 권유가 아닙니다.**
 
 ---
 
@@ -45,9 +45,9 @@
 
 화면은 왼쪽 메뉴(회사 · 세션 · 열린 회사의 탭 7개 · 참고 데이터 · 문서 · 단위 · 언어)와 오른쪽 본문으로 되어 있습니다. 좁은 화면에서는 위 「메뉴」를 누릅니다.
 
-1. **회사 찾기** — 첫 화면은 회사 목록입니다. 검색 · 상태 탭(전체 · 통과 · 보류 · 제외) · 시장으로 좁히고 행을 누르면 평가 세션이 열립니다. 처음은 **요약** 화면: 판정 줄(자동 결과 · Peer 신호 · 시장 신호 · 이상 신호 · 확인할 판단), 핵심 수치 6칸, 평가방법별 주당가치, 먼저 볼 판단, 점검표. 보류 회사는 보류 배너(사유)와 원인 분해가 나옵니다. 평가기준일 옆에 **재무 기준(2026 반기 LTM)**이 붙어 있습니다
+1. **회사 찾기** — 첫 화면은 회사 목록입니다. 검색 · 상태 탭(전체 · 통과 · 보류 · 제외) · 시장으로 좁히고 행을 누르면 평가 세션이 열립니다. 처음은 **요약** 화면: 판정 줄(자동 결과 · Peer 신호 · 시장 신호 · 이상 신호 · 확인할 판단), 핵심 수치 6칸, 평가방법별 주당가치, 먼저 볼 판단, 점검표. 보류 회사는 보류 배너(사유)와 원인 분해가 나옵니다. 평가기준일 옆에 **재무 기준(2026 반기 LTM)** 표시가 붙어 있습니다
 2. **판단하기** — **가정·판단** 탭에서 판단 항목(주당 영향 순)의 후보를 고르거나 직접 입력하거나 기본값을 유지하고 **저장**합니다(고른 것은 적용 미리보기로 먼저 보고, 저장할 때 버전과 이유가 기록됨). DCF · 상대가치 · 경영권 프리미엄 · 재무 · 공시·이벤트 탭에서 근거를 확인하고, DCF 탭 민감도 칸을 누르면 그 조합의 주당가치를 미리 봅니다. 단축키는 메뉴 아래 **?** 단축키
-3. **확정·내려받기** — 위 **주가 입력**에서 시세(종가·20일 VWAP)를 넣고(처음이면 예시 값) **확정 · 내보내기** → 확정 전 점검 4줄 · 평가 정보 · 보고서 작성 칸 6개를 보고 **확정** → 수식이 살아 있는 엑셀 모델(엔진 값과 자동 대조)·보고서 초안(.docx)·세션 파일·**1쪽 요약**(PDF)
+3. **확정·내려받기** — 위 **주가 입력**에서 시세(종가·20일 VWAP)를 넣고(칸의 흐린 숫자는 예시입니다. 넣지 않으면 주가가 필요한 표시는 「주가 입력 시 표시」로 남습니다) **확정 · 내보내기** → 확정 전 점검 4줄 · 평가 정보 · 보고서 작성 칸 6개를 보고 **확정** → 수식이 살아 있는 엑셀 모델(엔진 값과 자동 대조)·보고서 초안(.docx)·세션 파일·**1쪽 요약**(PDF)
 
 자동 갱신 기능은 준비 중입니다. 현재 값은 2026-09-30 기준입니다.
 

@@ -40,11 +40,12 @@ STATES = ("pass", "hold", "out", "fail")
 ICON = {"pass": "✓", "hold": "‖", "out": "⊘", "fail": "!"}
 DOTS = ("green", "yellow", "red", "empty")
 CAND = ("base", "current", "selected")
-STATE_KINDS = ("waking", "opening", "empty.filter", "out_of_scope", "not_listed", "session_gone", "calc_error")
+STATE_KINDS = ("waking", "opening", "empty.filter", "empty.judge", "out_of_scope", "not_listed", "session_gone", "calc_error")
 STATE_ICON = {
     "waking": "◐",
     "opening": "◔",
     "empty.filter": "∅",
+    "empty.judge": "∅",  # KVI2 R3-10 (1-C 25): the judgement search, not the company list
     "out_of_scope": "⊘",
     "not_listed": "⊘",
     "session_gone": "↺",
@@ -53,7 +54,9 @@ STATE_ICON = {
 
 
 def esc(x) -> str:
-    return html.escape("" if x is None else str(x))
+    """HTML-escaped text for st.markdown(unsafe_allow_html=True). KVI2 R3-10 (1-C 34): Streamlit still reads the markdown,
+    and two 「~」 in one line (「25~50%, …, 2015~2026」) became a strikethrough - 「~」 goes out as &#126;."""
+    return html.escape("" if x is None else str(x)).replace("~", "&#126;")
 
 
 def attr(x) -> str:

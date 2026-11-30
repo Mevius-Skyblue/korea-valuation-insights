@@ -50,12 +50,14 @@ def parse(field: str, text: str):
 
 def rng_text(field: str) -> str:
     r = spec.rules().get(field) or {}
+    from app.wb.i18n import t
+
     if field == "rf_tenor":
-        return "5년 또는 10년"
+        return t("at.rng.tenor")
     if "min" in r:
         if field in PCT_FIELDS:
             return f"{r['min'] * 100:g}% ~ {r['max'] * 100:g}%"
         return f"{r['min']:g} ~ {r['max']:g}"
     if field in ("cash_adjust_mn", "nci_mn"):
-        return "0 이상(백만원)"
+        return t("at.rng.mn")
     return ""

@@ -24,7 +24,9 @@ LOG = ROOT / "logs" / "wb_errors.log"
 
 
 def esc(x) -> str:
-    return html.escape("" if x is None else str(x))
+    """HTML-escaped text for st.markdown(unsafe_allow_html=True). KVI2 R3-10 (1-C 34): Streamlit still reads the markdown,
+    and two 「~」 in one line (「25~50%, …, 2015~2026」) became a strikethrough - 「~」 goes out as &#126;."""
+    return html.escape("" if x is None else str(x)).replace("~", "&#126;")
 
 
 def attr(x) -> str:
@@ -305,6 +307,8 @@ b.onclick = async () => {{
   catch (e) {{ const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
     document.execCommand('copy'); a.remove(); }}
   b.textContent = '복사됨'; setTimeout(() => {{ b.textContent = '복사'; }}, 1200);
+  try {{ const P = window.parent.document, n = P.createElement('div'); n.className = 'kvi-copied'; n.setAttribute('role', 'status');
+    n.textContent = __DONE_MSG__; P.body.appendChild(n); setTimeout(() => n.remove(), 1600); }} catch (e) {{ }}
 }};
 </script></body></html>"""
 
@@ -321,7 +325,7 @@ def copy_btn(text: str, label: str | None = None, done: str | None = None, title
     done = t("sum.copy_done") if done is None else done
     title = t("copy.title") if title is None else title
     payload = _json.dumps(text, ensure_ascii=False).replace("</", "<\\/")
-    html = COPY_HTML.replace("__TEXT__", payload)
+    html = COPY_HTML.replace("__TEXT__", payload).replace("__DONE_MSG__", _json.dumps(t("copy.toast"), ensure_ascii=False))
     if (label, done, title) != ("복사", "복사됨", "표 복사 → 엑셀·PPT에 붙여넣기"):  # KVI2 R3-2: dictionary labels (EN)
         html = (
             html.replace(

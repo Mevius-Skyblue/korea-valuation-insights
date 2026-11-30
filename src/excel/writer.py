@@ -19,6 +19,8 @@ from datetime import date, datetime
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 
+from src.report.wording import plain, plain_formula  # KVI2 R3-10: visitor words in every text cell (no internal codes)
+
 INPUT_FONT, INPUT_FILL = "#0000FF", "#FFF2CC"
 LINK_FONT = "#008000"
 ENGINE_FONT, ENGINE_FILL = "#7F7F7F", "#F2F2F2"
@@ -132,7 +134,7 @@ class Sheet:
 
     # -- writing
     def text(self, r, c, s, role="label", **kw):
-        self.ws.write_string(r, c, str(s), self.book.fmt(role, "gen", **kw))
+        self.ws.write_string(r, c, plain(str(s)), self.book.fmt(role, "gen", **kw))
 
     def inp(self, r, c, value, kind="gen", name: str | None = None, krx: str | None = None):
         f = self.book.fmt("input", kind)
@@ -143,7 +145,7 @@ class Sheet:
                 r, c, value if isinstance(value, datetime) else datetime(value.year, value.month, value.day), f
             )
         elif isinstance(value, str):
-            self.ws.write_string(r, c, value, f)
+            self.ws.write_string(r, c, plain(value), f)
         else:
             self.ws.write_number(r, c, float(value), f)
         cell = a1(r, c)
@@ -155,6 +157,7 @@ class Sheet:
         return self.ref(r, c)
 
     def fx(self, r, c, formula: str, kind="gen", name: str | None = None, bold=False):
+        formula = plain_formula(formula)  # KVI2 R3-10: the same words inside formula texts as in the cells they compare
         role = "link" if self._is_link(formula) else "calc"
         f = self.book.fmt(role, kind, **({"bold": True} if bold else {}))
         cell = a1(r, c)
@@ -178,7 +181,7 @@ class Sheet:
         if value is None or (isinstance(value, float) and value != value):
             self.ws.write_string(r, c, "n/a", f)
         elif isinstance(value, str):
-            self.ws.write_string(r, c, value, f)
+            self.ws.write_string(r, c, plain(value), f)
         else:
             self.ws.write_number(r, c, float(value), f)
         return a1(r, c)

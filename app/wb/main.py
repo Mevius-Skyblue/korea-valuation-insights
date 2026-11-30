@@ -77,6 +77,11 @@ def run(public: bool = False) -> None:
         from app.wb import rail
         from app.wb.pages import changelog
 
+        if c.sid:  # KVI2 R3-10: the open company's menu block here too (as on the other document pages)
+            try:
+                nav.open_session(c)
+            except Exception:  # noqa: BLE001 - the page needs no session
+                c.s, c.o = None, None
         tabtitle.apply(c)
         slot = rail.head(c)
         client.inject()  # KVI2 R3-9: 「/」 and the keys on every screen with the menu
@@ -112,7 +117,10 @@ def run(public: bool = False) -> None:
     if new:  # KVI2 R3-9 (item 6): 「새 세션으로 시작」 - the only way to a second session of the same company
         shell.open_company(new, c.mode, new=True)
     shell.opened_toast()  # 「유니셈을 열었습니다」 after an open (KVI2 R3-9 items 8 · 32)
-    if c.public and c.s and M.version(c.s)["v"] >= 1 and not st.session_state.get("_life_told"):
+    if (
+        c.public and c.s and M.version(c.s)["v"] >= 1 and not st.session_state.get("_life_told")
+        and not st.session_state.get(f"_life_seen_{c.sid}") and not c.s.get("loaded_from")
+    ):
         # KVI2 R3-9 (item 28): the first saved change in this browser - where the work lives and how long (once)
         st.session_state["_life_told"] = True
         st.toast(t("sum.life_toast"), duration="long")
@@ -210,8 +218,8 @@ def v4_page(c: nav.Ctx, ph=None) -> None:
             V.warm_deltas(c.o, c.s, c.mode)  # P7-U2: the 가정·판단 tab's Δ column, ready before it is opened (off in public)
         else:
             ph.empty()
-            if page == "assume" and held:
-                st.markdown(f"<div class='wb-band-top'>{ui.esc(t('judge.hold_band'))}</div>", unsafe_allow_html=True)
+            if page == "assume":  # KVI2 R3-10 (1-B 7): the shared head + hold notice are drawn by the tab (judge.head)
+                st.markdown(f"<style>{W.css()}</style>", unsafe_allow_html=True)
             _pages()[page](c)
         shell.tabs(c, scen_row=False)
         bar = page in shell.BAR_TABS

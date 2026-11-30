@@ -107,7 +107,10 @@ def year_bars(
     if hl_from is not None:
         d[smp] = [(lt if k < 10 else (gd if int(yv) >= hl_from else ge)) for k, yv in zip(d[n], d[x])]
     dom = [ge, gd, lt] if hl_from is not None else [ge, lt]
-    rng = [T["bar_dark"], T["text"], T["band"]] if hl_from is not None else [T["bar_dark"], T["band"]]
+    # KVI2 R3-10 (1-C 80): the guidance years in the accent (dark grey and black were nearly the same), v4 tokens
+    from app.wb.tokens import V4
+
+    rng = [V4["chart_line"], V4["accent"], V4["chart_peer"]] if hl_from is not None else [V4["chart_line"], V4["chart_peer"]]
     ch = (
         alt.Chart(d)
         .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
@@ -126,16 +129,23 @@ def year_bars(
 
 
 def hbars(
-    df: pd.DataFrame, cat: str, val: str, fmt: str = ".1%", title: str = "", lo: str | None = None, hi: str | None = None
+    df: pd.DataFrame, cat: str, val: str, fmt: str = ".1%", title: str = "", lo: str | None = None, hi: str | None = None,
+    n: str | None = None,
 ) -> alt.Chart:
-    """Horizontal median bars with an optional q1~q3 range line (aggregates only)."""
+    """Horizontal median bars with an optional q1~q3 range line (aggregates only); KVI2 R3-10 (1-C 48): the v4 chart
+    colour and n in the tooltip when given."""
+    from app.wb.tokens import V4
+
     base = alt.Chart(df)
     y = alt.Y(f"{cat}:N", sort=None, title=None, axis=alt.Axis(labelLimit=200, labelColor=T["text"]))
+    tip = [alt.Tooltip(f"{cat}:N", title=""), alt.Tooltip(f"{val}:Q", title=t("chart.median"), format=fmt)]
+    if n:
+        tip.append(alt.Tooltip(f"{n}:Q", title="n"))
     layers = [
-        base.mark_bar(color=T["bar_dark"], height=16, cornerRadius=3).encode(
+        base.mark_bar(color=V4["chart_line"], height=16, cornerRadius=3).encode(
             y=y,
             x=alt.X(f"{val}:Q", title=title, axis=alt.Axis(format=fmt)),
-            tooltip=[alt.Tooltip(f"{cat}:N", title=""), alt.Tooltip(f"{val}:Q", title=t("chart.median"), format=fmt)],
+            tooltip=tip,
         )
     ]
     if lo and hi:

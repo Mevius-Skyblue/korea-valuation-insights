@@ -197,7 +197,7 @@ def peers(c: Ctx):
 def _peers_public(c: Ctx, s, cap: bool):
     """Public mode: n and quartile multiples are Inputs cells (PC aggregates); the per-share formulas are the same as PC mode."""
     d = c.d
-    s.text(2, 0, "공개 모드: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둔다", "note")
+    s.text(2, 0, "공개판: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둔다", "note")
     M = _peer_metrics(c, s, 4)
     r = M.pop("_next")
     s.text(r, 0, "배수 요약 → 주당 가치", "subtitle")
@@ -336,7 +336,7 @@ def premium(c: Ctx):
         _v(s, r + 1, "할증 적용: VWAP × (1 + 할증률)", "=VWAP20*(1+TaxPrem)", "won", "원")
         _v(s, r + 2, "할증 적용: 종가 × (1 + 할증률)", "=Close*(1+TaxPrem)", "won", "원")
         _v(s, r + 3, "할증 제외(VWAP)", "=VWAP20", "won", "원")
-        s.text(r + 4, 0, "VWAP·종가는 사용자 입력 값(공개 모드)", "note")
+        s.text(r + 4, 0, "VWAP·종가는 사용자 입력 값(공개판)", "note")
         return
     s.text(0, 0, "Premium — 지배 블록 1주당 가격 범위 (경영권 프리미엄 DB 집계값)", "title")
     s.text(
@@ -482,8 +482,9 @@ def football(c: Ctx):
     g0 = c.layout["scen_grids"]["ps"]
     po = c.layout["peer_out"]
     cap = d["type"] == "scenario_capex"
-    grp_dcf = "DCF(SOTP)" if d["meta"]["structure"] == "sotp" else "DCF(연결)"
-    grp_rel = "상대가치(SOTP, 피어 LTM)" if d["meta"]["structure"] == "sotp" else "상대가치(연결, 피어 LTM)"
+    basis = "별도" if d["meta"].get("fs_div") == "OFS" else "연결"  # KVI2 R3-10 (1-C 53): the basis the engine uses
+    grp_dcf = "DCF(SOTP)" if d["meta"]["structure"] == "sotp" else f"DCF({basis})"
+    grp_rel = "상대가치(SOTP, 피어 LTM)" if d["meta"]["structure"] == "sotp" else f"상대가치({basis}, 피어 LTM)"
     items = []
     for i, k in enumerate(keys):
         rr = g0[0] + i
@@ -703,7 +704,7 @@ def convergence(c: Ctx):
         s.text(rr + 3, 0, note, "note")
     chk = [
         (
-            f"수렴 시험: 살아 있는 C3 판정 = 엔진 기록({recs[1][0]})",
+            f"수렴 시험: 살아 있는 판정 = 엔진 기록({recs[1][0]})",
             f'=IF({lv[0]["verdict"]}={cells[1]["verdict"]},"OK","DIFF")',
             f"={lv[0]['verdict']}",
             f"={cells[1]['verdict']}",
@@ -748,7 +749,7 @@ def checks(c: Ctx):
     s.text(
         1,
         0,
-        "ERR(또는 이 표 안 수식 오류)가 하나라도 있으면 master check = ERR. WARN은 주의 표시, INFO는 엔진 값 대조(입력을 바꾸면 "
+        "ERR(또는 이 표 안 수식 오류)가 하나라도 있으면 전체 점검 = ERR. WARN은 주의 표시, INFO는 엔진 값 대조(입력을 바꾸면 "
         "달라지는 것이 정상). N/M = 양쪽 모두 숫자가 아님(일치), 한쪽만 N/M이면 DIFF",
         "note",
     )
@@ -1110,7 +1111,7 @@ def checks(c: Ctx):
             s.text(r, 6, note, "note")
     r1 = r0 + len(items) - 1
     stat = f"$C${r0 + 1}:$C${r1 + 1}"
-    s.text(2, 1, "MASTER CHECK", "bold")
+    s.text(2, 1, "전체 점검", "bold")
     # D3-F1: COUNTIF skips error values, so a check cell that is itself #VALUE! used to leave the master OK -> an error
     # value anywhere in the status / value / basis columns is an ERR too
     tab = f"$C${r0 + 1}:$E${r1 + 1}"

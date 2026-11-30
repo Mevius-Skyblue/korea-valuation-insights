@@ -91,10 +91,17 @@ def _fields(kind: str, d: dict, i: int, j: int) -> tuple[dict, str, str, str]:
         out["g_start"] = float(dr["g0"] + gs)
     if abs(ms) > 1e-12:
         out["normal_margin"] = float(dr["m0"] + ms)
-    lab = f"출발 성장률 {F.p1(dr['g0'] + gs)} · 정상 이익률 {F.p1(dr['m0'] + ms)}"
+    lab = t("sens.lab_gm", g=F.p1(dr["g0"] + gs), m=F.p1(dr["m0"] + ms))
     bad = [f for f, v in out.items() if not M.spec.check(f, v)[0]]
-    why = t("sens.bad", f=", ".join(M.spec.LABEL[f] for f in bad)) if bad else ""
+    why = t("sens.bad", f=", ".join(_flab(f) for f in bad)) if bad else ""
     return out, lab, why, f"민감도 표 {lab} 반영"
+
+
+def _flab(f: str) -> str:
+    """A field name in the page language (the assumption table's names, KVI2 R3-10 1-C 13)."""
+    from app.wb.pages import assume_tab as AT
+
+    return AT.lab(f)
 
 
 def _sel_key(kind: str) -> str:
@@ -169,7 +176,7 @@ def table(
             )
         bad = [m["why"] for m in moves if not m["ok"]]
         if bad:
-            st.markdown(f"<p class='wb-kpi-note'>{ui.esc(' · '.join(bad))}</p>", unsafe_allow_html=True)
+            st.markdown(f"<p class='wb-kpi-note wb-sens-bad'>{'<br>'.join(ui.esc(x) for x in bad)}</p>", unsafe_allow_html=True)
     b, x, _r = st.columns([2.2, 0.8, 3], vertical_alignment="center")  # buttons on their own line (narrow cards)
     if fields and not why:
         b.button(
@@ -221,7 +228,7 @@ def apply_line(c: nav.Ctx) -> None:
     with st.container(key="sensapply"):
         a, b, d, e = st.columns([5, 3, 1.1, 1.0], vertical_alignment="bottom")
         ftxt = " · ".join(
-            f"{M.spec.LABEL[f]} {_vtxt(f, v) if f in dict(COMPONENTS) else M.spec.fmt(f, v)}" for f, v in p["fields"].items()
+            f"{_flab(f)} {_vtxt(f, v) if f in dict(COMPONENTS) else M.spec.fmt(f, v)}" for f, v in p["fields"].items()
         )
         a.markdown(
             f"<div class='wb-sens-pv'><b>{ui.esc(t('sens.carried'))}</b> {ui.esc(p['label'])} ({ui.esc(ftxt)}) · {ui.esc(t('sens.table_v', v=F.won0(p['table_ps'])))}"

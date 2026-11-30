@@ -107,6 +107,18 @@ def _miss(lg: str, key: str) -> None:
         LOG.warning("i18n: key %r missing in %s", key, lg)
 
 
+def tn(key: str, n, lang_: str | None = None, **kw) -> str:
+    """A count text: `key` + '.one' when the count is exactly 1 and that key exists (KVI2 R3-10: 「1 point to note」, not
+    「1 points」 or 「point(s)」). Korean has no plural, so its '.one' keys repeat the main text."""
+    lg = lang_ or lang()
+    one = key + ".one"
+    try:
+        single = float(n) == 1
+    except (TypeError, ValueError):
+        single = False
+    return t(one if single and one in DICTS.get(lg, KO) else key, lg, n=n, **kw)
+
+
 def t(key: str, lang_: str | None = None, **kw) -> str:
     lg = lang_ or lang()
     s = DICTS.get(lg, KO).get(key)

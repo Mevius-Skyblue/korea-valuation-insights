@@ -42,7 +42,15 @@ from app.wb import fmt
 from app.wb import tokens as K
 from app.wb.i18n import t
 
-COLS = ["company", "open", "mark", "code", "market", "path", "status", "ps", "check"]
+COLS = ["company", "open", "code", "market", "path", "status", "ps", "check"]
+# KVI2 R3-10 (1-B 17, section 3): ★ / 「작업 중」 ride in the name cell (the 표시 column was almost empty); English screens
+# get the DART English name right after 「열기 ›」
+
+
+def cols_for(lang: str | None = None) -> list[str]:
+    from app.wb.i18n import lang as _cur
+
+    return COLS[:2] + ["en"] + COLS[2:] if (lang or _cur()) == "en" else list(COLS)
 SORTS = ("name", "ps_desc", "ps_asc")  # KVI2 R3-9 (item 30): by name first - per-share values of different share counts
 OPEN_COLS = ("company", "open")  # a click on one of these cells opens the company
 ROW_H = K.V4_SIZE["row_h"]
@@ -86,7 +94,7 @@ def order(rows: list[dict], sort: str = "ps_desc") -> list[dict]:
             return (0, sign * x)
         if g == 2:
             return (2, -(x if x is not None else -math.inf))
-        return (g, 0)
+        return (g, str(r.get("name", "")))  # KVI2 R3-10 (1-C 94): rows without a value in name order (was code order)
 
     return sorted(rows, key=k)
 
@@ -109,16 +117,20 @@ def ps_cell(r: dict, lang: str | None = None) -> tuple[str, str]:
 
 
 def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
-    lab = {c: t(f"home.col.{c}", lang) for c in COLS}
+    from app.wb import suggest
+
+    cols = cols_for(lang)
+    lab = {c: t(f"home.col.{c}", lang) for c in cols}
     data, det = [], []
     for r in rows:
         txt, detail = ps_cell(r, lang)
         st_ = r.get("status", "out")
+        mk = mark(r, lang)
         data.append(
             {
-                lab["company"]: r.get("name", ""),
+                lab["company"]: str(r.get("name", "")) + (f"  {mk}" if mk else ""),
                 lab["open"]: t("home.open_out" if st_ == "out" else "home.open", lang),
-                lab["mark"]: mark(r, lang),
+                **({lab["en"]: suggest.english(r.get("code", ""))} if "en" in lab else {}),
                 lab["code"]: r.get("code", ""),
                 lab["market"]: r.get("market", ""),
                 lab["path"]: t(f"path.{r['path']}", lang) if r.get("path") else "",
@@ -137,12 +149,12 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
                 "check": r.get("check", "") or "",
             }
         )
-    return pd.DataFrame(data, columns=[lab[c] for c in COLS]), pd.DataFrame(det)
+    return pd.DataFrame(data, columns=[lab[c] for c in cols]), pd.DataFrame(det)
 
 
 def mark(r: dict, lang: str | None = None) -> str:
     """The small 표시 cell: ★ (favourite) and 「작업 중」 (a session of this company exists in this browser)."""
-    return " ".join(x for x in ("★" if r.get("fav") else "", t("home.working", lang) if r.get("working") else "") if x)
+    return " · ".join(x for x in ("★" if r.get("fav") else "", t("home.working", lang) if r.get("working") else "") if x)
 
 
 STATUS_COLOUR = {"pass": "pass", "hold": "hold", "out": "out", "fail": "fail"}  # V4 token per status (spec 1.1)
@@ -152,7 +164,7 @@ def cell_styles(status: str, ncols: int, ps_col: int, st_col: int) -> list[str]:
     """CSS of one row's cells (KVI2 R3-2 step 0, Cowork preview check): only the DCF cell is bold (pass) or grey (hold) -
     the other cells keep the normal weight and colour - and the 상태 cell has its state colour (pass green, hold dark
     yellow, out grey). The word in the 상태 cell still says the state (never colour alone)."""
-    out = [""] * ncols
+    out = [f"color: {K.V4['text']}"] + [""] * (ncols - 1)  # KVI2 R3-10 (1-B 17): the name in the body colour (not grey)
     if status == "pass":
         out[ps_col] = f"font-weight: {K.V4_TYPE['card_title'][1]}"
     elif status == "hold":
@@ -167,7 +179,8 @@ def styled(df: pd.DataFrame, meta: pd.DataFrame):
     """Styler: the DCF cell bold (pass) / grey (hold), the 상태 cell in its state colour (cell_styles)."""
     status = list(meta["status"])
     pos = {idx: n for n, idx in enumerate(df.index)}
-    ps_col, st_col = COLS.index("ps"), COLS.index("status")
+    cols = list(df.columns)
+    ps_col, st_col = cols.index(t("home.col.ps")), cols.index(t("home.col.status"))
 
     def _row(r):
         return cell_styles(status[pos[r.name]], len(r), ps_col, st_col)
@@ -178,22 +191,23 @@ def styled(df: pd.DataFrame, meta: pd.DataFrame):
 # KVI2 R3-9 (item 18): column widths in px per language - measured with the grid's font (scripts/audit/text_fit.py grid):
 # 「종목코드」 and 「평가 경로」 headers were cut at Streamlit's 'small' (75 px); English words are longer
 COL_W = {
-    "ko": {"open": 64, "mark": 74, "code": 86, "market": 75, "path": 94, "status": 75, "ps": 130},
-    "en": {"open": 74, "mark": 104, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
+    "ko": {"open": 64, "code": 86, "market": 75, "path": 94, "status": 75, "ps": 130},
+    "en": {"company": 226, "open": 74, "en": 300, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
 }
 
 
 def column_config(lang: str | None = None) -> dict:
     import streamlit as st
 
-    c = {k: t(f"home.col.{k}", lang) for k in COLS}
     from app.wb.i18n import lang as _cur
 
+    c = {k: t(f"home.col.{k}", lang) for k in cols_for(lang)}
     w = COL_W.get(lang or _cur(), COL_W["ko"])
     return {
-        c["company"]: st.column_config.TextColumn(c["company"], pinned=True, width="medium", help=t("home.col.company_tip", lang)),
+        c["company"]: st.column_config.TextColumn(c["company"], pinned=True, width=w.get("company", "medium"),  # R3-10: EN name + 「★ · In progress」 fits
+            help=t("home.col.company_tip", lang)),
         c["open"]: st.column_config.TextColumn(c["open"], pinned=True, width=w["open"], help=t("home.col.open_tip", lang)),
-        c["mark"]: st.column_config.TextColumn(c["mark"], width=w["mark"], help=t("home.col.mark_tip", lang)),
+        **({c["en"]: st.column_config.TextColumn(c["en"], width=w["en"], help=t("home.col.en_tip", lang))} if "en" in c else {}),
         c["code"]: st.column_config.TextColumn(c["code"], width=w["code"]),
         c["market"]: st.column_config.TextColumn(c["market"], width=w["market"]),
         c["path"]: st.column_config.TextColumn(c["path"], help=t("home.col.path_tip", lang), width=w["path"]),
@@ -229,6 +243,9 @@ def render(
     box = st.container(key="kvtablefill") if fill else st.container()
     with box:
         ev = _grid(df, meta, lang, h, key, sort)
+    if list(getattr(getattr(ev, "selection", None), "columns", []) or []):  # KVI2 R3-10 (1-C 29): a header click selects
+        st.session_state["home_n"] = st.session_state.get("home_n", 0) + 1  # nothing - a new table widget drops it
+        st.rerun()
     st.markdown(f'<div class="kv-check-h">{t("home.count", lang, n=len(df), total=total)}</div>', unsafe_allow_html=True)
     row = clicked_row(ev, {t(f"home.col.{k}", lang) for k in OPEN_COLS})
     if row is None:

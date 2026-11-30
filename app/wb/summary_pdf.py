@@ -5,7 +5,12 @@ the top-5 judgement items with their status, the WACC × g sensitivity (3 × 3 a
 Drawn with matplotlib (already a requirement) and the Pretendard TrueType subset in app/static (SIL OFL, Type 42 embedded).
 Public mode = the values of the public screen (the user's prices); no other market value goes in.
 
-    build(o, s, mode) -> (pdf bytes, text lines)   the lines are every string on the page (tests and the bundle check)
+    build(o, s, mode, v=None) -> (pdf bytes, text lines)   the lines are every string on the page (tests, bundle check)
+
+KVI2 R3-10 (1-C 56 · 57): Korean words on the Korean page (보류, 가치평가 요약), a held result drawn like the screen (the
+DCF bar and the sensitivity centre in grey, marked 「보류 전 계산값 · 대표값 아님」), a 「Peer 부족」 row instead of a silently
+missing multiple, an axis that shows every bar, and the version: v=None = the confirmed version when there is one, else
+the current one (pick_version); the page says which version it is and whether it differs from the confirmed one.
 """
 
 from __future__ import annotations
@@ -32,10 +37,31 @@ def _fonts():
     )
 
 
-def content(o, s, mode: str) -> dict:
-    """Every value on the page (Base scenario), from the screen's own functions."""
+def pick_version(s: dict) -> int:
+    """KVI2 R3-10 (1-C 57): the version the 1-page summary is made for - the confirmed version when there is one (the
+    same version as the files made at confirmation), else the current version."""
+    conf = (s.get("confirmed") or {}).get("v")
+    if conf is not None and any(x["v"] == conf for x in s["versions"]):
+        return conf
+    return s["versions"][-1]["v"]
+
+
+def _at(s: dict, v: int) -> dict:
+    """The session as it was at version v (later versions left out; the stored session is not changed). The screen's value
+    functions read the latest version of the session they get, so the page shows version v with the same functions."""
+    if v == s["versions"][-1]["v"]:
+        return s
+    return {**s, "versions": [x for x in s["versions"] if x["v"] <= v]}
+
+
+def content(o, s, mode: str, v: int | None = None) -> dict:
+    """Every value on the page (Base scenario), from the screen's own functions, for version v (None = pick_version)."""
     from app.wb import values as V
 
+    cur = s["versions"][-1]["v"]
+    v = pick_version(s) if v is None else v
+    conf = (s.get("confirmed") or {}).get("v")
+    s = _at(s, v)
     k = V.kpi(o, s, mode, "base")
     r, mk = k["r"], k["mk"]
     br = k.get("bridge") or {}
@@ -74,10 +100,14 @@ def content(o, s, mode: str) -> dict:
         "as_of": cfg["meta"]["as_of"],
         "bs_date": cfg["meta"]["bs_date"],
         "version": ver["v"],
+        "version_note": (  # KVI2 R3-10 (1-C 57)
+            "확정본" if conf is not None and ver["v"] == conf else (f"확정본(v{conf})과 다름" if conf is not None else "확정 전")
+        )
+        + (f" · 지금 버전 v{cur}" if ver["v"] != cur else ""),
         "status": st_["label"],
         "hold": hold,
         "kpi": [
-            ("주당가치 (DCF · Base)", "Hold" if hold else F.won0(r.get("per_share")) + "원"),
+            ("주당가치 (DCF · Base)", "보류" if hold else F.won0(r.get("per_share")) + "원"),
             ("기업가치 (EV)", "—" if hold else F.amt(r.get("ev")) + "억원"),
             ("주주가치 (Equity)", "—" if hold else F.amt(r.get("equity")) + "억원"),
             (
@@ -102,7 +132,7 @@ def content(o, s, mode: str) -> dict:
         ],
         "grid": grid,
         "sources": [
-            "재무: DART 정기보고서(접수번호는 엑셀 FS_Hist 출처 칸) · 재무상태표 " + cfg["meta"]["bs_date"],
+            "재무: DART 정기보고서(접수번호는 엑셀 모델의 과거 재무 시트 출처 칸) · 재무상태표 " + cfg["meta"]["bs_date"],
             "금리: 한국은행 ECOS 국고채·회사채 · MRP 한공회 가이던스",
             "시세: " + price_src,
             f"세션 v{ver['v']} · 엔진 = 작업 화면과 같은 계산",
@@ -110,7 +140,7 @@ def content(o, s, mode: str) -> dict:
     }
 
 
-def build(o, s, mode: str) -> tuple[bytes, list[str]]:
+def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     """One A4 page in the v4 look (KVI2 R3-5 3-3: v4 colours, Pretendard, card blocks, the data-basis line of 3-2);
     returns the PDF bytes and every text line drawn (in order). The content (values, rows) is content() as before."""
     import matplotlib
@@ -124,7 +154,7 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
 
     matplotlib.rcParams["pdf.fonttype"] = 42
     fr, fb = _fonts()
-    c = content(o, s, mode)
+    c = content(o, s, mode, v)
     lines: list[str] = []
     fig = plt.figure(figsize=(8.27, 11.69))
     fig.patch.set_facecolor("white")
@@ -157,12 +187,12 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
     box(R - 0.105, 0.9605, 0.105, 0.0135, face=V["accent_bg"], edge=V["accent_bg"], r=0.004)
     tx(R - 0.0525, 0.9715, "자동 생성 초안", 8, True, V["accent_bg_text"], "center")
     # title and the data basis line (3-2)
-    tx(L, 0.948, f"{c['name']} ({c['code']}) · Valuation Summary", 16, True)
+    tx(L, 0.948, f"{c['name']} ({c['code']}) · 가치평가 요약", 16, True)
     tx(
         L,
         0.921,
         f"평가기준일 {c['as_of']} · {basis.label(o.cfg, 'ko')} · 재무상태표 {c['bs_date']} · {c['market']} · "
-        f"세션 v{c['version']} · {c['status']}",
+        f"세션 v{c['version']}({c['version_note']}) · {c['status']}",
         8.5,
         color=V["text_2"],
     )
@@ -178,19 +208,37 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
     # football field
     section(0.765, "평가방법별 주당가치 (Football Field)")
     ff = c["football"]
-    rows = [x for x in ff["rows"] if F.ok(x.get("lo")) and F.ok(x.get("hi"))]
+    # KVI2 R3-10 (1-C 56): a multiple without a range (too few Peer) stays as a 「Peer 부족」 row; the block row waits for
+    # the price as before (not drawn); a held DCF is drawn in grey without the representative mark
+    rows = [x for x in ff["rows"] if (F.ok(x.get("lo")) and F.ok(x.get("hi"))) or (x["kind"] == "peer" and not F.ok(x.get("lo")))]
     ax = fig.add_axes([0.25, 0.575, 0.67, 0.16])
     ax.set_facecolor("white")
     lab = []
     for j, x in enumerate(rows):
-        ax.barh(j, x["hi"] - x["lo"], left=x["lo"], height=0.5, color=V["chart_dcf"] if x["kind"] == "dcf" else V["chart_peer"])
-        if F.ok(x.get("rep")):
+        if not F.ok(x.get("lo")):
+            lab.append(f"{x['label']} · Peer 부족")
+            lines.append(f"{x['label']} Peer 부족" + (f"(n={x['n']})" if x.get("n") else ""))
+            continue
+        held = c["hold"] and x["kind"] == "dcf"
+        col = V["chart_peer"] if held else (V["chart_dcf"] if x["kind"] == "dcf" else V["chart_peer"])
+        ax.barh(
+            j, x["hi"] - x["lo"], left=x["lo"], height=0.5, color=col,
+            hatch="///" if held else None, edgecolor=V["out"] if held else col, lw=0,
+        )  # fmt: skip
+        if F.ok(x.get("rep")) and not held:
             ax.plot([x["rep"], x["rep"]], [j - 0.3, j + 0.3], color=V["chart_line"], lw=1.4)
-        lab.append(f"{x['label']} · {x['sub']}")
-        lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}")
+        lab.append(f"{x['label']} · {x['sub']}" + (" · 보류 전 계산값" if held else ""))
+        lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}" + (" (보류 전 계산값 · 대표값 아님)" if held else ""))
     if F.ok(ff.get("price")):
         ax.axvline(ff["price"], color=V["chart_mark"], lw=1, ls="--")
         lines.append(f"주가 {F.won0(ff['price'])}")
+    # the axis shows every bar: from 0 (or the lowest value when it is negative) to the highest value or the price
+    ends = [v for x in rows for v in (x.get("lo"), x.get("hi"), x.get("rep")) if F.ok(v)]
+    ends += [ff["price"]] if F.ok(ff.get("price")) else []
+    if ends:
+        lo_, hi_ = min(0.0, min(ends)), max(0.0, max(ends))
+        pad = (hi_ - lo_) * 0.06 or 1.0
+        ax.set_xlim(lo_ - (pad if lo_ < 0 else 0), hi_ + pad)
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels(lab, fontproperties=fr, fontsize=8, color=V["text"])
     ax.invert_yaxis()
@@ -210,7 +258,8 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
         0.553,
         "막대 = 범위(DCF Bear~Bull, Peer 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
         + ("입력" if mode == "public" else "기준일")
-        + ")",
+        + ")"
+        + (" · 보류: 빗금 DCF는 보류 전 계산값(대표값 아님)" if c["hold"] else ""),
         7,
         color=V["text_2"],
     )
@@ -225,7 +274,7 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
         rule(y - 0.017, color=V["card_line_in"])
         y -= 0.023
     # sensitivity (3 x 3 around the base, base cell in the accent background)
-    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)")
+    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)", "보류 전 계산값 · 대표값 아님" if c["hold"] else "")
     gr = c["grid"]
     if gr:
         tx(L, 0.34, "g \\ WACC", 8, color=V["text_2"])
@@ -235,12 +284,12 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
             yy = 0.317 - i * 0.023
             tx(L, yy, rl, 8)
             for j, v in enumerate(rv):
-                center = (i, j) == gr["center"]
+                center = (i, j) == gr["center"] and not c["hold"]  # KVI2 R3-10: a held base is not highlighted
                 if center:
                     box(0.32 + j * 0.16 - 0.115, yy - 0.017, 0.125, 0.0195, face=V["accent_bg"], edge=V["accent_bg"], r=0.003)
                 tx(
                     0.32 + j * 0.16, yy, F.won0(v) if F.ok(v) else "계산 불가", 8, center,
-                    V["accent_bg_text"] if center else V["text"], "right",
+                    V["accent_bg_text"] if center else (V["text_3"] if c["hold"] else V["text"]), "right",
                 )  # fmt: skip
     else:
         tx(L, 0.34, "계산 불가", 8, color=V["text_2"])
@@ -268,37 +317,32 @@ def build(o, s, mode: str) -> tuple[bytes, list[str]]:
     return buf.getvalue(), lines
 
 
-def button(c, where: str, labels: tuple[str, str] | None = None, width: str = "stretch") -> None:
-    """[Summary PDF 만들기] -> download button for the current version (made on request; ~1 s). labels = (make, download)
-    texts in the screen language (KVI2 R3-1: the menu passes its t() keys)."""
+def button(c, where: str, labels: tuple[str, str] | None = None, width: str = "stretch", v: int | None = None) -> None:
+    """[1쪽 요약 내려받기] - one click like the other files (KVI2 R3-10 1-C 57): the PDF is made when the button is
+    pressed (Streamlit's deferred download data, ~1 s), not before. labels = (make, download) texts in the screen
+    language; only the download text is used now. v = the version (None = the confirmed version when there is one,
+    else the current one - pick_version). Public mode without the needed prices: the note of what to type instead."""
     from app.wb.i18n import t
 
-    mk, dl = labels or (t("ex.pdf_make"), t("ex.pdf_dl"))  # KVI2 R3-9: one name 「1쪽 요약」
+    _mk, dl = labels or (t("ex.pdf_make"), t("ex.pdf_dl"))  # KVI2 R3-9: one name 「1쪽 요약」
     if not c.s or not c.o:
         return
-    key = ("summary_pdf", c.sid, M.version(c.s)["v"], c.mode, M.ukey(c.s) if c.mode == "public" else "")
-    have = st.session_state.get("_pdf") if st.session_state.get("_pdf_key") == key else None
-    if have is None:
-        if st.button(mk, key=f"pdf_make_{where}", width=width, icon=":material/picture_as_pdf:"):
-            try:
-                data, _ = build(c.o, c.s, c.mode)
-                st.session_state["_pdf"], st.session_state["_pdf_key"] = data, key
-                have = data
-            except M.NeedInput:
-                from app.wb.i18n import t
+    if c.mode == "public" and M.public_missing(c.o, c.s):
+        st.info(t("pdf.need_input"))  # R3-6 F5: by key (EN screens)
+        return
+    v = pick_version(c.s) if v is None else v
+    o, s, mode = c.o, c.s, c.mode
 
-                st.info(t("pdf.need_input"))  # R3-6 F5: by key (EN screens)
-            except Exception as e:  # noqa: BLE001 - shown instead of a stack trace
-                from app.wb.i18n import t
+    def _data() -> bytes:  # runs on the click (a Streamlit command inside it would be ignored)
+        return build(o, s, mode, v)[0]
 
-                st.error(t("pdf.fail", e=type(e).__name__))
-    if have is not None:
-        st.download_button(
-            dl,
-            data=have,
-            file_name=f"{c.s['code']}_summary_v{M.version(c.s)['v']}.pdf",
-            mime="application/pdf",
-            key=f"pdf_dl_{where}",
-            width=width,
-            icon=":material/download:",
-        )
+    st.download_button(
+        dl,
+        data=_data,
+        file_name=f"{c.s['code']}_summary_v{v}.pdf",
+        mime="application/pdf",
+        key=f"pdf_dl_{where}",
+        width=width,
+        icon=":material/download:",
+        on_click="ignore",
+    )

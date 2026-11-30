@@ -24,6 +24,7 @@ from src import yamlio
 from src.collect.core import ROOT
 from src.db.build import DB_PATH
 from src.pathtext import label
+from src.report.wording import structure_words
 from src.valuation.assumptions import load_ledger
 from src.workbench.snapdata import seam
 
@@ -734,7 +735,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "fs": fs,
         "segments": None,
         "bs_lines": lines,
-        "bs_lines_src": f"{bs_rcept} 연결 재무상태표 줄(peer_p3.classify 규칙)",
+        "bs_lines_src": f"{bs_rcept} 연결 재무상태표 줄(공통 분류 규칙)",  # KVI2 R3-10: was the code name
         "borrowings": [{"label": b["kind"], "rate": b["rate"], "amount": b["amount"] / MN} for b in cfg["kd"]["actual"]],
         "borrowings_src": cfg["kd"]["source"],
         "de": {
@@ -779,6 +780,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "kd_method": cfg["kd"].get("method", "rating"),
         "v2": None if not c.v2 else {k: v for k, v in c.v2.items() if k != "peers"},  # P7-B2b mechanical_v2 inputs
         "nci_path": bool(cfg["structure"].get("nci_path")),  # P7-B2 consolidated DCF − NCI (book) path
+        "structure_words": structure_words(cfg),  # KVI2 R3-10 (1-C 53): the screen's structure words (cover, guide, Bridge)
         "debt_reclass": (cfg.get("bridge") or {}).get("debt_reclass") or [],  # P7-B3b mistag.text_rule
         "peer_relax": _relax_note(cfg),  # P7-B5 peer_relax
         "overrides": dict(cfg.get("overrides") or {}),  # P7-C1 workbench confirmed assumptions

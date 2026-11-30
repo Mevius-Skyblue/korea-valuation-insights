@@ -14,7 +14,7 @@ from src.excel.context import Ctx
 from src.excel.writer import a1
 from src.workbench import display as DS  # KVI2 R3-9: the display dictionary of judgement texts
 
-SRC = "config/p7b2.yaml diagnostics · src/pipeline/diagnose.py"
+SRC = "자동 진단 규칙"  # KVI2 R3-10 (1-C 51): was the config / code path
 
 
 def _row(s, r, label, value, kind="gen", note="", name=None, live=None):
@@ -244,7 +244,7 @@ def diagnostics(c: Ctx):
         s.eng(rr + i, 0, f"{x['rank']}{' ★' if x['top5'] else ''}")
         s.text(rr + i, 1, DS.name(x["category"]))  # KVI2 R3-9: the screen's words (label text only)
         s.text(rr + i, 2, DS.name(x["item"])[:80], "wrap")
-        s.text(rr + i, 3, DS.plain_words(x["alternative"])[:120], "wrap")
+        s.text(rr + i, 3, DS.name(x["alternative"])[:120], "wrap")  # KVI2 R3-10 (1-C 55): the display names
         s.eng(rr + i, 5, x["impact"], "won")
         s.eng(rr + i, 6, x["impact_pct"], "pct")
     c.range_name("DiagRankTable", "Diagnostics", a1(rr, 0), a1(rr + max(len(comp_), 1) - 1, 6))
@@ -267,7 +267,7 @@ def diagnostics(c: Ctx):
     s.text(r, 0, "H. 대표값 판정(유효성 가드, 사전 고정 91a84dd)", "subtitle")
     _row(s, r + 1, "대표값", gd["status"], "gen", "보류면 화면·요약에는 숫자 대신 사유와 1순위 판단", "DiagHeadline")
     for i, x in enumerate(gd["reasons"]):
-        s.text(r + 2 + i, 0, "  사유: " + x["text"])
+        s.text(r + 2 + i, 0, "  사유: " + DS.plain_words(x["text"]))  # KVI2 R3-10: the list's hold-reason words
     c.range_name("DiagGuardTable", "Diagnostics", a1(r + 1, 0), a1(r + 1 + max(len(gd["reasons"]), 0), 1))
     r = r + 3 + len(gd["reasons"])
     v1 = dg.get("v1")

@@ -373,8 +373,123 @@ def _r39_css() -> str:
 """
 
 
+def _r310_css() -> str:
+    """KVI2 R3-10 (config/r3_10.yaml): screen-wide rules of the English clean-up stage - the body's left line kept when a
+    scroll bar comes and goes (1-B 4 · 34), the one footer frame's page note (1-B 6), Streamlit's tooltips in the light
+    look of the app's own (1-C 67), no table toolbar on public tables (1-C 65), toasts that never cover the head
+    buttons (1-C 2 · 3 · 86). A block of its own after the old stylesheet (that one stays byte for byte, R2)."""
+    from app.wb.tokens import V4 as v
+
+    return f"""
+html, section.stMain, [data-testid="stMain"] {{ scrollbar-gutter: stable; }}
+.kv-pnote {{ font-size: 12px; line-height: 1.6; color: {v["text_2"]}; margin: 16px 0 0; }}
+.kv-pnote a {{ color: {v["text_2"]}; text-decoration: underline; }}
+.kv-orig {{ font-size: 11px; color: {v["text_3"]}; font-style: normal; }}
+/* 1-C 2 · 3 · 86: toasts at the bottom right (they covered the head buttons and the signal card at the top right) */
+[data-testid="stToastContainer"] {{ top: auto !important; bottom: 16px !important; right: 16px !important; }}
+/* 1-C 65: no table toolbar on the public tables (eye · CSV download · search · full screen) */
+[data-testid="stElementToolbar"] {{ display: none !important; }}
+/* 1-C 88: a chosen (unsaved) chip is filled, the current value only framed - they looked the same */
+.stApp [class*="st-key-jc_"][class*="_sel"] button {{ background: {v["accent"]} !important; border-color: {v["accent"]} !important; }}
+.stApp [class*="st-key-jc_"][class*="_sel"] button p {{ color: {v["card"]} !important; font-weight: 700 !important; }}
+.stApp [class*="st-key-jc_"][class*="_cur"] button {{ background: {v["card"]} !important; border-color: {v["accent"]} !important; }}
+.stApp [class*="st-key-jc_"][class*="_cur"] button p {{ color: {v["accent_bg_text"]} !important; font-weight: 500 !important; }}
+.kv-jprog .stg::before {{ content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: {v["accent"]};
+  margin-right: 5px; vertical-align: 0; }}
+/* 1-B 25: a long right-hand text of a card line wraps inside the card (the dilution line ran 218 px out of it) */
+.stApp :is(.st-key-wtab, .st-key-wpage) .wb-lines > div > span {{ white-space: normal !important; overflow-wrap: anywhere; min-width: 0; }}
+/* 1-B 11 (+ decision 3, 1-C 65): a table wider than its card scrolls inside it with a visible bar and an edge shadow */
+.stApp .wb-tw {{ overflow-x: auto; scrollbar-width: thin; scrollbar-color: {v["card_line"]} transparent;
+  background: linear-gradient(to right, {v["card"]} 30%, #FFFFFF00), linear-gradient(to left, {v["card"]} 30%, #FFFFFF00) 100% 0,
+  linear-gradient(to right, #1C1B1A1F, #1C1B1A00), linear-gradient(to left, #1C1B1A1F, #1C1B1A00) 100% 0;
+  background-repeat: no-repeat; background-size: 24px 100%, 24px 100%, 10px 100%, 10px 100%; background-attachment: local, local, scroll, scroll; }}
+/* R3-9 decision 3: the DCF sensitivity grid scrolls sideways inside its own box on a phone (the page itself never) */
+.stApp .st-key-wtab [class*="st-key-card_"], .stApp .st-key-wtab [data-testid="stColumn"] {{ min-width: 0; }}
+.stApp .st-key-wtab [class*="st-key-sensgrid_"] {{ max-width: 100%; overflow-x: auto; scrollbar-width: thin; }}
+@media (max-width: 640px) {{ .stApp .st-key-wtab [class*="st-key-sensgrid_"] [data-testid="stHorizontalBlock"] {{ min-width: 340px; }} }}
+.st-key-home_sort input {{ caret-color: transparent; cursor: pointer; }}  /* 1-C 94: a choice box, not a text box */
+/* 1-B 9: a title and its ⓘ never touch */
+.kv-tip {{ margin-left: 3px; }}
+/* 1-B 12: one vertical centre for every cell of an events row (date, title, tag, review buttons, ↗) */
+.st-key-evtable [data-testid="stHorizontalBlock"] {{ align-items: center !important; }}
+.st-key-evtable [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{ justify-content: center; }}
+.st-key-evtable [data-testid="stColumn"] [data-testid="stButton"] {{ margin: 0 !important; }}
+.st-key-evtable [class*="st-key-evm_"], .st-key-evtable [class*="st-key-evtag_"] {{ margin-top: -10px !important; }}  /* measured: buttons sat 7 + 3 px low */
+.st-key-evtable a.kv-evlink {{ position: relative; top: 1px; }}
+/* 1-C 10: Korean words do not break inside a window either */
+[data-testid="stDialog"] p, [data-testid="stDialog"] span, [data-testid="stDialog"] div {{ word-break: keep-all; overflow-wrap: anywhere; }}
+/* 1-C 67: Streamlit's own tooltips in the look of the app's ⓘ boxes, and its round 「?」 mark shown as ⓘ */
+[data-testid="stTooltipContent"] {{ background: {v["tooltip_bg"]} !important; color: {v["tooltip_text"]} !important; border-radius: 8px !important; }}
+[data-testid="stTooltipContent"] * {{ color: {v["tooltip_text"]} !important; }}
+/* text_fit final: a Streamlit tooltip never wider than the phone window (the calculator ⓘ at 390 px opened past the edge) */
+[data-testid="stTooltipContent"] {{ max-width: min(320px, calc(100vw - 24px)) !important; }}
+[data-testid="stWidgetLabel"] [data-testid="stTooltipIcon"] svg {{ display: none !important; }}
+[data-testid="stWidgetLabel"] [data-testid="stTooltipIcon"] [data-testid="stTooltipHoverTarget"]::before {{ content: "ⓘ"; font-size: 13px;
+  color: {v["text_3"]}; line-height: 1; }}
+/* 1-B 4 · 34, 1-C 74: one head height - the title stays on the same line on every page with or without the basis line */
+.st-key-wstop, .st-key-wphead {{ min-height: 58px; }}
+.st-key-wstop [data-testid="stHorizontalBlock"] {{ align-items: flex-start !important; }}
+.kv-wstitle, .kv-ptitle {{ min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }}
+/* 1-C 70: the scroll bar's page menu as a list (not stacked framed buttons), the current page marked */
+[data-testid="stPopoverBody"]:has([class*="st-key-mb_tab_"]) {{ padding: 4px !important; min-width: 180px; }}
+[data-testid="stPopoverBody"] [class*="st-key-mb_tab_"] button {{ border: none !important; background: transparent !important;
+  justify-content: flex-start; min-height: 30px; padding: 0 10px !important; }}
+[data-testid="stPopoverBody"] [class*="st-key-mb_tab_"] button:hover {{ background: {v["bg"]} !important; }}
+[data-testid="stPopoverBody"] [class*="st-key-mb_tab_"] button:disabled p {{ color: {v["accent"]} !important; font-weight: 700; }}
+/* 1-C 71: the price window as wide as its boxes (it covered the band, the key figures and the chart) */
+[data-testid="stPopoverBody"]:has([class*="st-key-pub_close_"]), [data-testid="stPopoverBody"]:has([class*="st-key-pub_sub_"]) {{
+  width: 340px !important; max-width: calc(100vw - 24px) !important; }}
+/* 1-C 79 · 91: delete in the danger colour (list row, menu popup, confirm window); every session row in two lines */
+[class*="st-key-del_"] button p, .st-key-sdel_do button p {{ color: {v["fail"]} !important; }}
+.st-key-sdel_do button {{ background: {v["card"]} !important; border-color: {v["fail"]} !important; }}
+.st-key-sdel_do button:hover {{ background: {v["bg"]} !important; }}
+[class*="st-key-sact_"] button {{ padding: 0 10px !important; white-space: nowrap; }}
+[class*="st-key-sact_"] button p {{ white-space: nowrap; }}
+.kv-sstat .kv-smod {{ display: block; flex-basis: 100%; }}
+.kv-sstat {{ flex-wrap: wrap; }}
+/* the events table on a phone scrolls sideways inside its card (tag and review buttons were cut, 390 px) */
+@media (max-width: 640px) {{ .st-key-evtable {{ overflow-x: auto; }} .st-key-evtable [data-testid="stHorizontalBlock"] {{ min-width: 640px; }} }}
+/* 1-C 66: the copy button stays on its card's title line (narrow cards wrapped it under the title) */
+.stApp [class*="st-key-copyhead_"] [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; }}
+/* 1-C 72: 「되돌리기」 of a staged choice is not a dangerous action - grey, not the accent / red; off when nothing is staged */
+.stApp [class*="st-key-ju_f_"] button p, .stApp [class*="st-key-ju_s_"] button p {{ color: {v["text_2"]} !important; }}
+.stApp [class*="st-key-ju_f_"] button:disabled p {{ color: {v["text_3"]} !important; opacity: .6; }}
+.kv-pr th {{ white-space: nowrap; }}
+@media (max-width: 640px) {{ .kv-pr {{ display: block; overflow-x: auto; }} }}
+/* phones: head notes and the valuation-date line wrap instead of widening the page (EN text_fit, 390 px) */
+@media (max-width: 640px) {{ .kv-v-date, .kv-h-sub, .kv-hr, .kv-wsbasis {{ white-space: normal !important; min-width: 0; overflow-wrap: anywhere; }}
+  .kv-h {{ flex-wrap: wrap; }} }}
+.stApp :is(.st-key-wtab, .st-key-wpage) .wb-lines .wb-term {{ white-space: normal !important; }}
+/* section 1 (「Control block Shown after a price」, KO 「주가 입력 시 표시」 cut too): a chart row's name and its note may take two lines */
+.stApp .kv-ff .l {{ flex-wrap: wrap !important; white-space: normal !important; row-gap: 0; overflow: visible !important; }}
+.stApp .kv-ff .l > * {{ white-space: nowrap; }}
+/* 1-B 34: every page title at the same height as the work tabs' title (57 px at 1440): the reference / document /
+   session pages' title 8 px lower, the company list's (centred beside the search box) 7 px higher */
+.kv-ptitle {{ padding-top: 8px; }}
+/* text_fit final KO: the calculator's checkbox label (「기간 중간 할인(mid-year)」) wraps instead of an ellipsis */
+.st-key-calc_mid label p, .st-key-calc_mid [data-testid="stWidgetLabel"] p {{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }}
+/* text_fit EN round c: arrow links in a narrow column and the one-page summary button wrap instead of being cut */
+[class*="st-key-dcf_go_"] button, .st-key-ff_to_rel button, .st-key-ex_to_history button, .st-key-fin_to_history button, [class*="st-key-pdf_dl_"] button {{
+  height: auto !important; min-height: 32px; }}
+[class*="st-key-dcf_go_"] button p, .st-key-ff_to_rel button p, .st-key-ex_to_history button p, .st-key-fin_to_history button p, [class*="st-key-pdf_dl_"] button p {{
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }}
+[class*="st-key-dcf_go_"] button p, .st-key-ff_to_rel button p, .st-key-ex_to_history button p, .st-key-fin_to_history button p {{ text-align: right; }}
+/* a copy-head row with a link in the middle (summary football card): the middle column may shrink at 390 px */
+[class*="st-key-copyhead_"] [data-testid="stColumn"]:not(:last-child) {{ min-width: 0 !important; }}
+.kv-home-h {{ position: relative; top: -7px; }}
+/* the company list title never breaks inside the word (「Compan/ies」 at 1100 px): its column takes the title's width */
+.kv-home-h {{ white-space: nowrap; }}
+[data-testid="stColumn"]:has(.kv-home-h) {{ flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; }}
+.kvi-copied {{ position: fixed; right: 16px; bottom: 16px; z-index: 1000120; background: {v["tooltip_bg"]}; color: {v["tooltip_text"]};
+  font-size: 13px; padding: 8px 14px; border-radius: 8px; }}
+.kv-evlg {{ border-bottom: 1px dotted {v["text_3"]}; cursor: help; }}
+.kv-r4 {{ background: {v["info_bg"]}; border: 1px solid {v["info_line"]}; color: {v["info"]}; border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; margin: 0 0 4px; }}
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}{_r310_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

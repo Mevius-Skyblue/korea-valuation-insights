@@ -22,7 +22,7 @@ from app.wb import model as M
 from app.wb import text as tx
 from app.wb import tokens as K
 from app.wb import workhead as W
-from app.wb.i18n import t
+from app.wb.i18n import lang, t
 
 METRICS = ("mrp", "srp", "wacc", "g", "tv_share", "rf")
 REPO_URL = tx.REPO_URL
@@ -40,7 +40,11 @@ def render(c: nav.Ctx) -> None:
         "ref_valid": _valid,
         "ref_guide": _guide,
     }[c.page](c)
-    st.markdown(f"<div class='wb-foot'>{kit.esc(t('ref.foot', d=M.AS_OF))}</div>", unsafe_allow_html=True)
+    # KVI2 R3-10 (1-B 6): one footer frame - the page note, then the work screens' line
+    st.markdown(f"<div class='kv-pnote kv-root'>{kit.esc(t('ref.foot', d=M.AS_OF))}</div>", unsafe_allow_html=True)
+    from app.wb import components as ui
+
+    ui.footer(c.mode, M.AS_OF)
 
 
 # ---------------------------------------------------------------- frame pieces
@@ -101,11 +105,48 @@ def _doc_lead(key: str, html: str) -> None:
 # ---------------------------------------------------------------- 참고 데이터
 
 
+MARKS = {"⚠️": "※", "⚠": "※", "🔸": "◆"}  # KVI2 R3-10 (1-B 16): plain marks, legend in the caption
+
+
+def mark(s) -> str:
+    """Colour emoji of the data files -> the plain marks of the captions (※ original not checked, ◆ single source)."""
+    s = str(s or "")
+    for a, b in MARKS.items():
+        s = s.replace(a, b)
+    return s
+
+
+def dval(s) -> str:
+    """A Korean value of the reference data files in the page language and one spelling (1-B 16 · 30): 「(미추출)」 and
+    「미추출」 -> one word, 「3분위」 -> 「3분위」 / 'Group 3', the FSS / project labels, the SPAC scope."""
+    import re
+
+    s = mark(str(s if s is not None else "")).strip()
+    if s in ("미추출", "(미추출)", "nan"):
+        return t("ref.v.na")
+    m = re.fullmatch(r"(\d+)분위", s)
+    if m:
+        return t("ref.v.band", n=m.group(1))
+    m = re.fullmatch(r"스팩 (\d+)곳", s)
+    if m:
+        return t("ref.v.spac", n=m.group(1))
+    m = re.fullmatch(r"스팩 (\d+)건, 1·2차연도 (\d+)행", s)
+    if m:
+        return t("ref.v.spac_rows", n=m.group(1), r=m.group(2))
+    return {"금감원(언론 보도)": t("ref.v.fss"), "이 프로젝트": t("ref.v.self")}.get(s, s)
+
+
 def _src_label(k: str) -> str:
     lab = tx.mrp_source_label(k)
     if lab != k:  # a data-terminal brand -> the generic label (same Korean as text.mrp_source_label)
         return t("ref.rates.src.terminal")
     return {"출처 미표시": t("ref.rates.src.none"), "한공회": t("ref.rates.src.kicpa")}.get(k, k)
+
+
+def _band(label: str) -> str:
+    from app.wb.pages import assume_tab as AT
+
+    return AT.band_label(label)  # 「1구간(1사분위 이하)」 / 'Band 1'
 
 
 def _rates(c: nav.Ctx) -> None:
@@ -148,7 +189,7 @@ def _rates(c: nav.Ctx) -> None:
         sc = pd.read_csv(M.APP_DATA / "srp_cites.csv")
         _table(
             [t("ref.rates.srp_col.year"), t("ref.rates.srp_col.band"), t("ref.rates.srp_col.value"), t("ref.col.count")],
-            [[str(r.cited_year), r.band, F.pct(r.srp), int(r["count"])] for _, r in sc.iterrows()],
+            [[dval(r.cited_year), dval(r.band), F.pct(r.srp), int(r["count"])] for _, r in sc.iterrows()],
             num=(2, 3),
             caption=t("ref.rates.srp_note"),
         )
@@ -203,7 +244,7 @@ def _accuracy(c: nav.Ctx) -> None:
             ],
             [
                 [
-                    tx.plain_words(r.label),
+                    _band(r.label),
                     f"{F.pct(r.cagr_lo, 1)}~{F.pct(r.cagr_hi, 1)}",
                     int(r.n_deals),
                     f"{F.pct(r.h1_median, 1)} (n={int(r.h1_n)})",
@@ -226,10 +267,11 @@ def _accuracy(c: nav.Ctx) -> None:
                 t("ref.acc.col.status"),
             ],
             [
-                [tx.plain_label(r.label), r.scope, F.pct(r.shortfall_share, 1), F.pct(r.mean_shortfall, 1), r.status]
+                [dval(tx.plain_label(r.label)), dval(r.scope), F.pct(r.shortfall_share, 1), F.pct(r.mean_shortfall, 1), mark(r.status)]
                 for _, r in fs.iterrows()
             ],
             num=(2, 3),
+            caption=t("ref.acc.marks"),
         )
 
 
@@ -260,12 +302,11 @@ def _premium(c: nav.Ctx) -> None:
             [
                 t(f"ref.prem.layer.{PREM_LAYERS[r['layer']]}") if r["layer"] in PREM_LAYERS else r["layer"],
                 t(f"ref.prem.k.{r['key']}") if r["key"] in PREM_KEYS else r["key"],
-                r["n"],
+                ("html", f'{r["n"]} <span class="kv-rwarn">{kit.esc(t("ref.prem.warn"))}</span>') if r["warn_n10"] else r["n"],
                 F.pct(r["median"], 1),
                 F.pct(r["q25"], 1),
                 F.pct(r["q75"], 1),
                 F.pct(r["neg"], 0),
-                ("html", f'<span class="kv-rwarn">{kit.esc(t("ref.prem.warn"))}</span>') if r["warn_n10"] else "",
             ]
             for r in tab["rows"]
         ]
@@ -278,16 +319,17 @@ def _premium(c: nav.Ctx) -> None:
                 t("ref.col.q1"),
                 t("ref.col.q3"),
                 t("ref.prem.col.neg"),
-                "",
             ],
             rows,
             num=(2, 3, 4, 5, 6),
             min_width=600,
             caption=t("ref.prem.note"),
         )
-        bd = pd.DataFrame([{"구간": r["key"], "중앙값": r["median"]} for r in tab["rows"] if r["layer"] == "시총 백분위 구간"])
-        if len(bd):
-            st.altair_chart(ch.hbars(bd, "구간", "중앙값", title=t("ref.prem.chart")), width="stretch")
+        bd = pd.DataFrame(
+            [{"구간": r["key"], "중앙값": r["median"], "n": r["n"]} for r in tab["rows"] if r["layer"] == "시총 백분위 구간"]
+        )
+        if len(bd):  # KVI2 R3-10 (1-C 48): n in the tooltip as in the table
+            st.altair_chart(ch.hbars(bd, "구간", "중앙값", title=t("ref.prem.chart"), n="n"), width="stretch")
     with ui.card("prem_rule", _title(t("ref.prem.rule"))):
         st.markdown(
             f'<div class="kv-doc kv-root">{_doc_list([t(f"ref.prem.rule.{i}") for i in (1, 2, 3, 4)])}</div>',
@@ -322,7 +364,7 @@ GUIDE_SECS = [
     (
         "보류 사례: DL이앤씨",
         [
-            "DL이앤씨는 자동 결과가 「보류」로 나오는 예시입니다. Peer 범위를 해석할 수 없고 DCF 주당가치와 시장가의 차이가 3배 이상이라, 대표값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 PC에서 한 결과이며 예시 주가와 무관합니다.",
+            "DL이앤씨는 자동 결과가 「보류」로 나오는 예시입니다. Peer 범위를 해석할 수 없고 DCF 주당가치와 시장가의 차이가 3배 이상이라, 대표값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 작성자 환경에서 한 결과이며 예시 주가와 무관합니다.",
             "보류 화면에는 사유 칩, 원인 분해(가치 구성), Peer 선정 기록, 먼저 볼 판단이 나옵니다. 1순위 판단부터 확인하고 고친 뒤 확정하면 그 값이 대표값이 됩니다.",
             "보류는 틀린 숫자를 내는 대신 평가할 수 없다고 알리는 장치입니다. 이 사례는 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다.",
         ],
@@ -347,10 +389,10 @@ GUIDE_SECS = [
     (
         "공개 범위",
         [
-            "회사 목록은 개발·검증에 이미 쓴 회사로 한정합니다(평가 가능 회사와 자동 평가 범위 밖 회사). 새 회사의 초안은 PC 모드에서 만듭니다.",
+            "회사 목록은 개발·검증에 이미 쓴 회사로 한정합니다(평가 가능 회사와 자동 평가 범위 밖 회사). 새 회사의 초안은 작성자 환경(한국거래소 시세를 쓰는 판)에서 만듭니다.",
             "경영권 프리미엄은 집계(건수·분위수·구간 표)만 보여 드리고, 거래별 값과 거래 이름은 보이지 않습니다. 시총 백분위는 기준일 값으로 "
             "고정되며(입력한 주가로 바뀌지 않습니다), 블록 1주당 가격은 20일 VWAP을 넣었을 때만 계산합니다.",
-            "Peer 구성을 바꾸는 계산(Peer 빼기)은 Peer별 시세가 필요해 PC 모드에서만 합니다. 무부채 베타·D/E는 직접 넣을 수 있습니다.",
+            "Peer 구성을 바꾸는 계산(Peer 빼기)은 Peer별 시세가 필요해 작성자 환경에서만 합니다. 무부채 베타·D/E는 직접 넣을 수 있습니다.",
         ],
     ),
     (
@@ -376,6 +418,71 @@ GUIDE_SECS = [
         ],
     ),
 ]
+GUIDE_LEAD_EN = (
+    "A guide for first-time users. Korea Valuation Insights drafts the equity value of a listed company from public data "
+    "and fixed rules, and lists the places where a person has to judge, the largest effect per share first. Results are "
+    "estimated intrinsic values under assumptions (examples), not investment advice."
+)
+GUIDE_START_TITLE_EN = "First time here"
+GUIDE_START_EN = [
+    ("Find a company", "Type a company name (Korean or English) or the stock code in the search box of the landing page or "
+     "the company list. Pick the company: its automatic draft opens on the summary."),
+    ("Save judgements", "On the Assumptions tab, pick candidates from the largest effect down, check the result in the "
+     "preview and press “Save”. Every save makes a new version."),
+    ("Confirm and download", "Confirm in Confirm · export to download the live-formula Excel model, the report draft and the "
+     "one-page summary. You do not have to enter a share price."),
+]
+GUIDE_SECS_EN = [
+    ("Hold example: DL이앤씨", [
+        "DL이앤씨 is an example of an automatic result on hold. The peer range cannot be read and the DCF value per share is "
+        "more than 3x away from the market price, so the screen shows Hold and its reasons instead of a representative "
+        "value. The market check used the real close of the valuation date in the author's environment, not the example price.",
+        "The hold screen shows the reason chips, the cause breakdown (value build-up), the peer selection record and the "
+        "judgements to look at first. Check and fix the first judgement, then confirm: that value becomes the representative one.",
+        "Hold says “cannot be valued” instead of giving a wrong number. The example is about this tool's checks, not an "
+        "opinion on the company.",
+    ]),
+    ("Data sources", [
+        "Financials and filings come from DART (Financial Supervisory Service), each number with a link to its filing.",
+        "Rates are Bank of Korea ECOS treasury and corporate bond yields (valuation-date values).",
+        "Financials are 2026 H1 LTM (last fiscal year + this H1 − last H1). Every value is as of 2026-09-30; automatic "
+        "updates are in the works.",
+        "This public screen has no exchange (KRX) prices. You enter the target's close and 20-day VWAP (and the closes of "
+        "listed subsidiaries and preferred shares) yourself.",
+        "Peers are shown by name, inclusion and aggregates only (median unlevered beta, multiple quartiles and so on).",
+    ]),
+    ("Prices you enter", [
+        "You are responsible for the accuracy and the source of the values you enter.",
+        "Entered values stay only in this browser's workspace and in the files you download.",
+    ]),
+    ("Public scope", [
+        "The company list is limited to the companies already used for development and validation (companies that can be "
+        "valued and companies outside the automatic scope). New companies are drafted in the author's environment (with "
+        "exchange prices).",
+        "Control premiums are shown as aggregates only (counts, quantiles, band tables), never per deal or by deal name. The "
+        "market-cap percentile is fixed at the valuation date (it does not change with the price you enter); the block price "
+        "per share is computed only after you enter the 20-day VWAP.",
+        "Changing the peer set (removing a peer) needs each peer's prices, so it runs only in the author's environment. You "
+        "can enter the unlevered beta and D/E directly.",
+    ]),
+    ("Saving", [
+        "Sessions live only in this browser window's temporary workspace and are deleted on refresh or after 6 hours unused.",
+        "Download and upload the session file (menu: Sessions) to continue later. The file is signed; a changed file is not loaded.",
+    ]),
+    ("Disclaimer", [
+        "Not investment advice. Not an opinion on the value or price of any stock; accuracy and completeness are not guaranteed.",
+        "As an automatic draft, the basis for the valuation method, the reasonableness of key assumptions and the "
+        "limitations are written by a person.",
+        "A personal learning and portfolio project, not registered or reported as a financial investment business "
+        "(investment advice or discretionary management).",
+    ]),
+    ("Send feedback", [
+        "Press “Send feedback” at the bottom of the landing page to send an e-mail (subject [KVI] Feedback). No GitHub account needed.",
+        "With a GitHub account you can also use “Open a GitHub issue” at the bottom of the landing page.",
+    ]),
+]
+GUIDE_KEYS_TITLE_EN = "Keyboard shortcuts"
+GUIDE_KEYS_NOTE_EN = "Tab keys 1–8 (8 = Change history) work once a company is open; the company search key (/) works on every screen. Keys do nothing while you type."
 GUIDE_KEYS_TITLE = "단축키"
 GUIDE_KEYS_NOTE = "작업 탭 키 1~8(8은 변경 이력)은 회사를 연 화면에서, 회사 검색 키(/)는 어느 화면에서나 동작합니다. 글자를 입력하는 중에는 동작하지 않습니다."
 
@@ -385,18 +492,23 @@ def _guide(c: nav.Ctx) -> None:
     # screen language (rail.key_rows = client.KEYS, the Korean rows unchanged)
 
     W.page_head(t("doc.guide.title"), t("app.name"))
-    _doc_lead("guide", kit.esc(GUIDE_LEAD))
-    with ui.card("guide_start", kit.esc(GUIDE_START_TITLE)):  # KVI2 R3-6: the first-time flow (회사 찾기 -> 판단 저장 -> 확정)
+    en = lang() == "en"  # KVI2 R3-10 (section 2): the whole guide in English on English screens
+    lead, start_t, start, gsecs = (
+        (GUIDE_LEAD_EN, GUIDE_START_TITLE_EN, GUIDE_START_EN, GUIDE_SECS_EN) if en else (GUIDE_LEAD, GUIDE_START_TITLE, GUIDE_START, GUIDE_SECS)
+    )
+    keys_t, keys_n = (GUIDE_KEYS_TITLE_EN, GUIDE_KEYS_NOTE_EN) if en else (GUIDE_KEYS_TITLE, GUIDE_KEYS_NOTE)
+    _doc_lead("guide", kit.esc(lead))
+    with ui.card("guide_start", kit.esc(start_t)):  # KVI2 R3-6: the first-time flow (회사 찾기 -> 판단 저장 -> 확정)
         st.markdown(
             "<div class='kv-flow kv-root'>"
             + "<span class='a'>→</span>".join(
-                f"<div class='b'><b>{i}. {kit.esc(a)}</b><div>{kit.esc(b)}</div></div>" for i, (a, b) in enumerate(GUIDE_START, start=1)
+                f"<div class='b'><b>{i}. {kit.esc(a)}</b><div>{kit.esc(b)}</div></div>" for i, (a, b) in enumerate(start, start=1)
             )
             + "</div>",
             unsafe_allow_html=True,
         )
-    secs = list(GUIDE_SECS)
-    secs.insert(1, (GUIDE_KEYS_TITLE, [f"{k} — {d}" for k, d in rail.key_rows()] + [GUIDE_KEYS_NOTE]))
+    secs = list(gsecs)
+    secs.insert(1, (keys_t, [f"{k} — {d}" for k, d in rail.key_rows()] + [keys_n]))
     _doc_cards("guide", secs)
     with ui.card("guide_repo"):
         st.markdown(
@@ -461,21 +573,55 @@ METHOD_SECS = [
     (
         "7. 모드",
         [
-            "PC 모드는 한국거래소 통계정보(시세)를 포함한 전체 화면입니다.",
-            "공개판(PC에서는 공개판 방식)은 사용자가 넣은 시세만 쓰고 보여 드립니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만 보여 드리며, 내보낸 파일은 한국거래소 원값 검사가 0건일 때만 내려받을 수 있습니다.",
+            "작성자 환경은 한국거래소 통계정보(시세)를 포함한 전체 화면이며, 공개하지 않습니다.",
+            "공개판(작성자 환경에서는 공개판 방식)은 사용자가 넣은 시세만 쓰고 보여 드립니다. Peer별 시가총액·배수·베타 회귀 값은 숨기고 사분위·중앙값만 보여 드리며, 내보낸 파일은 한국거래소 원값 검사가 0건일 때만 내려받을 수 있습니다.",
         ],
     ),
     (
         "8. 숫자의 출처",
         [
-            "재무는 DART 공시(접수번호 링크), 금리는 한국은행 ECOS, 시세는 한국거래소 통계정보(PC) 또는 사용자 입력(공개)입니다.",
+            "재무는 DART 공시(접수번호 링크), 금리는 한국은행 ECOS, 시세는 한국거래소 통계정보(작성자 환경) 또는 사용자 입력(공개판)입니다.",
             "엑셀 모델은 수식이 살아 있으며, 엑셀 수식으로 다시 계산한 값이 계산 엔진의 값과 같은지 대조합니다.",
         ],
     ),
 ]
 
+def r4_notice() -> None:
+    """KVI2 R3-10 (section 4): the method, validation and changelog bodies are translated in a later stage - say so on
+    the English screen (the Korean body follows)."""
+    if lang() == "en":
+        st.markdown(f"<div class='kv-r4 kv-root'>{kit.esc(t('doc.r4_notice'))}</div>", unsafe_allow_html=True)
+
+
+def valid_lines(v: dict) -> list[str]:
+    """The 4-line English summary of the validation page, every number read from validation.json (never typed here)."""
+    import re
+
+    rows = {r.get("metric"): str(r.get("result") or "") for r in v.get("rows") or []}
+
+    def grab(metric: str, pat: str) -> tuple:
+        m = re.search(pat, rows.get(metric, ""))
+        return m.groups() if m else ()
+
+    out = []
+    g = grab("초안 생성률", r"(\d+)/(\d+)\s*=\s*([\d.]+%)")
+    if g:
+        out.append(t("doc.valid.l1", a=g[0], n=g[1], p=g[2]))
+    g = grab("외부평가의견서 재현", r"(\d+)/(\d+)\(중앙값 \|차이\| ([\d.]+%)")
+    if g:
+        out.append(t("doc.valid.l2", a=g[0], n=g[1], d=g[2]))
+    g = grab("출처 없는 숫자", r"^(\d+)\(전수 (\d+)개")
+    if g:
+        out.append(t("doc.valid.l3", a=g[0], n=g[1]))
+    g = grab("첫 초안 시간", r"^([\d.]+)초")
+    if g:
+        out.append(t("doc.valid.l4", s=g[0]))
+    return out
+
+
 def _method(c: nav.Ctx) -> None:
     W.page_head(t("doc.method.title"), t("app.name"))
+    r4_notice()
     _doc_lead("method", kit.esc(METHOD_LEAD))
     _doc_cards("method", METHOD_SECS)
     with ui.card("method_terms", kit.esc(t("doc.terms"))):  # R3-5 0-2: frame by key, the glossary body stays (R4)
@@ -495,6 +641,17 @@ def _validation() -> dict:
     return json.loads(limits.plain(txt))
 
 
+def _valid_en(v: dict) -> None:
+    if lang() != "en":
+        return
+    r4_notice()
+    lines = valid_lines(v)
+    if lines:
+        with ui.card("valid_en", kit.esc(t("doc.valid.en_title"))):
+            st.markdown("<div class='kv-doc kv-root'><ul>" + "".join(f"<li>{kit.esc(x)}</li>" for x in lines) + "</ul></div>",
+                        unsafe_allow_html=True)
+
+
 def _valid(c: nav.Ctx) -> None:
     """검증 결과 (P7-D, P7-D3): the final re-check holdout scorecard, how it was measured, known issues and why a result
     can be held. Numbers come from app/data/validation.json (made from config/p7d.yaml + config/p7d3.yaml by
@@ -503,6 +660,7 @@ def _valid(c: nav.Ctx) -> None:
     ho, sm, hr = v["holdout"], v["summary"], v["hold_reasons"]
     rows = {r["no"]: r for r in v["rows"]}
     W.page_head(t("doc.valid.title"), t("doc.valid.sub", date=v["date"], n=ho["drawn"]))
+    _valid_en(v)  # KVI2 R3-10 (section 4): the R4 notice and the 4-line English summary on English screens
     with ui.card("valid_find"):
         st.markdown(
             "<div class='kv-doc kv-root'><p>이 도구를 얼마나 믿을 수 있는지, 개발에 쓰지 않은 회사로 "
@@ -589,9 +747,9 @@ def _known(v: dict, title: str = "") -> None:
             caption="회사 이름이 나오는 항목은 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다. 지금 남은 한계는 평가 방법의 마지막 절 「한계점」에 있습니다.",
         )
         st.markdown(
-            f"<p class='wb-kpi-note'>검증 기록·한계점 전체: <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' "
-            f"rel='noopener'>VALIDATION.md</a> · <a href='{REPO_URL}/blob/main/KNOWN_ISSUES.md' target='_blank' rel='noopener'>"
-            "KNOWN_ISSUES.md</a></p>",
+            f"<p class='wb-kpi-note'>{kit.esc(t('doc.full_records'))} <a href='{REPO_URL}/blob/main/VALIDATION.md' target='_blank' "
+            f"rel='noopener'>{kit.esc(t('doc.repo_valid'))}</a> · <a href='{REPO_URL}/blob/main/KNOWN_ISSUES.md' target='_blank' rel='noopener'>"
+            f"{kit.esc(t('doc.repo_limits'))}</a></p>",
             unsafe_allow_html=True,
         )
 

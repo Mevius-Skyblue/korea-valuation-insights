@@ -23,7 +23,7 @@ from app.wb import model as M
 from app.wb import text as tx
 from app.wb import tokens as K
 from app.wb import workhead as W
-from app.wb.i18n import t
+from app.wb.i18n import lang, t
 
 V4 = K.V4
 METHOD = {"regression": "sum.prem.m_regression", "neighbours": "sum.prem.m_neighbours", "band_table": "sum.prem.m_band"}
@@ -74,6 +74,8 @@ def page(c: nav.Ctx, ph=None) -> None:
             with st.container(key="wspdf", horizontal=True, horizontal_alignment="right"):  # KVI2 R3-9 (item 27)
                 from app.wb import summary_pdf
 
+                if lang() == "en":  # KVI2 R3-10 (section 2)
+                    st.markdown(f"<span class='kv-note'>{kit.esc(t('files.ko_now'))}</span>", unsafe_allow_html=True)
                 summary_pdf.button(c, "sum", width="content")
             if d["hold"]:
                 from app.wb.pages import hold
@@ -269,10 +271,12 @@ def signals(c: nav.Ctx, d: dict) -> None:
         conv = t("sum.sig.conv_na")
     else:
         conv = t("sum.sig.conv_in") if q25 <= ps <= q75 else t("sum.sig.conv_out")
-    inval = "; ".join(sig.get("peer_invalid") or []).replace("q25", t("sum.q1")).replace("q75", t("sum.q3"))
+    from app.wb.pages import hold as HD
+
+    inval = "; ".join(HD.peer_invalid_text(str(x)) for x in sig.get("peer_invalid") or [])  # KVI2 R3-10: plain words
     peer_tip = (
         t("sum.sig.peer_tip1", basis=basis, lo=F.won0(q25), hi=F.won0(q75)),
-        t("sum.sig.peer_tip2", conv=conv, light=sig.get("light_peer", "—")),
+        t("sum.sig.peer_tip2", conv=conv, light=tx.plain_words(str(sig.get("light_peer", "—")))),
         t("sum.sig.peer_invalid", why=inval) if inval else "",
     )
     peer_v = t("sum.v.peer_na") if pos == "na" else t(f"sum.sig.pos_{pos}")
@@ -357,7 +361,8 @@ def premium(c: nav.Ctx) -> None:
     wait = not M.price_entered(c.s, c.mode)  # P7-U5 U5-2
     cells = "".join(
         f'<div><span class="k">{kit.esc(lab)}</span><span class="v{" on" if q == "q50" else ""}">{F.pct_signed(pm[q])}</span>'
-        f'<span class="s">{kit.esc(F.won_l(blk[q]) if blk else (t("sum.price_wait") if wait else "—"))}</span></div>'
+        + (f'<span class="s">{kit.esc(F.won_l(blk[q]))}</span>' if blk else "")  # KVI2 R3-10 (1-C 93): the wait note once, below
+        + "</div>"
         for lab, q in ((t("sum.q1"), "q25"), (t("sum.prem.med"), "q50"), (t("sum.q3"), "q75"))
     )
     note = (
@@ -391,6 +396,20 @@ def _is_current(c: nav.Ctx, cd: dict) -> bool:
         return cur == cd["value"]
 
 
+def _ask_reset() -> None:
+    st.session_state["_reset_ask"] = True
+
+
+def _reset_body(sid: str) -> None:
+    st.markdown(f"<p class='kv-note' style='font-size:14px'>{kit.esc(t('sum.top.reset_ask'))}</p>", unsafe_allow_html=True)
+    a, b = st.columns(2)
+    if a.button(t("ex.cancel"), key="reset_no", width="stretch"):
+        st.rerun()
+    if b.button(t("sum.top.reset_do"), key="reset_yes", type="primary", width="stretch"):
+        _reset(sid)
+        st.rerun()
+
+
 def _reset(sid: str) -> None:
     from app.wb import shell
 
@@ -412,7 +431,10 @@ def top_judgements(c: nav.Ctx, n: int, title_key: str = "sum.top.title", warn_ht
     a.markdown(_head(t(title_key), t("sum.top.sub")), unsafe_allow_html=True)
     if warn_html:
         w_.markdown(warn_html, unsafe_allow_html=True)
-    b.button(t("sum.top.reset"), key="reset_v0", type="tertiary", help=t("sum.top.reset_tip"), on_click=_reset, args=(c.sid,))
+    if M.version(c.s)["v"] > 0:  # KVI2 R3-10 (1-C 87): what it does is in its name, and it asks once (it makes a new version)
+        b.button(t("sum.top.reset"), key="reset_v0", type="tertiary", help=t("sum.top.reset_tip"), on_click=_ask_reset)
+    if st.session_state.pop("_reset_ask", False):
+        st.dialog(t("sum.top.reset"))(_reset_body)(c.sid)
     e.button(t("sum.top.all", n=len(rows)), key="to_assume", type="tertiary", on_click=nav.go, args=("assume",))
     if not ranked:
         st.markdown(f"<p class='kv-note'>{kit.esc(t('sum.top.none'))}</p>", unsafe_allow_html=True)
@@ -432,6 +454,10 @@ def top_judgements(c: nav.Ctx, n: int, title_key: str = "sum.top.title", warn_ht
             _jrow(c, AT, i, r, imax)
 
 
+def _cut(x: str, n: int) -> str:
+    return x if len(x) <= n else x[: n - 1].rstrip() + "…"
+
+
 def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
     r = AT._clean(c, r)  # noqa: SLF001 - the same cleaning (public mask, plain words) as the 가정·판단 tab
     cands = (r.get("candidates") or [])[:3]
@@ -440,7 +466,8 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
         n_, it, cd_, im, stt = st.columns([0.3, 2.0, 5.3, 1.5, 0.8], vertical_alignment="center")
         n_.markdown(f'<span class="kv-jn">{i}</span>', unsafe_allow_html=True)
         it.markdown(
-            f'<span class="kv-ji">{kit.tip_wrap(kit.esc(str(r["item"])[:40]), (r.get("detail") or "") + " · " + r["category"])}</span>',
+            # KVI2 R3-10: a long (English) item name ends with 「…」 (it was cut mid-word at 40); the whole name in the tooltip
+            f'<span class="kv-ji">{kit.tip_wrap(kit.esc(_cut(str(r["item"]), 48)), str(r["item"]) + " · " + (r.get("detail") or "") + " · " + r["category"])}</span>',
             unsafe_allow_html=True,
         )
         with cd_:
@@ -452,13 +479,15 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
 
                         on = AT.applied(r, cd)
                         cur = not on and _is_current(c, cd)
+                        stg = JG.stage(c.sid).get(r["id"]) or {}
+                        sel = stg.get("action") == "candidate" and stg.get("candidate") == j
+                        # KVI2 R3-10 (1-C 1): one behaviour on both screens - a click selects (저장 전), 가정·판단 saves it
                         st.button(  # KVI2 R3-9 (item 29): the same chip as the 가정·판단 tab (name + value), the result in the tooltip
-                            JG.cand_label(cd, c.mn),
+                            JG.md_label(JG.cand_label(cd, c.mn)),
                             help=full,
-                            key=f"jc_s_{r['id']}_{j}" + ("_on" if on else ("_cur" if cur else "")),
-                            on_click=AT._do,  # noqa: SLF001
-                            args=(c.sid, r["id"], "candidate"),
-                            kwargs={"candidate": j},
+                            key=f"jc_s_{r['id']}_{j}" + ("_sel" if sel else ("_on" if on else ("_cur" if cur else ""))),
+                            on_click=JG._toggle_pick,  # noqa: SLF001
+                            args=(c.sid, r["id"], j),
                             disabled=not ok,
                             width="content",
                         )

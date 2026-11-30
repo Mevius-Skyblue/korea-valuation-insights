@@ -21,11 +21,11 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r3-9b"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r3-10c"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
-    ("/ 또는 Ctrl K", "회사 검색"),
+    ("/", "회사 검색"),  # KVI2 R3-10 (1-B 21): Ctrl K is still handled where the browser lets it through, not shown
     ("Esc", "열린 창 닫기"),
     ("?", "단축키 목록"),
 ]
@@ -69,6 +69,34 @@ _JS = r"""
     W.requestAnimationFrame(go);
     W.setTimeout(go, 350);  // once more after the rest of the run has been drawn (an opened row grows below)
   }
+  // KVI2 R3-10 (1-B 3, 1-C 63 · 69): every page move - not only the tabs that draw #kvi-state - goes to the top, closes an
+  // open popup (the session menu stayed open over the company list) and drops a '#…' left in the address
+  function qp() { try { return new W.URLSearchParams(W.location.search); } catch (e) { return null; } }
+  function pageKey() { var q = qp(), s = S(); return (s.page || '') + '|' + (q ? (q.get('p') || '') + '|' + (q.get('sid') || '') : ''); }
+  function closePopups() {
+    D.querySelectorAll('[data-testid="stPopover"] button[aria-expanded="true"]').forEach(function (b) { b.click(); });
+  }
+  function dropHash() {
+    if (W.location.hash) { try { W.history.replaceState(W.history.state, '', W.location.pathname + W.location.search); } catch (e) { /* ignore */ } }
+  }
+  // an in-page link '#id' (the summary's 「이상 신호 →」): scroll there, then take the hash out of the address
+  W.addEventListener('hashchange', function () {
+    var id = decodeURIComponent((W.location.hash || '').slice(1)); if (!id) return;
+    var el = D.getElementById(id); if (el) el.scrollIntoView({ block: 'start' });
+    W.setTimeout(dropHash, 50);
+  });
+  // KVI2 R3-10 (1-C 37): Back / Forward change the address only - press the menu item of the address' page so the screen
+  // follows (the same move as a click: nav.go)
+  var BTN = { summary: 'tab_summary', assume: 'tab_assume', dcf: 'tab_dcf', rel: 'tab_rel', premium: 'tab_premium', fin: 'tab_fin',
+    events: 'tab_events', history: 'history', sessions: 'sessions', start: 'home', ref_rates: 'ref_rates', ref_accuracy: 'ref_accuracy',
+    ref_premium: 'ref_premium', calc: 'calc', ref_method: 'ref_method', ref_valid: 'ref_valid', ref_guide: 'ref_guide', changelog: 'changelog' };
+  W.addEventListener('popstate', function () {
+    var q = qp(); if (!q) return;
+    var p = q.get('p') || '', b = BTN[p];
+    if (p === 'landing' || (!p && !q.get('sid'))) { press('.st-key-rail_brand button') || press('.st-key-drawer_brand button'); return; }
+    if (b) { press('.st-key-rail_' + b + ' button') || press('.st-key-drawer_' + b + ' button'); }
+    else if (p === 'export') { press('.st-key-top_export button'); }
+  });
   function searchBox() { return D.querySelector('.st-key-home_q input') || D.querySelector('.st-key-lp_q input'); }
   // KVI2 R3-9 (item 54): readable names of icon-only buttons (the map is drawn by app/wb/rail.aria)
   function aria() {
@@ -78,13 +106,30 @@ _JS = r"""
       D.querySelectorAll(p[0]).forEach(function (b) { if (b.getAttribute('aria-label') !== p[1]) b.setAttribute('aria-label', p[1]); });
     });
   }
+  var sessTold = false;
+  function sessGone() {  // KVI2 R3-10 (1-C 38)
+    var e = D.getElementById('kvi-sess'); if (!e || sessTold) return;
+    var n = +(e.dataset.n || 0), k = 'kvi_had_sessions';
+    try {
+      if (n > 0) { W.sessionStorage.setItem(k, '1'); return; }
+      if (W.sessionStorage.getItem(k) === '1') {
+        W.sessionStorage.removeItem(k); sessTold = true;
+        var b = D.createElement('div'); b.className = 'kvi-copied'; b.setAttribute('role', 'status'); b.textContent = e.dataset.msg || '';
+        D.body.appendChild(b); W.setTimeout(function () { b.remove(); }, 6000);
+      }
+    } catch (x) { /* storage off */ }
+  }
   function watch() {
     scrollMark();
+    sessGone();
+    var cp = D.querySelector('[data-kv-closepop]:not([data-kv-done])');
+    if (cp) { cp.setAttribute('data-kv-done', '1'); closePopups(); }
     aria();
     if (W.__kviFocus) { var q = searchBox(); if (q) { W.__kviFocus = 0; toTop(); q.focus(); } }
     var s = S(), b = D.querySelector('.st-key-kpiband') || D.querySelector('.st-key-wstop');
     D.body.classList.toggle('kvi-nokpi', !D.querySelector('.st-key-kpiband'));
-    if (s.page && s.page !== lastPage) { if (lastPage !== null) { toTop(); collapse(); } lastPage = s.page; }
+    var pk = pageKey();
+    if (pk !== lastPage) { if (lastPage !== null) { toTop(); collapse(); closePopups(); dropHash(); } lastPage = pk; }
     if (s.bar !== '1' || !b) { D.body.classList.remove('kvi-mini'); collapse(); }
     if (b !== band) {
       if (io) io.disconnect();
@@ -120,9 +165,11 @@ _JS = r"""
     var r = t.getBoundingClientRect(), M = 6, E = 4;
     b.style.position = 'fixed'; b.style.transform = 'none'; b.style.bottom = 'auto'; b.style.right = 'auto';
     b.style.left = '0px'; b.style.top = '0px';
-    var bw = b.offsetWidth, bh = b.offsetHeight, top = r.top - bh - M;
-    if (top < E) top = r.bottom + M;
-    if (top + bh > W.innerHeight - E) top = Math.max(E, Math.min(r.top - bh - M, W.innerHeight - bh - E));
+    // KVI2 R3-10 (1-B 33, 1-C 67): below the mark first (above, it covered the rows, the status band and the head);
+    // above only when there is no room below
+    var bw = b.offsetWidth, bh = b.offsetHeight, top = r.bottom + M;
+    if (top + bh > W.innerHeight - E) top = r.top - bh - M;
+    if (top < E) top = Math.max(E, Math.min(r.bottom + M, W.innerHeight - bh - E));
     var left = Math.max(E, Math.min(r.left + r.width / 2 - bw / 2, W.innerWidth - bw - E));
     b.style.top = top + 'px'; b.style.left = left + 'px';
   }
@@ -164,8 +211,10 @@ _JS = r"""
       if (press('.st-key-rail_' + id + ' button') || press('.st-key-drawer_' + id + ' button')) e.preventDefault();
       return;
     }
+    if (e.key === '?' || (e.key === '/' && e.shiftKey) || (e.code === 'Slash' && e.shiftKey)) {
+      e.preventDefault(); if (!(press('.st-key-rail_keys button') || press('.st-key-drawer_keys button'))) toggleHelp(); return;
+    }
     if (e.key === '/') { e.preventDefault(); focusSearch(); return; }
-    if (e.key === '?') { e.preventDefault(); toggleHelp(); return; }
     if (e.key === 'Escape') { hideHelp(); collapse(); return; }
     if (e.key === 'j' || e.key === 'J') { e.preventDefault(); moveJ(1); return; }
     if (e.key === 'k' || e.key === 'K') { e.preventDefault(); moveJ(-1); return; }
@@ -174,6 +223,8 @@ _JS = r"""
   function guard(e) { if (+(S().dirty || 0) > 0) { e.preventDefault(); e.returnValue = ''; return ''; } }
   W.addEventListener('beforeunload', guard);
   try { if (W.top && W.top !== W) W.top.addEventListener('beforeunload', guard); } catch (err) { /* another origin */ }
+  __SUGGEST__
+  (function () { if (D.getElementById('kvi-sg-css')) return; var s = D.createElement('style'); s.id = 'kvi-sg-css'; s.textContent = __SGCSS__; D.head.appendChild(s); })();
   watch();
 })();
 """
@@ -197,7 +248,13 @@ def inject() -> None:
     """Zero-height iframe that puts the script into the app document once per VERSION."""
     import json
 
-    js = _JS.replace("__HELP__", json.dumps(_help_html(), ensure_ascii=False))
+    from app.wb import suggest
+
+    js = (
+        _JS.replace("__HELP__", json.dumps(_help_html(), ensure_ascii=False))
+        .replace("__SUGGEST__", suggest.JS)
+        .replace("__SGCSS__", json.dumps(suggest.css(), ensure_ascii=False))
+    )
     v = json.dumps(VERSION)
     boot = (
         f"(function(){{var P=window.parent;if(P.__kvi==={v})return;P.__kvi={v};"

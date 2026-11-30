@@ -1,0 +1,3275 @@
+{
+"source": "DART 기업개황 corp_name_eng (OpenDART company.json); 별칭은 config/name_aliases.yaml",
+"made": "2026-12-01",
+"companies": {
+"000370": {
+"name": "한화손해보험",
+"en": "Hanwha General Insurance Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"000650": {
+"name": "천일고속",
+"en": "CHUNIL EXPRESS CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"000720": {
+"name": "현대건설",
+"en": "HYUNDAI ENGINEERING & CONSTRUCTION CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"000810": {
+"name": "삼성화재",
+"en": "SAMSUNG FIRE & MARINE INSURANCE CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001060": {
+"name": "JW중외제약",
+"en": "JW PHARMACEUTICAL",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001120": {
+"name": "LX인터내셔널",
+"en": "LX INTERNATIONAL CORP.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001390": {
+"name": "KG케미칼",
+"en": "KG Chemical Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001450": {
+"name": "현대해상",
+"en": "HYUNDAIMARINE&FIREINSURANCECO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001460": {
+"name": "BYC",
+"en": "BYC CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"001500": {
+"name": "현대차증권",
+"en": "HYUNDAI MOTOR SECURITIES CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"002460": {
+"name": "HS화성",
+"en": "HS HWASUNG CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"002790": {
+"name": "아모레퍼시픽홀딩스",
+"en": "AMOREPACIFIC Holdings Corp.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"002990": {
+"name": "금호건설",
+"en": "KUMHO Engineering & Construction Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003070": {
+"name": "코오롱글로벌",
+"en": "KolonGlobalCorporation CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003090": {
+"name": "대웅",
+"en": "DAEWOONG CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003100": {
+"name": "선광",
+"en": "SUN KWANG Co.,Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003200": {
+"name": "일신방직",
+"en": "ILSHIN SPINNING CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003220": {
+"name": "대원제약",
+"en": "DAEWON PHARMACEUTICAL CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"003480": {
+"name": "한진중공업홀딩스",
+"en": "HANJIN HEAVY IND. & CONST. HOLDINGS CO., LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"004250": {
+"name": "NPC",
+"en": "National Plastic Company Limited",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"004490": {
+"name": "세방전지",
+"en": "SEBANG GLOBAL BATTERY CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"006040": {
+"name": "동원산업",
+"en": "DONGWON INDUSTRIES CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"007690": {
+"name": "국도화학",
+"en": "KUKDO CHEMICAL CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"007700": {
+"name": "F&F홀딩스",
+"en": "F&F Holdings Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"008350": {
+"name": "남선알미늄",
+"en": "NAMSUN ALUMINIUM CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"010780": {
+"name": "아이에스동서",
+"en": "IS DONGSEO CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"011040": {
+"name": "경동제약",
+"en": "KyungdongPharm",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"011070": {
+"name": "LG이노텍",
+"en": "LG INNOTEK CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"011210": {
+"name": "현대위아",
+"en": "HYUNDAI WIA",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"011760": {
+"name": "현대코퍼레이션",
+"en": "HYUNDAI CORPORATION",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"012450": {
+"name": "한화에어로스페이스",
+"en": "HANWHA AEROSPACE CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"012750": {
+"name": "에스원",
+"en": "S-1 CORPORATION",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"012800": {
+"name": "대창",
+"en": "DAECHANG Co.,Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"013520": {
+"name": "화승코퍼레이션",
+"en": "Hwaseung Corporation CO., LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"014830": {
+"name": "유니드",
+"en": "UNID CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"015890": {
+"name": "태경산업",
+"en": "TAEKYUNG INDUSTRIAL CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"016360": {
+"name": "삼성증권",
+"en": "SAMSUNG SECURITIES CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"016740": {
+"name": "두올",
+"en": "DUAL",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"016880": {
+"name": "웅진",
+"en": "WOONGJIN CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"017510": {
+"name": "세명전기",
+"en": "SemyungElectricMachinery",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"017800": {
+"name": "현대엘리베이터",
+"en": "HYUNDAI ELEVATOR CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"017960": {
+"name": "한국카본",
+"en": "HANKUK CARBON CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"018250": {
+"name": "애경산업",
+"en": "Aekyung Industrial Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"018310": {
+"name": "삼목에스폼",
+"en": "SAMMOK S-FORM CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"022100": {
+"name": "포스코DX",
+"en": "POSCO DX COMPANY LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"026890": {
+"name": "스틱인베스트먼트",
+"en": "STIC Investments, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"028300": {
+"name": "HLB",
+"en": "HLB Co.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"030000": {
+"name": "제일기획",
+"en": "Cheil Worldwide Inc",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"032190": {
+"name": "다우데이타",
+"en": "DAOU DATA CORP.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"033530": {
+"name": "SJG세종",
+"en": "SJG SEJONG CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"034120": {
+"name": "SBS",
+"en": "SEOUL BROADCASTING SYSTEM",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"034810": {
+"name": "해성산업",
+"en": "Haesung Industrial Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"035080": {
+"name": "그래디언트",
+"en": "Gradiant Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"035600": {
+"name": "KG이니시스",
+"en": "KGINICIS CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"035610": {
+"name": "솔본",
+"en": "SOLBORN, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"035720": {
+"name": "카카오",
+"en": "Kakao Corp.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"036030": {
+"name": "케이티알파",
+"en": "kt alpha Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"036200": {
+"name": "유니셈",
+"en": "UNION SEMICONDUCTOR EQUIPMENT  CO.,LTD;",
+"aliases": [
+"UNISEM"
+],
+"src": "DART company.json corp_name_eng"
+},
+"036570": {
+"name": "NC",
+"en": "NC Corporation",
+"aliases": [
+"NCSOFT",
+"엔씨소프트"
+],
+"src": "DART company.json corp_name_eng"
+},
+"036930": {
+"name": "주성엔지니어링",
+"en": "JUSUNG ENGINEERING Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"037460": {
+"name": "삼지전자",
+"en": "SAMJI ELECTRONICS CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"037710": {
+"name": "광주신세계",
+"en": "GwangjuShinsegae. Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"038540": {
+"name": "상상인",
+"en": "Sangsangin Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"041190": {
+"name": "우리기술투자",
+"en": "Woori Technology Investment Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"041510": {
+"name": "에스엠",
+"en": "SM ENTERTAINMENT CO., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"041520": {
+"name": "이엘씨",
+"en": "ELC Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"044820": {
+"name": "코스맥스비티아이",
+"en": "COSMAX BTI, INC.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"047310": {
+"name": "파워로직스",
+"en": "POWER LOGICS",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"051370": {
+"name": "인터플렉스",
+"en": "INTERFLEX CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"051910": {
+"name": "LG화학",
+"en": "LG CHEM LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"052020": {
+"name": "에스티큐브",
+"en": "STCUBE",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"052710": {
+"name": "아모텍",
+"en": "Amotech Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"053210": {
+"name": "스카이라이프",
+"en": "KT Skylife Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"054950": {
+"name": "제이브이엠",
+"en": "JVMCO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"059090": {
+"name": "미코",
+"en": "MiCo Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"060150": {
+"name": "인선이엔티",
+"en": "INSUN ENVIRONMENTAL NEW TECHNOLOGY CO.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"060370": {
+"name": "LS마린솔루션",
+"en": "LS Marine Solution Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"064290": {
+"name": "인텍플러스",
+"en": "INTEKPLUS CO., LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"064550": {
+"name": "바이오니아",
+"en": "BIONEERCORPORATION",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"066620": {
+"name": "국보디자인",
+"en": "KUKBO DESIGN",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"069620": {
+"name": "대웅제약",
+"en": "DAEWOONG PHARMA",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"071050": {
+"name": "한국금융지주",
+"en": "Korea Investment Holdings Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"071320": {
+"name": "지역난방공사",
+"en": "KOREA DISTRICT HEATING CORPORATION",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"072870": {
+"name": "메가스터디",
+"en": "MegaStudyCo.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"078070": {
+"name": "유비쿼스홀딩스",
+"en": "Ubiquoss Holdings Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"078600": {
+"name": "대주전자재료",
+"en": "DaejooElectronicMaterialsCo.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"080580": {
+"name": "오킨스전자",
+"en": "OKins Electronics Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"081660": {
+"name": "미스토홀딩스",
+"en": "Misto Holdings Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"082270": {
+"name": "젬백스",
+"en": "GemVax & KAEL Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"082920": {
+"name": "비츠로셀",
+"en": "VITZROCELL Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"084110": {
+"name": "휴온스글로벌",
+"en": "Huons Global Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"089010": {
+"name": "켐트로닉스",
+"en": "CHEMTRONICSCo.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"089600": {
+"name": "KT나스미디어",
+"en": "kt nasmedia Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"090430": {
+"name": "아모레퍼시픽",
+"en": "AMOREPACIFIC CORP.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"092070": {
+"name": "디엔에프",
+"en": "DNFCo.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"092730": {
+"name": "네오팜",
+"en": "NeopharmCO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"092790": {
+"name": "넥스틸",
+"en": "NEXTEEL CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"093370": {
+"name": "후성",
+"en": "FOOSUNG CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"094840": {
+"name": "슈프리마에이치큐",
+"en": "Suprema HQ Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"095700": {
+"name": "제넥신",
+"en": "Genexine, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"096530": {
+"name": "씨젠",
+"en": "SEEGENE, INC.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"096770": {
+"name": "SK이노베이션",
+"en": "SK Innovation Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"100790": {
+"name": "미래에셋벤처투자",
+"en": "Mirae Asset Venture Investment Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"100840": {
+"name": "SNT에너지",
+"en": "SNTEnergy Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"102260": {
+"name": "동성케미컬",
+"en": "DONGSUNG CHEMICAL Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"102460": {
+"name": "이연제약",
+"en": "REYON PHARMACEUTICAL CO., LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"114190": {
+"name": "강원에너지",
+"en": "KANGWON ENERGY Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"114840": {
+"name": "아이패밀리에스씨",
+"en": "iFamilySC Co,. Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"119830": {
+"name": "아이텍",
+"en": "ITEK, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"120110": {
+"name": "코오롱인더",
+"en": "KOLON INDUSTRIES, INC.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"122870": {
+"name": "와이지엔터테인먼트",
+"en": "YG Entertainment Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"123890": {
+"name": "한국자산신탁",
+"en": "KOREA ASSET IN TRUST Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"125210": {
+"name": "아모그린텍",
+"en": "AMOGREENTECH Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"126730": {
+"name": "코칩",
+"en": "KORCHIP CORPORATION",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"134580": {
+"name": "탑코미디어",
+"en": "Topco Media Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"137310": {
+"name": "에스디바이오센서",
+"en": "SD BIOSENSOR  INC.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"138360": {
+"name": "앤로보틱스",
+"en": "NRobotics Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"138610": {
+"name": "나이벡",
+"en": "NIBEC CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"138930": {
+"name": "BNK금융지주",
+"en": "BNK Financial Group Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"143160": {
+"name": "아이디스",
+"en": "INTELLIGENT DIGITAL INTEGRATED SECURITY CO., LTD.",
+"aliases": [
+"IDIS"
+],
+"src": "DART company.json corp_name_eng"
+},
+"147830": {
+"name": "제룡산업",
+"en": "CHERYONG INDUSTRIAL CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"149950": {
+"name": "아바텍",
+"en": "AVATEC CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"159010": {
+"name": "아스플로",
+"en": "ASFLOW CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"160980": {
+"name": "싸이맥스",
+"en": "CYMECHS Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"161890": {
+"name": "한국콜마",
+"en": "KOLMAR KOREA CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"175330": {
+"name": "JB금융지주",
+"en": "JB FINANCIAL GROUP CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"185750": {
+"name": "종근당",
+"en": "Chong Kun Dang Pharmaceutical Corp.",
+"aliases": [
+"CKD"
+],
+"src": "DART company.json corp_name_eng"
+},
+"192440": {
+"name": "슈피겐코리아",
+"en": "Spigen Korea Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"199800": {
+"name": "툴젠",
+"en": "ToolGen Incorporated",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"200130": {
+"name": "콜마비앤에이치",
+"en": "KolmarBNH Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"203650": {
+"name": "드림시큐리티",
+"en": "Dream Security Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"204270": {
+"name": "제이앤티씨",
+"en": "JNTC CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"204620": {
+"name": "글로벌텍스프리",
+"en": "Global Tax Free Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"213420": {
+"name": "덕산네오룩스",
+"en": "DUK SAN NEOLUX CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"213500": {
+"name": "한솔제지",
+"en": "Hansol Paper Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"214370": {
+"name": "케어젠",
+"en": "CAREGEN CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"214430": {
+"name": "아이쓰리시스템",
+"en": "i3system Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"215200": {
+"name": "메가스터디교육",
+"en": "MegaStudyEdu Co. Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"217730": {
+"name": "강스템바이오텍",
+"en": "KANGSTEM BIOTECH CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"219130": {
+"name": "타이거일렉",
+"en": "TIGER ELEC CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"220100": {
+"name": "퓨쳐켐",
+"en": "FutureChem Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"222080": {
+"name": "SFA넥셀",
+"en": "SFA NEXEL Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"227840": {
+"name": "현대코퍼레이션홀딩스",
+"en": "HYUNDAI CORPORATION HOLDINGS Co.,Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"228850": {
+"name": "레이언스",
+"en": "RAYENCE CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"237880": {
+"name": "클리오",
+"en": "CLIO Cosmetics Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"241710": {
+"name": "코스메카코리아",
+"en": "COSMECCA KOREA CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"246710": {
+"name": "티앤알바이오팹",
+"en": "T&R Biofab Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"248070": {
+"name": "솔루엠",
+"en": "SOLUM CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"265740": {
+"name": "엔에프씨",
+"en": "NFC Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"267290": {
+"name": "경동도시가스",
+"en": "KYUNGDONG CITY GAS CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"267320": {
+"name": "나인테크",
+"en": "Naintech. CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"268280": {
+"name": "미원에스씨",
+"en": "Miwon Specialty Chemical Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"271940": {
+"name": "일진하이솔루스",
+"en": "ILJIN HYSOLUS Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"272210": {
+"name": "한화시스템",
+"en": "HANWHA SYSTEMS Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"278280": {
+"name": "천보",
+"en": "Chunbo Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"285130": {
+"name": "SK케미칼",
+"en": "SK Chemicals Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"285490": {
+"name": "노바텍",
+"en": "NOVATECH Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"290690": {
+"name": "아리바이오홀딩스",
+"en": "ARIBIO Holdings Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"293580": {
+"name": "나우IB",
+"en": "NAU IB Capital",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"297090": {
+"name": "씨에스베어링",
+"en": "CS BEARING Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"298020": {
+"name": "효성티앤씨",
+"en": "Hyosung TNC Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"298380": {
+"name": "에이비엘바이오",
+"en": "ABL Bio Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"298690": {
+"name": "에어부산",
+"en": "Air Busan Co., Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"302440": {
+"name": "SK바이오사이언스",
+"en": "SK Bioscience Co.,Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"307950": {
+"name": "현대오토에버",
+"en": "HYUNDAI AUTOEVER CORPORATION.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"314130": {
+"name": "지놈앤컴퍼니",
+"en": "Genome&Company",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"316140": {
+"name": "우리금융지주",
+"en": "Woori Financial Group Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"327260": {
+"name": "RF머트리얼즈",
+"en": "RF Materials Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"338220": {
+"name": "뷰노",
+"en": "VUNO, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"344820": {
+"name": "KCC글라스",
+"en": "KCC GLASS Corporation",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"348340": {
+"name": "뉴로메카",
+"en": "Neuromeka Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"353810": {
+"name": "이지바이오",
+"en": "EASY BIO, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"356680": {
+"name": "엑스게이트",
+"en": "AXGATE Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"375500": {
+"name": "DL이앤씨",
+"en": "DL E&C CO.,LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"377300": {
+"name": "카카오페이",
+"en": "kakaopay Corp.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"382800": {
+"name": "지앤비에스 에코",
+"en": "GnBS eco Co.,Ltd",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"383310": {
+"name": "에코프로에이치엔",
+"en": "ECOPRO HN CO., LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"388790": {
+"name": "라이콤",
+"en": "LiComm Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"394280": {
+"name": "오픈엣지테크놀로지",
+"en": "Openedges Technology, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"403550": {
+"name": "쏘카",
+"en": "SOCAR, Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"405100": {
+"name": "큐알티",
+"en": "Quality Reliability Technology Inc.",
+"aliases": [
+"QRT"
+],
+"src": "DART company.json corp_name_eng"
+},
+"417500": {
+"name": "제이아이테크",
+"en": "JI-TECH Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"418550": {
+"name": "제이오",
+"en": "JEIO Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"419530": {
+"name": "SAMG엔터",
+"en": "SAMG ENTERTAINMENT CO.,LTD",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"443670": {
+"name": "에스피소프트",
+"en": "SPSoft Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"445180": {
+"name": "퓨릿",
+"en": "Purit Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"454910": {
+"name": "두산로보틱스",
+"en": "Doosan Robotics Inc.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"455900": {
+"name": "엔젤로보틱스",
+"en": "ANGEL ROBOTICS Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"462520": {
+"name": "조선내화",
+"en": "Chosun Refractories Co., Ltd.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+},
+"472850": {
+"name": "폰드그룹",
+"en": "POND GROUP CO., LTD.",
+"aliases": [],
+"src": "DART company.json corp_name_eng"
+}
+},
+"peers": {
+"00101433": {
+"name": "경농",
+"en": "KYUNGNONG CORPORATION"
+},
+"00101488": {
+"name": "경동나비엔",
+"en": "KYUNG DONG NAVIEN CO.,LTD"
+},
+"00101628": {
+"name": "경방",
+"en": "KYUNGBANG LTD"
+},
+"00102432": {
+"name": "계룡건설",
+"en": "KYE-RYONG CONSTRUCTION INDUSTRIAL CO.,LTD"
+},
+"00103006": {
+"name": "고려제강",
+"en": "KISWIRE CO.,LTD"
+},
+"00103042": {
+"name": "KCTC",
+"en": "KCTC"
+},
+"00103592": {
+"name": "광동제약",
+"en": "KWANGDONG PHARMACEUTICAL CO.,LTD"
+},
+"00104388": {
+"name": "국도화학",
+"en": "KUKDO CHEMICAL CO.,LTD"
+},
+"00105271": {
+"name": "KCC",
+"en": "KCC Corporation"
+},
+"00105466": {
+"name": "KCC건설",
+"en": "KCC ENGINEERING & CONSTRUCTION CO., LTD."
+},
+"00105961": {
+"name": "LG이노텍",
+"en": "LG INNOTEK CO., LTD."
+},
+"00106368": {
+"name": "금호석유화학",
+"en": "KUMHO PETRO CHEMICAL CO.,LTD"
+},
+"00107066": {
+"name": "남광토건",
+"en": "NAMKWANG ENGINEERING & CONSTRUCTION CO.,LTD"
+},
+"00107613": {
+"name": "이수페타시스",
+"en": "ISUPETASYS CO.,LTD"
+},
+"00109161": {
+"name": "태경케미컬",
+"en": "TAEKYUNG CHEMICAL CO.,LTD"
+},
+"00109286": {
+"name": "대동",
+"en": "DAEDONG CORPORATION"
+},
+"00109310": {
+"name": "대동기어",
+"en": "DaedongGear"
+},
+"00109587": {
+"name": "대륙제관",
+"en": "DaeryukCan"
+},
+"00109718": {
+"name": "사조대림",
+"en": "SAJODAERIM CORPORATION"
+},
+"00109754": {
+"name": "대림바스",
+"en": "DAELIM BATH CO.,LTD."
+},
+"00110431": {
+"name": "JW신약",
+"en": "JW SHINYAK CORPORATION"
+},
+"00110608": {
+"name": "DSR",
+"en": "DSR CORP"
+},
+"00111193": {
+"name": "대양전기공업",
+"en": "DAEYANG ELECTRIC CO.,LTD"
+},
+"00111874": {
+"name": "대원산업",
+"en": "Daewonsanup"
+},
+"00111999": {
+"name": "대원제약",
+"en": "DAEWON PHARMACEUTICAL CO.,LTD"
+},
+"00112165": {
+"name": "디아이씨",
+"en": "DAE-IL Corporation"
+},
+"00112679": {
+"name": "대창단조",
+"en": "DAECHANG FORGING CO.,LTD"
+},
+"00113128": {
+"name": "대한약품",
+"en": "DaehanPharmaceutical"
+},
+"00113234": {
+"name": "대한제당",
+"en": "TS CORPORATION"
+},
+"00113526": {
+"name": "대한항공",
+"en": "KOREAN AIR LINES CO.,LTD"
+},
+"00114808": {
+"name": "동국제약",
+"en": "DongKookPharmaceuticalCo.,Ltd."
+},
+"00115065": {
+"name": "동남합성",
+"en": "DONGNAMCHEMICALCO.,LTE."
+},
+"00115287": {
+"name": "동방",
+"en": "DONGBANG TRANSPORT & LOGISTICS CO.,LTD"
+},
+"00115676": {
+"name": "KG스틸",
+"en": "KG DONGBUSTEEL CO., LTD."
+},
+"00115977": {
+"name": "아이에스동서",
+"en": "IS DONGSEO CO., LTD."
+},
+"00116949": {
+"name": "DN오토모티브",
+"en": "DN AUTOMOTIVE CORPORATION"
+},
+"00117027": {
+"name": "알루코",
+"en": "ALUKO CO.,LTD."
+},
+"00117966": {
+"name": "동원개발",
+"en": "DongwonDevelopment"
+},
+"00118804": {
+"name": "동진쎄미켐",
+"en": "DONGJIN SEMICHEM CO., LTD."
+},
+"00118965": {
+"name": "티에이치엔",
+"en": "THN CORPORATION"
+},
+"00119195": {
+"name": "동화약품",
+"en": "DONGWHA PHARM.CO.,LTD"
+},
+"00119672": {
+"name": "두올",
+"en": "DUAL"
+},
+"00120526": {
+"name": "롯데쇼핑",
+"en": "LOTTE SHOPPING CO.,LTD."
+},
+"00121686": {
+"name": "엠케이전자",
+"en": "MKElectron"
+},
+"00121932": {
+"name": "미원상사",
+"en": "MIWON COMMERCIAL CO.,LTD"
+},
+"00122472": {
+"name": "PKC",
+"en": "PKC Co., Ltd."
+},
+"00122481": {
+"name": "태경비케이",
+"en": "TAEKYUNG BK CO.,LTD."
+},
+"00122737": {
+"name": "팬오션",
+"en": "Pan Ocean Co., Ltd."
+},
+"00122898": {
+"name": "벽산",
+"en": "BYUKSAN CORPORATION"
+},
+"00123143": {
+"name": "보령",
+"en": "Boryung Corporation"
+},
+"00125150": {
+"name": "SGC에너지",
+"en": "SGC Energy Co.,Ltd."
+},
+"00125488": {
+"name": "삼륭물산",
+"en": "Samryoong"
+},
+"00125521": {
+"name": "에스엘",
+"en": "SL CORPORATION"
+},
+"00125646": {
+"name": "삼목에스폼",
+"en": "SAMMOK S-FORM CO.,LTD."
+},
+"00125938": {
+"name": "삼보판지",
+"en": "SAMBO CORRUGATED BOARD CO.,LTD."
+},
+"00126186": {
+"name": "삼성에스디에스",
+"en": "SAMSUNG SDS CO., LTD."
+},
+"00126201": {
+"name": "삼성공조",
+"en": "SAMSUNG CLIMATE CONTROL CO.,LTD"
+},
+"00126308": {
+"name": "삼성E&A",
+"en": "SAMSUNG E&A CO.,LTD"
+},
+"00126955": {
+"name": "삼양식품",
+"en": "Samyang Foods Inc."
+},
+"00127167": {
+"name": "삼영무역",
+"en": "SAMYUNG TRADING CO.,LTD"
+},
+"00127200": {
+"name": "삼영전자",
+"en": "SAMYOUNG ELECTRONICS CO.,LTD"
+},
+"00127936": {
+"name": "삼일기업공사",
+"en": "SAMIL ENTERPRISE CO., LTD."
+},
+"00127954": {
+"name": "CJ프레시웨이",
+"en": "CJ Freshway Corporation"
+},
+"00128111": {
+"name": "포스코엠텍",
+"en": "POSCO M-TECH CO.,LTD."
+},
+"00128412": {
+"name": "삼진제약",
+"en": "SAMJIN PHARMACEUTICAL CO.,LTD"
+},
+"00128546": {
+"name": "삼천당제약",
+"en": "SAM CHUN DANG PHARM CO. LTD"
+},
+"00128555": {
+"name": "삼천리",
+"en": "SAMCHULLY CO.,LTD"
+},
+"00128661": {
+"name": "에스에이엠티",
+"en": "SAMT CO.,LTD."
+},
+"00128980": {
+"name": "삼호개발",
+"en": "SAMHO DEVELOPMENT CO"
+},
+"00129235": {
+"name": "삼화왕관",
+"en": "SAMHWA CROWN & CLOSURE CO.,LTD"
+},
+"00129271": {
+"name": "삼화전기",
+"en": "SAMWHA ELECTRIC CO.,LTD"
+},
+"00129350": {
+"name": "삼화콘덴서",
+"en": "SAMWHA CAPACITOR CO.,LTD"
+},
+"00129387": {
+"name": "SP삼화",
+"en": "SP SAMHWA CO., LTD."
+},
+"00129679": {
+"name": "녹십자",
+"en": "GC Biopharma Corp."
+},
+"00129989": {
+"name": "코스모신소재",
+"en": "COSMO ADVANCED MATERIALS & TECHNOLOGY CO., LTD"
+},
+"00131692": {
+"name": "서흥",
+"en": "SUHEUNG CO.,LTD."
+},
+"00131780": {
+"name": "SK네트웍스",
+"en": "SKNetworksCompanyLimited"
+},
+"00132202": {
+"name": "선진뷰티사이언스",
+"en": "SUNJIN BEAUTY SCIENCE CO., LTD."
+},
+"00132804": {
+"name": "성신양회",
+"en": "SUNGSHIN CEMENT CO.,LTD."
+},
+"00132992": {
+"name": "성우하이텍",
+"en": "SUNGWOO HITECH CO., LTD"
+},
+"00133751": {
+"name": "세명전기",
+"en": "SemyungElectricMachinery"
+},
+"00133812": {
+"name": "세방",
+"en": "SEBANG CO., LTD"
+},
+"00133858": {
+"name": "세방전지",
+"en": "SEBANG GLOBAL BATTERY CO.,LTD"
+},
+"00133876": {
+"name": "세보엠이씨",
+"en": "SEBO MANUFACTURING ENGINEERING CORPORATION"
+},
+"00134316": {
+"name": "세원정공",
+"en": "SEWON PRECISION INDUSTRY CO.,LTD"
+},
+"00134477": {
+"name": "SNT다이내믹스",
+"en": "SNT DYNAMICS CO.,Ltd"
+},
+"00134510": {
+"name": "SJG세종",
+"en": "SJG SEJONG CO.,LTD"
+},
+"00134963": {
+"name": "송원산업",
+"en": "SONGWON INDUSTRIAL CO.,LTD"
+},
+"00135467": {
+"name": "승일",
+"en": "SEUNG IL Corporation"
+},
+"00135777": {
+"name": "신대양제지",
+"en": "SHINDAEYANG PAPER CO.,LTD"
+},
+"00136086": {
+"name": "무림페이퍼",
+"en": "MOORIM PAPER CO.,LTD"
+},
+"00136378": {
+"name": "신세계",
+"en": "SHINSEGAE Inc."
+},
+"00136624": {
+"name": "신영와코루",
+"en": "SHINYOUNG WACOAL INC"
+},
+"00136864": {
+"name": "신원",
+"en": "SHINWON CORPORATION"
+},
+"00137234": {
+"name": "모베이스전자",
+"en": "MOBASE ELECTRONICS CO.,LTD."
+},
+"00138190": {
+"name": "GS글로벌",
+"en": "GS Global Corp."
+},
+"00138260": {
+"name": "SIMPAC",
+"en": "SIMPACInc"
+},
+"00138279": {
+"name": "S-Oil",
+"en": "S-Oil Corporation"
+},
+"00138446": {
+"name": "아가방컴퍼니",
+"en": "AGABANG&COMPANY"
+},
+"00138729": {
+"name": "아세아제지",
+"en": "ASIA PAPER MANUFACTURING CO.,LTD"
+},
+"00139205": {
+"name": "안국약품",
+"en": "AHN-GOOK PHARMACEUTICAL Co., Ltd."
+},
+"00139454": {
+"name": "애경산업",
+"en": "Aekyung Industrial Co., Ltd."
+},
+"00139719": {
+"name": "와이지-원",
+"en": "YG-1 CO.,LTD"
+},
+"00140168": {
+"name": "HS애드",
+"en": "HS Ad Inc."
+},
+"00140779": {
+"name": "영보화학",
+"en": "YOUNGBO CHEMICAL CO.,LTD"
+},
+"00140858": {
+"name": "와이엠",
+"en": "YM CO., LTD."
+},
+"00140946": {
+"name": "한솔로지스틱스",
+"en": "Hansol Logistics CO., Ltd"
+},
+"00140955": {
+"name": "한솔케미칼",
+"en": "Hansol Chemical Co., Ltd"
+},
+"00141149": {
+"name": "영진약품",
+"en": "YUNGJIN PHARM. CO., LTD"
+},
+"00141389": {
+"name": "KZ정밀",
+"en": "KZ Precision Corporation"
+},
+"00141556": {
+"name": "오로라",
+"en": "AURORA WORLD Corporation"
+},
+"00141608": {
+"name": "오리엔탈정공",
+"en": "ORIENTAL PRECISION & ENGINEERING CO.,LTD."
+},
+"00141671": {
+"name": "오리콤",
+"en": "ORICOM Inc"
+},
+"00143794": {
+"name": "원림",
+"en": "WONLIM CORPORATION"
+},
+"00144012": {
+"name": "원풍",
+"en": "WonpoongCorporation"
+},
+"00144164": {
+"name": "SK가스",
+"en": "SK GAS LTD"
+},
+"00144395": {
+"name": "동서",
+"en": "DONG SUH COMPANIES INC."
+},
+"00144650": {
+"name": "유신",
+"en": "Yooshin Engineering Corporation"
+},
+"00145109": {
+"name": "유한양행",
+"en": "YUHAN CORPORATION"
+},
+"00145163": {
+"name": "파미셀",
+"en": "Pharmicell Co.,Ltd."
+},
+"00145464": {
+"name": "이구산업",
+"en": "LEEKU INDUSTRIAL CO.,LTD"
+},
+"00145862": {
+"name": "인천도시가스",
+"en": "INCHON CITY GAS"
+},
+"00148276": {
+"name": "제일기획",
+"en": "Cheil Worldwide Inc"
+},
+"00148461": {
+"name": "제일연마",
+"en": "CHEIL GRINDING WHEEL IND CO.,LTD"
+},
+"00148470": {
+"name": "제일일렉트릭",
+"en": "CHEIL ELECTRIC CO.,LTD."
+},
+"00148522": {
+"name": "퍼스텍",
+"en": "FIRSTEC CO.,LTD."
+},
+"00149947": {
+"name": "JW중외제약",
+"en": "JW PHARMACEUTICAL"
+},
+"00150165": {
+"name": "브이티",
+"en": "VT Co., Ltd."
+},
+"00150439": {
+"name": "진양산업",
+"en": "CHIN YANG INDUSTRY CO.,LTD."
+},
+"00151128": {
+"name": "모토닉",
+"en": "MOTONIC CORPORATION"
+},
+"00152783": {
+"name": "코메론",
+"en": "KOMELON CORPORATION"
+},
+"00153755": {
+"name": "태양금속",
+"en": "TAEYANG METAL INDUSTRIAL CO.,LTD"
+},
+"00154329": {
+"name": "TP",
+"en": "TP Inc."
+},
+"00154718": {
+"name": "비츠로셀",
+"en": "VITZROCELL Co.,Ltd."
+},
+"00155212": {
+"name": "포스코DX",
+"en": "POSCO DX COMPANY LTD."
+},
+"00155638": {
+"name": "피에스텍",
+"en": "PS Tec. Co., Ltd."
+},
+"00156488": {
+"name": "휴스틸",
+"en": "HUSTEEL CO.,LTD"
+},
+"00156691": {
+"name": "한국공항",
+"en": "KOREA AIRPORT SERVICE CO.,LTD"
+},
+"00157070": {
+"name": "한국단자",
+"en": "KOREA ELECTRIC TERMINAL CO.,LTD"
+},
+"00157636": {
+"name": "케이피에프",
+"en": "KPF"
+},
+"00157681": {
+"name": "롯데정밀화학",
+"en": "LOTTE Fine Chemical Co., Ltd."
+},
+"00157991": {
+"name": "한국석유",
+"en": "KOREA PETROLEUM INDUSTRIES COMPANY"
+},
+"00158024": {
+"name": "KBI메탈",
+"en": "KBI METAL CO., LTD."
+},
+"00158307": {
+"name": "롯데하이마트",
+"en": "LOTTE Himart Co.,Ltd"
+},
+"00158325": {
+"name": "NICE평가정보",
+"en": "NICE Information Service Co., Ltd."
+},
+"00158501": {
+"name": "에스원",
+"en": "S-1 CORPORATION"
+},
+"00158565": {
+"name": "한국알콜",
+"en": "KoreaAlcoholIndustrial"
+},
+"00158963": {
+"name": "유나이티드제약",
+"en": "KOREA UNITED PHARM INC"
+},
+"00159023": {
+"name": "SK텔레콤",
+"en": "SK TELECOM CO.,LTD"
+},
+"00159209": {
+"name": "한전기술",
+"en": "KEPCO Engineering & Construction Company, Inc"
+},
+"00159218": {
+"name": "한전KPS",
+"en": "KEPCO Plant Service & Engineering Co., Ltd"
+},
+"00159342": {
+"name": "한국정보통신",
+"en": "KoreaInformation&Communication"
+},
+"00159786": {
+"name": "유니드",
+"en": "UNID CO.,LTD"
+},
+"00160232": {
+"name": "KSS해운",
+"en": "KSS LINE LTD."
+},
+"00160418": {
+"name": "한국무브넥스",
+"en": "KOREA MOVENEX CO., LTD."
+},
+"00160621": {
+"name": "한국화장품제조",
+"en": "HANKOOK COSMETICS MANUFACTURING CO.,LTD"
+},
+"00160843": {
+"name": "DB하이텍",
+"en": "DB HiTek Co.,LTD"
+},
+"00161116": {
+"name": "HL D&I",
+"en": "HL D&I HALLA CORPORATION"
+},
+"00161125": {
+"name": "한온시스템",
+"en": "Hanon Systems"
+},
+"00161383": {
+"name": "한미반도체",
+"en": "HANMI Semiconductor CO., LTD."
+},
+"00161693": {
+"name": "한샘",
+"en": "HANSSEM CO.,LTD."
+},
+"00162063": {
+"name": "한신공영",
+"en": "HANSHIN CONSTRUCTION CO.,LTD"
+},
+"00163345": {
+"name": "DB",
+"en": "DB Inc."
+},
+"00163512": {
+"name": "한진",
+"en": "HANJIN Logistics Corporation"
+},
+"00164645": {
+"name": "HMM",
+"en": "HMM CO.,LTD"
+},
+"00164706": {
+"name": "현대약품",
+"en": "HYUNDAI PHARMACEUTICAL CO., LTD"
+},
+"00164812": {
+"name": "현대코퍼레이션",
+"en": "HYUNDAI CORPORATION"
+},
+"00165060": {
+"name": "하이록코리아",
+"en": "HY-LOK CORPORATION"
+},
+"00165343": {
+"name": "혜인",
+"en": "HAEIN CORPORATION"
+},
+"00165583": {
+"name": "E1",
+"en": "E1 Corporation"
+},
+"00166227": {
+"name": "화승인더",
+"en": "HS INDUSTRIES CO.,LTD"
+},
+"00166272": {
+"name": "화승코퍼레이션",
+"en": "Hwaseung Corporation CO., LTD"
+},
+"00166573": {
+"name": "환인제약",
+"en": "WHANIN PHARM CO.,LTD"
+},
+"00170026": {
+"name": "시공테크",
+"en": "SIGONG TECH Co.,Ltd."
+},
+"00173795": {
+"name": "신흥",
+"en": "SHINHUNG CO.,LTD"
+},
+"00173944": {
+"name": "우진",
+"en": "WOOJIN INC"
+},
+"00173999": {
+"name": "유성티엔에스",
+"en": "YOOSUNG T&S CO.,LTD"
+},
+"00174527": {
+"name": "HS화성",
+"en": "HS HWASUNG CO., LTD."
+},
+"00176516": {
+"name": "금화피에스시",
+"en": "GEUMHWA PSC CO.,LTD."
+},
+"00177816": {
+"name": "대주전자재료",
+"en": "DaejooElectronicMaterialsCo.,Ltd."
+},
+"00178754": {
+"name": "동아지질",
+"en": "Dong-Ah Geological Engineering Company LTD."
+},
+"00178790": {
+"name": "동양이엔피",
+"en": "DONGYANG E&P INC."
+},
+"00184667": {
+"name": "유진기업",
+"en": "EUGENE Corporation"
+},
+"00185356": {
+"name": "제룡전기",
+"en": "CHERYONG ELECTRIC CO.,LTD."
+},
+"00186717": {
+"name": "태양",
+"en": "TAEYANG Corporation"
+},
+"00186799": {
+"name": "태웅",
+"en": "TAEWOONG CO., LTD."
+},
+"00187725": {
+"name": "코콤",
+"en": "KOCOM CO., LTD"
+},
+"00188089": {
+"name": "한섬",
+"en": "HANDSOME CORPORATION"
+},
+"00190321": {
+"name": "KT",
+"en": "KT CORPORATION"
+},
+"00193328": {
+"name": "수산인더스트리",
+"en": "SOOSAN INDUSTRIES CO., LTD."
+},
+"00194947": {
+"name": "한전산업",
+"en": "Korea Electronic Power Industrial Development Co., Ltd"
+},
+"00201742": {
+"name": "유라테크",
+"en": "YURA TECH. CO., LTD."
+},
+"00203023": {
+"name": "시노펙스",
+"en": "Synopex Inc."
+},
+"00206659": {
+"name": "이랜텍",
+"en": "Elentec Co., Ltd"
+},
+"00208444": {
+"name": "피에스케이홀딩스",
+"en": "PSK HOLDINGS INC."
+},
+"00210740": {
+"name": "대화제약",
+"en": "DAE HWA PHARM CO., LTD"
+},
+"00210980": {
+"name": "원익",
+"en": "WonIk Co.,LTD"
+},
+"00216498": {
+"name": "성도이엔지",
+"en": "SUNGDO Engineering & Construction."
+},
+"00216762": {
+"name": "한양이엔지",
+"en": "HANYANG ENG CO.,LTD"
+},
+"00218575": {
+"name": "황금에스티",
+"en": "Hwang Kum Steel & Technology Co., Ltd"
+},
+"00219486": {
+"name": "신세계 I&C",
+"en": "SHINSEGAE INFORMATION & COMMUNICATION Inc."
+},
+"00220057": {
+"name": "GC메디아이",
+"en": "GC MediAI Corporation"
+},
+"00220561": {
+"name": "광주신세계",
+"en": "GwangjuShinsegae. Co.,Ltd."
+},
+"00220622": {
+"name": "서호전기",
+"en": "Seoho Electric Co.,Ltd."
+},
+"00220686": {
+"name": "에스피지",
+"en": "SPG CO., LTD"
+},
+"00222532": {
+"name": "LG헬로비전",
+"en": "LG HelloVision Corp."
+},
+"00225706": {
+"name": "JW생명과학",
+"en": "JW LIFESCIENCE CORPORATION"
+},
+"00227333": {
+"name": "네패스",
+"en": "NEPES Corporation"
+},
+"00228536": {
+"name": "현대에버다임",
+"en": "HYUNDAI EVERDIGM Corp."
+},
+"00231354": {
+"name": "파워넷",
+"en": "POWERNET TECHNOLOGIES CORPORATION"
+},
+"00231363": {
+"name": "LG유플러스",
+"en": "LG Uplus Corp"
+},
+"00236863": {
+"name": "희림",
+"en": "Heerim Architects & Planners"
+},
+"00239639": {
+"name": "삼표시멘트",
+"en": "SAMPYO Cement Co., Ltd."
+},
+"00244455": {
+"name": "KT&G",
+"en": "KT&G Corporation"
+},
+"00246417": {
+"name": "이오테크닉스",
+"en": "EO Technics CO.,LTD"
+},
+"00248974": {
+"name": "하나제약",
+"en": "Hana Pharm. Co., Ltd."
+},
+"00250614": {
+"name": "삼영엠텍",
+"en": "SAMYOUNG M-TEK C0. LTD."
+},
+"00250997": {
+"name": "대정화금",
+"en": "Daejung Chemicals & Metals Co., Ltd"
+},
+"00253985": {
+"name": "국보디자인",
+"en": "KUKBO DESIGN"
+},
+"00256955": {
+"name": "테이팩스",
+"en": "TAPEX INC"
+},
+"00258689": {
+"name": "JYP Ent.",
+"en": "JYP Entertainment Corporation"
+},
+"00260392": {
+"name": "대원전선",
+"en": "DAWON CABLE CO.,LTD"
+},
+"00260569": {
+"name": "유니셈",
+"en": "UNION SEMICONDUCTOR EQUIPMENT  CO.,LTD;"
+},
+"00260879": {
+"name": "카페24",
+"en": "Cafe24 Corp."
+},
+"00260930": {
+"name": "에스엠",
+"en": "SM ENTERTAINMENT CO., Ltd."
+},
+"00260958": {
+"name": "케이티알파",
+"en": "kt alpha Co., Ltd."
+},
+"00261009": {
+"name": "감성코퍼레이션",
+"en": "GAMSUNG Corporation Co., Ltd."
+},
+"00261285": {
+"name": "한국가스공사",
+"en": "KoreaGasCorporation"
+},
+"00262266": {
+"name": "삼현",
+"en": "SAMHYUN CO.,LTD"
+},
+"00264255": {
+"name": "바텍",
+"en": "ValueAddedTechnologyCo.,Ltd."
+},
+"00264547": {
+"name": "KG이니시스",
+"en": "KGINICIS CO.,LTD."
+},
+"00266961": {
+"name": "NAVER",
+"en": "NAVER Corporation"
+},
+"00267881": {
+"name": "보성파워텍",
+"en": "BOSUNG POWER TECHNOLOGY CO., LTD."
+},
+"00267906": {
+"name": "베뉴지",
+"en": "VenueG Co.,Ltd."
+},
+"00269852": {
+"name": "폴라리스오피스",
+"en": "Polaris Office Corp."
+},
+"00269922": {
+"name": "인바디",
+"en": "InBody Co., Ltd."
+},
+"00273439": {
+"name": "메디아나",
+"en": "MEDIANA Co.,LTD"
+},
+"00276834": {
+"name": "KX하이텍",
+"en": "KX HITECH CO.,LTD"
+},
+"00287788": {
+"name": "정상제이엘에스",
+"en": "JLS CO.,LTD."
+},
+"00298270": {
+"name": "안랩",
+"en": "AHNLAB,INC."
+},
+"00298340": {
+"name": "에스티아이",
+"en": "Systems Technology Incorporated"
+},
+"00299844": {
+"name": "미래반도체",
+"en": "MIRAI SEMICONDUCTORS CO., LTD."
+},
+"00303873": {
+"name": "CJ CGV",
+"en": "CJ CGV CO.,LTD."
+},
+"00306454": {
+"name": "한국정보인증",
+"en": "KOREA INFORMATION CERTIFICATE AUTHORITY, INCORPORATED"
+},
+"00317104": {
+"name": "라이온켐텍",
+"en": "LION CHEMTECH CO., Ltd."
+},
+"00317210": {
+"name": "성호전자",
+"en": "SUNGHO ELECTRONICS CORP."
+},
+"00317681": {
+"name": "메타바이오메드",
+"en": "METABIOMED.CO.,LTD"
+},
+"00318316": {
+"name": "대아티아이",
+"en": "DAEA TI CO., LTD."
+},
+"00323868": {
+"name": "웹케시",
+"en": "WebCash Corporation"
+},
+"00325112": {
+"name": "프로텍",
+"en": "PROTEC Co., Ltd."
+},
+"00328191": {
+"name": "케이에스피",
+"en": "KSPCO.,LTD"
+},
+"00329093": {
+"name": "코데즈컴바인",
+"en": "Codes Combine Co.,Ltd."
+},
+"00331016": {
+"name": "에프앤가이드",
+"en": "FnGuide Inc."
+},
+"00339391": {
+"name": "한화시스템",
+"en": "HANWHA SYSTEMS Co., Ltd."
+},
+"00347062": {
+"name": "현대바이오랜드",
+"en": "HYUNDAI BIOLAND Co.,Ltd."
+},
+"00349732": {
+"name": "코나아이",
+"en": "KONA I CO., LTD."
+},
+"00350312": {
+"name": "HDC랩스",
+"en": "HDC LABS Co., Ltd."
+},
+"00351092": {
+"name": "삼보모터스",
+"en": "SAMBO MOTORS CO., LTD."
+},
+"00351807": {
+"name": "대원미디어",
+"en": "DAEWON MEDIA CO.,LTD."
+},
+"00351995": {
+"name": "지에스이",
+"en": "GSE Co., Ltd."
+},
+"00356370": {
+"name": "LG생활건강",
+"en": "LG H&H Co., Ltd."
+},
+"00357430": {
+"name": "쎌바이오텍",
+"en": "CELL BIOTECH CO ., LTD"
+},
+"00357935": {
+"name": "HDC현대EP",
+"en": "HDC Hyundai Engineering Plastics Co., Ltd."
+},
+"00359261": {
+"name": "빛샘전자",
+"en": "VISSEM Electronics Co., Ltd."
+},
+"00360142": {
+"name": "아이마켓코리아",
+"en": "iMarketKorea Inc."
+},
+"00360595": {
+"name": "현대글로비스",
+"en": "HYUNDAI GLOVIS Co., LTD."
+},
+"00361008": {
+"name": "한화엔진",
+"en": "Hanwha Engine Co., Ltd."
+},
+"00361381": {
+"name": "제이브이엠",
+"en": "JVMCO.,LTD"
+},
+"00361488": {
+"name": "텔코웨어",
+"en": "TELCOWARE CO.,LTD."
+},
+"00362201": {
+"name": "세운메디칼",
+"en": "SEWOONMEDICAL CO,. LTD."
+},
+"00362441": {
+"name": "현대오토에버",
+"en": "HYUNDAI AUTOEVER CORPORATION."
+},
+"00362858": {
+"name": "예스24",
+"en": "YES24Co.,Ltd"
+},
+"00363486": {
+"name": "로체시스템즈",
+"en": "RORZE SYSTEMS CORPORATION"
+},
+"00364403": {
+"name": "쏠리드",
+"en": "Solid, Inc."
+},
+"00365387": {
+"name": "AJ네트웍스",
+"en": "AJ Networks Co.,Ltd."
+},
+"00367844": {
+"name": "자이에스앤디",
+"en": "Xi S&D Inc."
+},
+"00369170": {
+"name": "인터플렉스",
+"en": "INTERFLEX CO., LTD."
+},
+"00371485": {
+"name": "켐트로닉스",
+"en": "CHEMTRONICSCo.,Ltd."
+},
+"00372129": {
+"name": "전진건설로봇",
+"en": "JUNJIN CONSTRUCTION & ROBOT CO., LTD."
+},
+"00372873": {
+"name": "KTis",
+"en": "ktis Corporation"
+},
+"00372882": {
+"name": "KTcs",
+"en": "ktcs corporation"
+},
+"00375931": {
+"name": "인선이엔티",
+"en": "INSUN ENVIRONMENTAL NEW TECHNOLOGY CO."
+},
+"00389970": {
+"name": "다날",
+"en": "DANAL CO., LTD."
+},
+"00390903": {
+"name": "우주일렉트로",
+"en": "UJU ELECTRONICS CO., LTD"
+},
+"00396925": {
+"name": "엠로",
+"en": "EMRO., Incorporated"
+},
+"00397252": {
+"name": "조이시티",
+"en": "JoyCity Corporation"
+},
+"00398668": {
+"name": "휴비츠",
+"en": "Huvitz Co., Ltd."
+},
+"00398792": {
+"name": "SNT모티브",
+"en": "SNT MOTIV CO.,LTD"
+},
+"00398808": {
+"name": "디지털대성",
+"en": "Digital Daesung Co., Ltd."
+},
+"00400857": {
+"name": "에이블씨엔씨",
+"en": "ABLE C&C"
+},
+"00401731": {
+"name": "LG전자",
+"en": "LG ELECTRONICS INC."
+},
+"00403632": {
+"name": "현대퓨처넷",
+"en": "Hyundai Futurenet Co., Ltd"
+},
+"00405278": {
+"name": "KG파이낸셜",
+"en": "KG Financial Co., Ltd."
+},
+"00405320": {
+"name": "웹젠",
+"en": "Webzen Inc."
+},
+"00406046": {
+"name": "HD현대마린엔진",
+"en": "HD-Hyundai Marine Engine Co., Ltd."
+},
+"00409788": {
+"name": "비에이치아이",
+"en": "BHI Co., LTD."
+},
+"00409964": {
+"name": "하이텍팜",
+"en": "HIGH TECH PHARM CO.,LTD."
+},
+"00411048": {
+"name": "에스앤에스텍",
+"en": "S&S TECH CORPORATION"
+},
+"00413523": {
+"name": "한미글로벌",
+"en": "HanmiGlobal Co., Ltd."
+},
+"00414601": {
+"name": "유니퀘스트",
+"en": "UNIQUEST COPORATION"
+},
+"00415327": {
+"name": "중앙백신",
+"en": "CHOONG ANG VACCINE LABORATORY"
+},
+"00415628": {
+"name": "세진중공업",
+"en": "SEJIN HEAVY INDUSTRIES CO., LTD."
+},
+"00415646": {
+"name": "드림텍",
+"en": "DREAMTECH CO.,LTD."
+},
+"00422895": {
+"name": "세이브존I&C",
+"en": "SAVEZONE I&C Corp."
+},
+"00425351": {
+"name": "멀티캠퍼스",
+"en": "Multicampus Corporation"
+},
+"00426086": {
+"name": "TKG휴켐스",
+"en": "TKG Huchems Co.,Ltd."
+},
+"00427483": {
+"name": "대웅제약",
+"en": "DAEWOONG PHARMA"
+},
+"00438036": {
+"name": "팅크웨어",
+"en": "ThinkwareSystemsCorporation"
+},
+"00439965": {
+"name": "나노신소재",
+"en": "Advanced Nano Products Co., Ltd."
+},
+"00441650": {
+"name": "케이씨에스",
+"en": "Korea Computer & Systems Inc."
+},
+"00442048": {
+"name": "아바텍",
+"en": "AVATEC CO.,LTD."
+},
+"00442145": {
+"name": "아바코",
+"en": "AVACOCO.,LTD."
+},
+"00442154": {
+"name": "제이엔케이글로벌",
+"en": "JNK Global Co., Ltd."
+},
+"00445160": {
+"name": "APS이노베이션",
+"en": "APS Innovation Co., Ltd."
+},
+"00445799": {
+"name": "서원인텍",
+"en": "SEOWONINTECH.CO.,LTD"
+},
+"00446901": {
+"name": "코칩",
+"en": "KORCHIP CORPORATION"
+},
+"00453284": {
+"name": "교촌에프앤비",
+"en": "KYOCHON FOOD&BEVERAGE CO., LTD."
+},
+"00454946": {
+"name": "그린케미칼",
+"en": "GREEN CHEMICAL CO.,LTD."
+},
+"00468374": {
+"name": "원익QnC",
+"en": "WONIK QnC CORPORATION"
+},
+"00480048": {
+"name": "모다이노칩",
+"en": "Moda-InnoChips Co., Ltd."
+},
+"00480455": {
+"name": "STX엔진",
+"en": "STX Engine Co,.Ltd"
+},
+"00486097": {
+"name": "KT나스미디어",
+"en": "kt nasmedia Co., Ltd."
+},
+"00488989": {
+"name": "한양디지텍",
+"en": "HANYANG DIGITECH CO.,LTD."
+},
+"00490151": {
+"name": "파트론",
+"en": "PARTRONCO.,LTD"
+},
+"00491938": {
+"name": "GH신소재",
+"en": "GH Advanced Materials Inc."
+},
+"00492353": {
+"name": "파이오링크",
+"en": "Piolink, Inc."
+},
+"00492706": {
+"name": "씨싸이트",
+"en": "C-SITE Co., Ltd."
+},
+"00506294": {
+"name": "가비아",
+"en": "GABIA,Inc."
+},
+"00513948": {
+"name": "녹십자엠에스",
+"en": "GC Medical Science Corporation"
+},
+"00521390": {
+"name": "뉴파워프라즈마",
+"en": "New Power Plasma Co.,Ltd"
+},
+"00523936": {
+"name": "HB솔루션",
+"en": "HB SOLUTION CO.,LTD."
+},
+"00524786": {
+"name": "비엠티",
+"en": "BMTCo.,Ltd."
+},
+"00525882": {
+"name": "크레버스",
+"en": "Creverse, Inc."
+},
+"00525934": {
+"name": "LX세미콘",
+"en": "LX Semicon Co., Ltd."
+},
+"00526599": {
+"name": "덴티움",
+"en": "DENTIUM"
+},
+"00526872": {
+"name": "이수앱지스",
+"en": "ISU Abxis Co., Ltd."
+},
+"00528515": {
+"name": "한라IMS",
+"en": "HANLA IMS Co., LTD"
+},
+"00530185": {
+"name": "이엔에프테크놀로지",
+"en": "ENF Technology Co., Ltd"
+},
+"00531014": {
+"name": "유진테크",
+"en": "EugeneTechnologyCo.,Ltd."
+},
+"00531829": {
+"name": "엠아이텍",
+"en": "MITECH CO.,LTD."
+},
+"00540863": {
+"name": "GST",
+"en": "GlobalStandardTechnologyCo.,Ltd."
+},
+"00541349": {
+"name": "셀트리온제약",
+"en": "Celltrion Pharm Inc."
+},
+"00545716": {
+"name": "롯데렌탈",
+"en": "LOTTE rental co., ltd."
+},
+"00549891": {
+"name": "케어젠",
+"en": "CAREGEN CO.,LTD."
+},
+"00550994": {
+"name": "아이센스",
+"en": "i-SENS, Inc."
+},
+"00551920": {
+"name": "네오팜",
+"en": "NeopharmCO.,LTD."
+},
+"00560849": {
+"name": "에스앤디",
+"en": "S&D Co., Ltd"
+},
+"00562245": {
+"name": "태웅로직스",
+"en": "Taewoong Logistics Co., Ltd."
+},
+"00565154": {
+"name": "이노션",
+"en": "INNOCEAN WORLDWIDE INC."
+},
+"00568188": {
+"name": "마이크로컨텍솔",
+"en": "Micro Contact Solution Co.,Ltd."
+},
+"00572905": {
+"name": "ISC",
+"en": "ISC Co., LTD."
+},
+"00579971": {
+"name": "칩스앤미디어",
+"en": "Chips&Media, Inc."
+},
+"00580065": {
+"name": "월덱스",
+"en": "WORLDEXINDUSTRY&TRADINGCO.,LTD"
+},
+"00580199": {
+"name": "메디톡스",
+"en": "Medy-Tox Inc."
+},
+"00583424": {
+"name": "아모레퍼시픽",
+"en": "AMOREPACIFIC CORP."
+},
+"00583442": {
+"name": "노루페인트",
+"en": "NOROO PAINT & COATINGS Co.,LTD"
+},
+"00587457": {
+"name": "갤럭시아머니트리",
+"en": "GalaxiaMoneytree Co.,Ltd."
+},
+"00593032": {
+"name": "LF",
+"en": "LF Corp."
+},
+"00595182": {
+"name": "아톤",
+"en": "ATON Inc."
+},
+"00596677": {
+"name": "매커스",
+"en": "MAKUS Inc."
+},
+"00599595": {
+"name": "BGF에코머티리얼즈",
+"en": "BGFecomaterials CO., LTD."
+},
+"00602136": {
+"name": "디와이피엔에프",
+"en": "DYPNF CO.,LTD"
+},
+"00603348": {
+"name": "케이아이엔엑스",
+"en": "KINX, Inc."
+},
+"00605328": {
+"name": "씨앤지하이테크",
+"en": "C&G Hi Tech Co., Ltd"
+},
+"00608440": {
+"name": "티앤엘",
+"en": "T&L Co., LTD."
+},
+"00609324": {
+"name": "뷰웍스",
+"en": "Vieworks Co., Ltd."
+},
+"00609661": {
+"name": "티쓰리",
+"en": "T3 Entertainment Inc."
+},
+"00611912": {
+"name": "아모그린텍",
+"en": "AMOGREENTECH Co., Ltd."
+},
+"00612294": {
+"name": "피엔티",
+"en": "PEOPLE & TECHNOLOGY, INC."
+},
+"00612489": {
+"name": "아이쓰리시스템",
+"en": "i3system Inc."
+},
+"00614478": {
+"name": "휴메딕스",
+"en": "Humedix Co., Ltd."
+},
+"00623661": {
+"name": "원익머트리얼즈",
+"en": "WONIK Materials Co.,Ltd."
+},
+"00624509": {
+"name": "디바이스",
+"en": "DEVICE CO.,Ltd"
+},
+"00625942": {
+"name": "한솔아이원스",
+"en": "Hansol IONES Co., Ltd."
+},
+"00626464": {
+"name": "지엔씨에너지",
+"en": "GnCenergy Co., Ltd."
+},
+"00634728": {
+"name": "이크레더블",
+"en": "e-Credible Co., Ltd."
+},
+"00635134": {
+"name": "CJ제일제당",
+"en": "CJ CHEILJEDANG CORP."
+},
+"00636656": {
+"name": "바이오플러스",
+"en": "BioPlus Co., Ltd"
+},
+"00648721": {
+"name": "SNT에너지",
+"en": "SNTEnergy Co.,Ltd."
+},
+"00656289": {
+"name": "코스맥스엔비티",
+"en": "COSMAX NBT, INC."
+},
+"00656951": {
+"name": "현대이지웰",
+"en": "HYUNDAI EZWEL CO., LTD."
+},
+"00657224": {
+"name": "아이스크림미디어",
+"en": "i-Scream Media CO., LTD."
+},
+"00659161": {
+"name": "싸이맥스",
+"en": "CYMECHS Inc."
+},
+"00660291": {
+"name": "옵티시스",
+"en": "OPTICIS CO., LTD."
+},
+"00660750": {
+"name": "하나머티리얼즈",
+"en": "Hana Materials Inc."
+},
+"00664048": {
+"name": "우리넷",
+"en": "Woori-Net Co., Ltd."
+},
+"00664853": {
+"name": "제이씨케미칼",
+"en": "JC Chemical Corporation, LTD."
+},
+"00666204": {
+"name": "제너셈",
+"en": "Genesem Inc."
+},
+"00667373": {
+"name": "현대힘스",
+"en": "HYUNDAI HYMS CO., LTD."
+},
+"00692254": {
+"name": "아이패밀리에스씨",
+"en": "iFamilySC Co,. Ltd."
+},
+"00695969": {
+"name": "동운아나텍",
+"en": "DONGWOON ANATECH CO.,LTD."
+},
+"00728638": {
+"name": "한세실업",
+"en": "HANSAE CO.,LTD."
+},
+"00760971": {
+"name": "크래프톤",
+"en": "KRAFTON, Inc."
+},
+"00761183": {
+"name": "신성에스티",
+"en": "Shinsung ST Co., Ltd."
+},
+"00763473": {
+"name": "코스메카코리아",
+"en": "COSMECCA KOREA CO., LTD."
+},
+"00765462": {
+"name": "씨에스베어링",
+"en": "CS BEARING Co., Ltd."
+},
+"00769158": {
+"name": "케이엔제이",
+"en": "KnJ Co.,Ltd."
+},
+"00776820": {
+"name": "영원무역",
+"en": "Youngone Corporation"
+},
+"00787376": {
+"name": "대성에너지",
+"en": "DAESUNG ENERGY CO.,LTD"
+},
+"00795135": {
+"name": "코오롱인더",
+"en": "KOLON INDUSTRIES, INC."
+},
+"00796994": {
+"name": "조선선재",
+"en": "CHOSUN WELDING POHANG Co., Ltd"
+},
+"00803425": {
+"name": "코리아에프티",
+"en": "KOREA FUEL-TECH CORPORATION"
+},
+"00807379": {
+"name": "신흥에스이씨",
+"en": "SHIN HEUNG ENERGY & ELECTRONICS CO., LTD."
+},
+"00811372": {
+"name": "노바렉스",
+"en": "NOVAREX Co., Ltd."
+},
+"00816544": {
+"name": "토니모리",
+"en": "TONYMOLY CO., LTD."
+},
+"00819073": {
+"name": "인크로스",
+"en": "Incross Co.,Ltd."
+},
+"00819374": {
+"name": "나무가",
+"en": "Namuga Co.,Ltd"
+},
+"00825223": {
+"name": "화신정공",
+"en": "HWASHIN PRECISION CO., LTD."
+},
+"00829380": {
+"name": "피제이메탈",
+"en": "PJ METAL CO., LTD"
+},
+"00833064": {
+"name": "엠플러스",
+"en": "mPlus Corp"
+},
+"00838005": {
+"name": "서진시스템",
+"en": "SEOJIN SYSTEM CO.,LTD"
+},
+"00838962": {
+"name": "알서포트",
+"en": "RSUPPORT Co., Ltd."
+},
+"00855093": {
+"name": "선진",
+"en": "SUNJIN CO., LTD."
+},
+"00857480": {
+"name": "사람인",
+"en": "Saramin Co., Ltd."
+},
+"00857727": {
+"name": "하림",
+"en": "HARIM Co., Ltd."
+},
+"00862312": {
+"name": "포스뱅크",
+"en": "POSBANK CO., LTD."
+},
+"00866451": {
+"name": "워트",
+"en": "WOT.CO.,LTD."
+},
+"00868705": {
+"name": "윈스테크넷",
+"en": "WINS Technet Co., Ltd"
+},
+"00871833": {
+"name": "에스티팜",
+"en": "ST PHARM CO., LTD."
+},
+"00876865": {
+"name": "네오오토",
+"en": "NEOOTO CO.,LTD."
+},
+"00876908": {
+"name": "모트렉스",
+"en": "MOTREX CO., LTD"
+},
+"00879020": {
+"name": "유니트론텍",
+"en": "Unitrontech Co., Ltd."
+},
+"00883980": {
+"name": "아이디스",
+"en": "INTELLIGENT DIGITAL INTEGRATED SECURITY CO., LTD."
+},
+"00888347": {
+"name": "휴젤",
+"en": "Hugel, Inc."
+},
+"00899556": {
+"name": "제룡산업",
+"en": "CHERYONG INDUSTRIAL CO.,LTD."
+},
+"00911229": {
+"name": "라온로보틱스",
+"en": "RAON ROBOTICS Inc."
+},
+"00918222": {
+"name": "엘앤케이바이오",
+"en": "L&K BIOMED CO., LTD."
+},
+"00920379": {
+"name": "티엘비",
+"en": "TLB Co., Ltd."
+},
+"00921916": {
+"name": "석경에이티",
+"en": "Sukgyung AT Co., Ltd."
+},
+"00925587": {
+"name": "위드텍",
+"en": "WITHTECH, Inc."
+},
+"00927558": {
+"name": "유바이오로직스",
+"en": "EuBiologics Co., Ltd."
+},
+"00939331": {
+"name": "한국콜마",
+"en": "KOLMAR KOREA CO.,LTD"
+},
+"00957735": {
+"name": "클리오",
+"en": "CLIO Cosmetics Co., Ltd"
+},
+"00958327": {
+"name": "지앤비에스 에코",
+"en": "GnBS eco Co.,Ltd"
+},
+"00958451": {
+"name": "한선엔지니어링",
+"en": "HANSUN ENGINEERING CO., LTD."
+},
+"00962223": {
+"name": "지니언스",
+"en": "GENIANS, INC."
+},
+"00970453": {
+"name": "파마리서치",
+"en": "PharmaResearch Co., Ltd."
+},
+"00982023": {
+"name": "실리콘투",
+"en": "SILICON 2 Co.,Ltd."
+},
+"00990165": {
+"name": "아세아시멘트",
+"en": "ASIA CEMENT CO.,LTD."
+},
+"00992871": {
+"name": "종근당",
+"en": "Chong Kun Dang Pharmaceutical Corp."
+},
+"01009789": {
+"name": "코스맥스",
+"en": "COSMAX, INC."
+},
+"01012066": {
+"name": "HK이노엔",
+"en": "HK inno.N Corporation"
+},
+"01012640": {
+"name": "슈어소프트테크",
+"en": "Suresofttech Inc."
+},
+"01013311": {
+"name": "헥토이노베이션",
+"en": "Hecto Innovation Co., Ltd."
+},
+"01015160": {
+"name": "PS일렉트로닉스",
+"en": "Pentastone Electronics, Inc."
+},
+"01023318": {
+"name": "센코",
+"en": "SENKO Co.,Ltd."
+},
+"01027828": {
+"name": "퓨릿",
+"en": "Purit Co., Ltd."
+},
+"01030503": {
+"name": "우진엔텍",
+"en": "WOOJIN Ntec Inc."
+},
+"01032404": {
+"name": "콜마비앤에이치",
+"en": "KolmarBNH Co., Ltd"
+},
+"01032413": {
+"name": "해성디에스",
+"en": "HAESUNG DS Co.,Ltd."
+},
+"01032486": {
+"name": "두산밥캣",
+"en": "Doosan Bobcat Inc."
+},
+"01033591": {
+"name": "큐알티",
+"en": "Quality Reliability Technology Inc."
+},
+"01035368": {
+"name": "티에프이",
+"en": "TFE Co., Ltd."
+},
+"01042085": {
+"name": "엑셈",
+"en": "EXEM CO., LTD."
+},
+"01042775": {
+"name": "HL만도",
+"en": "HL Mando CO.,LTD"
+},
+"01046708": {
+"name": "바디텍메드",
+"en": "Boditech Med Inc."
+},
+"01059605": {
+"name": "디와이파워",
+"en": "DY POWER Corporation"
+},
+"01060814": {
+"name": "삼양패키징",
+"en": "SAMYANG PACKAGING CORPORATION"
+},
+"01061327": {
+"name": "클래시스",
+"en": "CLASSYS Inc."
+},
+"01061558": {
+"name": "덕산네오룩스",
+"en": "DUK SAN NEOLUX CO.,LTD"
+},
+"01067516": {
+"name": "골프존",
+"en": "GOLFZON Co., Ltd."
+},
+"01082348": {
+"name": "오스테오닉",
+"en": "OSTEONIC Co., Ltd."
+},
+"01089350": {
+"name": "켐트로스",
+"en": "Chemtros Co., Ltd."
+},
+"01090471": {
+"name": "SFA넥셀",
+"en": "SFA NEXEL Co., Ltd."
+},
+"01124653": {
+"name": "슈프리마",
+"en": "Suprema Inc."
+},
+"01137903": {
+"name": "디케이티",
+"en": "DK TECH CO.,LTD"
+},
+"01141942": {
+"name": "액트로",
+"en": "ACTRO CO.,Ltd"
+},
+"01150515": {
+"name": "대명에너지",
+"en": "Dae Myoung Energy Co. Ltd."
+},
+"01159233": {
+"name": "솔루엠",
+"en": "SOLUM CO., LTD."
+},
+"01159853": {
+"name": "휴온스",
+"en": "HUONS CO., LTD."
+},
+"01160974": {
+"name": "바이오에프디엔씨",
+"en": "BIO-FD&C CO.,LTD."
+},
+"01168684": {
+"name": "스튜디오드래곤",
+"en": "Studio Dragon Corporation"
+},
+"01170865": {
+"name": "네오셈",
+"en": "Neosem Inc."
+},
+"01179617": {
+"name": "한국비엔씨",
+"en": "BNC KOREA, Inc."
+},
+"01181515": {
+"name": "엘앤씨바이오",
+"en": "L&C BIO Co., Ltd"
+},
+"01194689": {
+"name": "HD현대마린솔루션",
+"en": "HD Hyundai Marine Solution Co., Ltd"
+},
+"01199189": {
+"name": "이랜시스",
+"en": "Elensys Co.,Ltd."
+},
+"01199550": {
+"name": "HD현대에너지솔루션",
+"en": "HD HYUNDAI ENERGY SOLUTIONS CO.,LTD."
+},
+"01203376": {
+"name": "유비쿼스",
+"en": "Ubiquoss Inc."
+},
+"01204056": {
+"name": "하이브",
+"en": "HYBE Co., Ltd."
+},
+"01205842": {
+"name": "HD건설기계",
+"en": "HD Construction Equipment Co.,Ltd."
+},
+"01208885": {
+"name": "경동도시가스",
+"en": "KYUNGDONG CITY GAS CO.,LTD"
+},
+"01210066": {
+"name": "리파인",
+"en": "REFINE Co., Ltd."
+},
+"01215618": {
+"name": "와이엠텍",
+"en": "YM Tech Co., Ltd."
+},
+"01218299": {
+"name": "에코아이",
+"en": "ECOEYE CO., LTD."
+},
+"01222867": {
+"name": "제테마",
+"en": "JETEMA Co.,Ltd."
+},
+"01226270": {
+"name": "스톰테크",
+"en": "Stormtec Co.,Ltd"
+},
+"01226410": {
+"name": "씨앤씨인터내셔널",
+"en": "C&C International Co.,Ltd."
+},
+"01234297": {
+"name": "미원에스씨",
+"en": "Miwon Specialty Chemical Co., Ltd."
+},
+"01234507": {
+"name": "매일유업",
+"en": "Maeil Dairies Co., Ltd."
+},
+"01237540": {
+"name": "이녹스첨단소재",
+"en": "INNOX Advanced Materials Co., Ltd."
+},
+"01238169": {
+"name": "오리온",
+"en": "ORION CORP."
+},
+"01255652": {
+"name": "레이크머티리얼즈",
+"en": "Lake Materials Co., Ltd."
+},
+"01262032": {
+"name": "롯데이노베이트",
+"en": "LOTTE INNOVATE Co.,Ltd"
+},
+"01263022": {
+"name": "BGF리테일",
+"en": "BGF retail CO., LTD."
+},
+"01267684": {
+"name": "쿠쿠홈시스",
+"en": "CUCKOO HOMESYS CO.,LTD"
+},
+"01267958": {
+"name": "프로티아",
+"en": "PROTIA INC."
+},
+"01283974": {
+"name": "삐아",
+"en": "BBIA.CO.,LTD."
+},
+"01288410": {
+"name": "셀바이오휴먼텍",
+"en": "Cell Bio Human Tech Co., Ltd"
+},
+"01288827": {
+"name": "HPSP",
+"en": "HPSP Co., Ltd."
+},
+"01301252": {
+"name": "티이엠씨",
+"en": "TEMC Co., Ltd."
+},
+"01311055": {
+"name": "쿠콘",
+"en": "coocon Corporation"
+},
+"01316227": {
+"name": "효성티앤씨",
+"en": "Hyosung TNC Corporation"
+},
+"01319808": {
+"name": "한일시멘트",
+"en": "HANILCEMENTCO.,LTD."
+},
+"01325979": {
+"name": "세아제강",
+"en": "SeAH Steel Corporation"
+},
+"01335578": {
+"name": "애니플러스",
+"en": "ANIPLUS INC."
+},
+"01358463": {
+"name": "현대무벡스",
+"en": "HYUNDAI MOVEX Co., Ltd."
+},
+"01365825": {
+"name": "피에스케이",
+"en": "PSK INC."
+},
+"01367586": {
+"name": "제이아이테크",
+"en": "JI-TECH Co., Ltd."
+},
+"01372782": {
+"name": "엑스게이트",
+"en": "AXGATE Co., Ltd."
+},
+"01381391": {
+"name": "에스피소프트",
+"en": "SPSoft Inc."
+},
+"01384787": {
+"name": "시프트업",
+"en": "SHIFT UP Corporation."
+},
+"01407909": {
+"name": "원텍",
+"en": "WON TECH CO.,Ltd."
+},
+"01414422": {
+"name": "아이비김영",
+"en": "IBKIMYOUNG CO.,LTD."
+},
+"01468061": {
+"name": "레뷰코퍼레이션",
+"en": "RevuCorporation Inc"
+},
+"01478712": {
+"name": "대덕전자",
+"en": "DAEDUCK ELECTRONICS CO.,LTD"
+},
+"01489648": {
+"name": "솔브레인",
+"en": "Soulbrain Co., Ltd."
+},
+"01513440": {
+"name": "파이버프로",
+"en": "FIBERPRO, Inc."
+},
+"01534577": {
+"name": "청담글로벌",
+"en": "CHUNGDAMGLOBAL Co., Ltd."
+},
+"01553129": {
+"name": "제이투케이바이오",
+"en": "J2KBIO Co., Ltd."
+},
+"01566248": {
+"name": "에코프로에이치엔",
+"en": "ECOPRO HN CO., LTD"
+},
+"01568413": {
+"name": "F&F",
+"en": "F&F CO.,Ltd"
+},
+"01601222": {
+"name": "씨피시스템",
+"en": "CP SYSTEM CO.,LTD"
+},
+"01721809": {
+"name": "현대그린푸드",
+"en": "HYUNDAI GREEN FOOD CO., LTD"
+},
+"01722437": {
+"name": "한화갤러리아",
+"en": "HANWHA GALLERIA CORPORATION"
+},
+"01760738": {
+"name": "OCI",
+"en": "OCI Company Ltd."
+},
+"01765265": {
+"name": "동국제강",
+"en": "DONGKUK STEEL MILL Co., Ltd."
+},
+"01770203": {
+"name": "조선내화",
+"en": "Chosun Refractories Co., Ltd."
+},
+"01806951": {
+"name": "폰드그룹",
+"en": "POND GROUP CO., LTD."
+}
+}
+}

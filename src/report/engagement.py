@@ -33,6 +33,23 @@ def price_source(cfg: dict) -> str | None:
     return f"사용자 입력 시세(시세 날짜 {d})" if d else "사용자 입력 시세"
 
 
+def price_wait(cfg: dict) -> bool:
+    """KVI2 R3-10 (1-C 52): public mode and the person has not typed the target price (the example values are only a hint
+    on the screen). The report then writes '주가 미입력' and leaves out what leans on the price: the close / VWAP lines, the
+    market signal, the close line and the block bars of the football field, the block prices and the reverse DCF. The
+    1-page summary follows the same rule (app/wb/model.price_entered)."""
+    return price_source(cfg) == PRICE_WAIT_SRC
+
+
+def sub_example(cfg: dict) -> bool:
+    """KVI2 R3-10 (1-C 60): public mode and the listed subsidiaries' / associates' closes are the screen's example values
+    (not typed: public_mode.user.sub_typed, as app/wb/model.sub_typed)."""
+    u = (((cfg or {}).get("public_mode")) or {}).get("user") or {}
+    if not u.get("sub_close"):
+        return False
+    return not (u.get("sub_typed") or not u.get("example"))
+
+
 def price_date(cfg: dict) -> str | None:
     """KVI2 R3-9 (item 36): the date the person gave for the typed price (public_mode.user.date), or None."""
     return (((cfg or {}).get("public_mode") or {}).get("user") or {}).get("date") or None

@@ -36,6 +36,7 @@ from app.wb.i18n import lang, set_lang, t
 
 EXAMPLE = "036200"  # 유니셈 (the example company of the README and the usability tasks)
 FEEDBACK_URL = "/issues/new"  # appended to text.REPO_URL (has_issues = true, checked 2026-11-29)
+FEEDBACK_TITLE = {"ko": "[KVI] 의견: ", "en": "[KVI] Feedback: "}  # KVI2 R3-10 (1-C 61): the new issue's title filled in
 # KVI2 R3-9 (item 53, user decision): 「의견 보내기」 is a mail - a visitor without a GitHub account can write too; the
 # GitHub issue form stays beside it, small. The subject says where the mail comes from (EN: [KVI] Feedback).
 FEEDBACK_MAIL = "luxe0703@gmail.com"
@@ -69,10 +70,11 @@ def search_target(q: str, rows: list[dict]) -> tuple[str, str]:
     """('open', code) when exactly one company matches the query exactly (name without spaces / case, or the stock code)
     and it can be opened (pass / hold); else ('list', q): several or partial matches -> the company list with the query,
     no match -> the same list, which then shows the 「190곳 밖」 card (home.empty_kind)."""
-    n = norm(q)
-    if not n:
+    from app.wb import suggest
+
+    if not suggest.norm(q):
         return ("list", "")
-    exact = [r for r in rows if norm(r["name"]) == n or str(r["code"]) == n]
+    exact = suggest.exact(q, rows)  # KVI2 R3-10: Korean / English name, alias or code, one normalisation
     if len(exact) == 1 and exact[0]["status"] in ("pass", "hold"):
         return ("open", exact[0]["code"])
     return ("list", q.strip())
@@ -332,10 +334,18 @@ def footer() -> None:
         )
         with st.container(key="lp_foot_r", horizontal=True, vertical_alignment="center", gap="small"):
             st.button(t("landing.nav_limits"), key="lp_limits", type="tertiary", on_click=_to, args=("ref_limits",))
+            from urllib.parse import quote
+
+            # KVI2 R3-10 (1-C 61): the mail link opens the mail program in place (a new tab stayed empty without one)
+            # and the address is written out to copy; the GitHub issue opens with its title filled in; English shows
+            # one GitHub link (1-B 29)
+            gh = f"{tx.REPO_URL}{FEEDBACK_URL}?title={quote(FEEDBACK_TITLE.get(lang(), FEEDBACK_TITLE['ko']))}"
             st.markdown(
-                f'<div class="kv-lp-fr"><a href="{kit.attr(feedback_mailto())}">{kit.esc(t("landing.fb_link"))}</a>'
-                f'<a class="kv-lp-fgh" href="{tx.REPO_URL}{FEEDBACK_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.fb_gh"))}</a>'
-                f'<a href="{tx.REPO_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.github"))}</a></div>',
+                f'<div class="kv-lp-fr"><a href="{kit.attr(feedback_mailto())}" target="_self">{kit.esc(t("landing.fb_link"))}</a>'
+                f'<span class="kv-lp-mail">{kit.esc(FEEDBACK_MAIL)}</span>'
+                f'<a class="kv-lp-fgh" href="{kit.attr(gh)}" target="_blank" rel="noopener">{kit.esc(t("landing.fb_gh"))}</a>'
+                + ("" if lang() == "en" else f'<a href="{tx.REPO_URL}" target="_blank" rel="noopener">{kit.esc(t("landing.github"))}</a>')
+                + "</div>",
                 unsafe_allow_html=True,
             )
 
@@ -362,6 +372,9 @@ def render(c: nav.Ctx) -> None:
         cta()
         footer()
     _faq_script()
+    from app.wb.pages import home
+
+    home.suggest_data(home.rows())  # KVI2 R3-10 (section 3): the suggestion list under the landing search box
 
 
 def css() -> str:
@@ -516,6 +529,16 @@ section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ d
 .st-key-lp_limits button {{ padding: 0; min-height: 22px; }}
 .st-key-lp_limits button p, .kv-lp-fr a {{ font-size: 12.5px !important; color: {v["text_3"]} !important; text-decoration: none; white-space: nowrap; }}
 .st-key-lp_limits button:hover p, .kv-lp-fr a:hover {{ color: {v["accent_hover"]} !important; text-decoration: underline; }}
+/* KVI2 R3-10 (1-B 18): the floating notes beside the photos, never over their legend or corner; one footer line; the trust
+   line on one row on a wide screen (「Not investment advice」 dropped alone) */
+.kv-lp-hero-shot {{ margin-bottom: 46px; }}
+.kv-lp-badge {{ left: 12px !important; bottom: -44px !important; }}
+.kv-lp-tag {{ top: -38px !important; right: 0 !important; }}
+.kv-lp-meta {{ gap: 6px 10px !important; }}
+@media (min-width: 1100px) {{ .kv-lp-meta {{ flex-wrap: nowrap !important; white-space: nowrap; }} }}
+.st-key-lp_foot_r, .kv-lp-fr {{ align-items: center !important; }}
+.kv-lp-mail {{ font-size: 12.5px; color: {v["text_3"]}; user-select: all; white-space: nowrap; }}  /* KVI2 R3-10 (1-C 61) */
+.kv-lp-root p, .st-key-lp_root p {{ text-wrap: pretty; }}  /* (1-B 18) no single word alone on a card's last line */
 .kv-lp-fr {{ display: flex; gap: 18px; align-items: baseline; }}
 .kv-lp-fr a.kv-lp-fgh {{ font-size: 11.5px !important; }}
 /* the top bar's GitHub link goes first when space runs out (the English nav is longer; GitHub stays in the cards and footer) */

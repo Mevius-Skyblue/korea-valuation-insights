@@ -310,6 +310,8 @@ def sessions() -> list[dict]:
                 "name": s["name"],
                 "as_of": s["as_of"],
                 "version": v,
+                "cloned": bool(s.get("cloned_from")),  # KVI2 R3-10 (1-C 10): a copy is named apart from its source
+                "confirmed_v": conf,
                 "status": "확정" if conf is not None and conf == v else ("확정 뒤 수정" if conf is not None else "초안"),
                 "pending": S.pending(s),
                 # KVI2 R3-9 (item 39): the 확인할 판단 of the menu badge and the summary (shell._tab_counts) - pending
@@ -617,6 +619,21 @@ def price_entered(s: dict, mode: str) -> bool:
     return bool(u.get("close")) and (bool(u.get("typed")) or not u.get("example"))
 
 
+def sub_typed(s: dict) -> bool:
+    """KVI2 R3-10 (1-C 7): the listed subsidiaries' / associates' closes were typed by the user (not the screen's example)."""
+    u = s.get("public_inputs") or {}
+    return bool(u.get("sub_typed")) or (bool(u.get("sub_close")) and not u.get("example"))
+
+
+def needs_sub_price(o: Opened, s: dict, mode: str) -> bool:
+    """Public SOTP (or a listed associate on the bridge) whose subsidiary closes are still the example: the per share
+    leans on an example price, so the screen says 「주가 입력 필요」 instead of the number (1-C 7)."""
+    if mode != "public":
+        return False
+    has = bool(getattr(o, "subs", None)) or bool(getattr(o, "assocs", None))
+    return has and bool(getattr(o, "sotp", False)) and not sub_typed(s)
+
+
 def market(o: Opened, s: dict, mode: str) -> dict:
     """Target close / VWAP / market cap: PC = DB (한국거래소 통계정보), public = the user's inputs (None until typed)."""
     if mode == "public":
@@ -653,7 +670,7 @@ def signals(o: Opened, s: dict, mode: str) -> dict:
     return out
 
 
-def premium(o: Opened, s: dict, mode: str) -> dict:
+def premium(o: Opened, s: dict, mode: str, view: dict | None = None) -> dict:
     """Conditional premium range (predict.premium_range, D6 rule) for the session's premium inputs and the target's
     market-cap percentile; block per-share prices only when a market price exists (PC or user input).
     P7-C3b (config/p7c3b.yaml): public mode uses the as-of percentile, fixed (the typed price does not move it); the public
@@ -666,7 +683,7 @@ def premium(o: Opened, s: dict, mode: str) -> dict:
     if not public_deploy():
         need_db("경영권 프리미엄 표본")
     ver = version(s)
-    pm = {**o.cfg["params"]["premium"], **(ver["overrides"].get("premium") or {})}
+    pm = {**o.cfg["params"]["premium"], **(ver["overrides"].get("premium") or {}), **(view or {})}
     mk = market(o, s, mode)
     mkt = o.cfg["target"]["market"]
     if mode == "public":
@@ -871,16 +888,30 @@ def versions_table(o: Opened, s: dict, mode: str) -> list[dict]:
     return rows
 
 
-def compare(s: dict, a: int, b: int) -> list[dict]:
+def compare(s: dict, a: int, b: int, o: Opened | None = None) -> list[dict]:
+    """Changed assumptions between versions a and b. KVI2 R3-10 (1-C 14): with `o` an unchanged side shows the automatic
+    value itself (was the word 「자동값」); 'f' = the field key (the screen names it in its language) and 'ra' / 'rb' =
+    the raw values (None = the automatic value could not be read)."""
     va, vb = version(s, a)["overrides"], version(s, b)["overrides"]
     out = []
     for f in spec.NATIVE + spec.HOOK:
         if va.get(f) != vb.get(f):
+            auto = None
+            if o is not None and (f not in va or f not in vb):
+                try:
+                    auto = auto_value(o, s, f)
+                except Exception:  # noqa: BLE001 - the word stays when the value cannot be read
+                    auto = None
+            ra = va[f] if f in va else auto
+            rb = vb[f] if f in vb else auto
             out.append(
                 {
+                    "f": f,
                     "field": spec.LABEL[f],
-                    "a": spec.fmt(f, va[f]) if f in va else "자동값",
-                    "b": spec.fmt(f, vb[f]) if f in vb else "자동값",
+                    "a": spec.fmt(f, ra) if ra is not None else "자동값",
+                    "b": spec.fmt(f, rb) if rb is not None else "자동값",
+                    "ra": ra,
+                    "rb": rb,
                 }
             )
     return out

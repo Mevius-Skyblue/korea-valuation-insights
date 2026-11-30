@@ -1,0 +1,227 @@
+"""Visitor words for the products: the Excel model, the report draft and the 1-page summary (KVI2 R3-10, 1-C 51 · 55).
+
+The screens were cleaned of internal names in R3-6 ~ R3-9, but the product files still carried repository paths, stage
+codes, commit hashes, decision numbers and engine codes ('config/p7b2b.yaml', 'P5-B', '사전 고정 0dad3cc', '결정 D4',
+'neighbours'). This module is the one place that turns them into words a reader understands:
+
+    plain(text)            used by the Excel writer (every text cell and the text inside formulas) and the report
+    report_plain(text)     plain() + the report-only words (old judgement names, 'Peer')
+    PREM_METHOD / PREM_REASON / conv_label()   engine codes the report reads back from the Excel model
+
+Only words change: no number is added or removed except the codes themselves (a stage code 'P3' or a hash), so the
+report's number check (every number = an Excel cell or a registered literal) and every formula keep working. A text that
+a formula compares (scenario names, 'consolidated', 'OK') has no code in it and passes through unchanged.
+"""
+
+from __future__ import annotations
+
+import re
+
+# ---------------------------------------------------------------- engine codes read back from the Excel model
+# predict.premium_range method / reason (src/premium/predict.choose_method). The Excel cells keep the codes (formulas
+# and the engine reconciliation read them); the report sentence says what they mean.
+PREM_METHOD = {"regression": "분위 회귀", "neighbours": "이웃 50건", "band_table": "시총 백분위 구간표"}
+PREM_REASON = {
+    "rule_market": "KOSPI 상장 회사라 이웃 50건을 씁니다",
+    "rule_top_band": "KOSDAQ 시총 백분위 상위 구간이라 이웃 50건을 씁니다",
+    "warning": "회귀와 이웃 50건의 차이가 커서 이웃 50건을 씁니다",
+    "cv_adopted": "조건부 회귀가 사전 기준을 넘어 회귀를 씁니다",
+    "cv_not_adopted": "조건부 회귀가 사전 기준을 넘지 못해 시총 백분위 구간표를 씁니다",
+}
+
+
+def prem_method(code) -> str:
+    return PREM_METHOD.get(str(code), str(code))
+
+
+def prem_reason(code) -> str:
+    return PREM_REASON.get(str(code), str(code))
+
+
+# ---------------------------------------------------------------- phrase swaps (specific first, applied in order)
+# (old, new). Kept as whole phrases so the sentence still reads well after the code is gone.
+PHRASES = [
+    # convergence test records (Excel Convergence sheet labels, read back by the report)
+    ("C2 — 사전 고정 1차 판정", "1차 판정(사전 고정)"),
+    ("C3 — 공통 규칙 수정 후", "공통 규칙 수정 후 판정"),
+    ("보완 전 표로 본 C3", "보완 전 표로 본 공통 규칙 판정"),
+    ("살아 있는 C3 판정", "살아 있는 판정"),
+    ("(엔진 기록 C2 · C3)", ""),
+    # external valuation opinions (P5-B) and the common rules (P3)
+    ("외부평가 의견서 집계(P5-B)", "외부평가 의견서 집계(이 프로젝트)"),
+    ("P5-B 외부평가 의견서 재인용", "외부평가 의견서 재인용"),
+    ("P5-B 스팩 합병", "스팩 합병"),
+    ("P5-B 외부평가 의견서", "외부평가 의견서"),
+    ("P5-B 의견서", "외부평가 의견서"),
+    ("P5-B 참고값(P6-A)", "외부평가 의견서 참고값"),
+    ("P5-B 참고값", "외부평가 의견서 참고값"),
+    ("(P5-B, ", "(외부평가 의견서 집계, "),
+    ("P3 공통 장부, 사전 고정 결과 그대로", "공통 규칙, 사전 고정 결과 그대로"),
+    ("P3 공통 장부", "공통 규칙"),
+    ("(P3-B2 규칙, P3-C3 출발점)", "(공통 규칙 출발점)"),
+    ("P3-B2·C2 방식", "공통 규칙 방식"),
+    ("P3-B2/C1 규칙", "공통 규칙"),
+    ("P3-C3 공통 규칙", "공통 규칙"),
+    ("rf_dcf2.value, P3-C3 규칙", "공통 규칙"),
+    ("P3-C3 규칙", "공통 규칙"),
+    ("(P3-C3 보고서 3절 베타 민감도)", ""),
+    ("(P3-C3 보고서 2.4, 기준 그대로)", "(기준 그대로)"),
+    ("company_dcf.EXPLICIT_END (P3-B2 구조)", "엔진 구조"),
+    ("(P4-B·P4-C 검증)", "(엑셀 재계산으로 검증)"),
+    ("P4-X: ", ""),
+    ("P7-B 성공 기준 아님", "자동 초안의 성공 기준 아님"),
+    ("P7-B 자동 초안 규칙", "자동 초안 규칙"),
+    # decisions (D1 · D2 · D4 · D6)
+    ("결정 D1·D6", "사용자 결정"),
+    ("(D1, 판정 불안정 공개)", "(판정 불안정 공개)"),
+    ("D6(사용자 2026-10-03)", "사용자 결정(2026-10-03)"),
+    ("D6 적용 규칙", "적용 규칙"),
+    ("적용 규칙 D6", "적용 규칙"),
+    ("D6 method·이유", "적용 방법·이유"),
+    ("(D6 method)", "(적용 방법)"),
+    ("D6: ", ""),
+    ("(1 + 프리미엄, D6)", "(1 + 프리미엄)"),
+    ("(method·이유)", "(방법·이유)"),
+    ("사용자 결정 D2", "사용자 결정"),
+    ("결정 D4", "프로젝트 결정"),
+    (" (D4)", ""),
+    ("(D4)", ""),
+    # engine names and files
+    ("엔진(predict.premium_range)", "엔진"),
+    ("엔진 경고(predict.premium_range)", "엔진 경고"),
+    ("predict.premium_range (주 표본", "경영권 프리미엄 DB(주 표본"),
+    ("bu20_doc", "공시 전 20거래일 VWAP 기준"),
+    ("(reports/p5b_final.md 8절)", ""),
+    ("DB beta_p3 (P3-A, src/valuation/beta_p3.py)", "베타 회귀 DB(이 프로젝트)"),
+    ("DB peer_p3(P3-A 정의:", "Peer DB(정의:"),
+    ("(config/p7b2.yaml diagnostics · src/pipeline/diagnose.py)", "(자동 진단)"),
+    ("(근거 reports/p7b2b_default.md)", ""),
+    ("src/valuation/dcf.py DAYS", "계산 규칙(연 일수)"),
+    # the forecast paths (v2 = default, v1 = alternative; not the session versions v0 · v1)
+    ("기본 경로 v2 vs v1(대안)", "기본 경로 vs 대안 경로"),
+    ("기본 경로 v2", "기본 경로"),
+    ("대안 v1", "대안 경로"),
+    ("Forecast v2 블록", "Forecast 기본 경로 블록"),
+    ("아래 CAGR·3년 평균은 v1 값", "아래 CAGR·3년 평균은 대안 경로 값"),
+    ("v2 출발", "기본 경로 출발"),
+    ("v2 대상", "기본 경로 대상"),
+    ("v2 vs v1", "기본 경로 vs 대안 경로"),
+    # SRP columns (the three SRP values; 'SRP 열 1' read like a cell address)
+    ("SRP 열 1", "SRP 첫째 열"),
+    ("SRP 열 2", "SRP 둘째 열"),
+    ("SRP 열 3", "SRP 셋째 열"),
+    # names fixed in R3-9 (docs/glossary_ko.md)
+    ("공개 모드", "공개판"),
+    ("공개 배포:", "공개판:"),
+]
+
+# rules for what is left after the phrases (regular expressions, applied in order)
+RULES = [
+    # a session file of the work screen (with or without the public workspace folder) and its key -> '세션 설정'
+    (
+        re.compile(
+            r"(?:공개 배포 작업 공간/)?(?:data/workbench/)?sessions/[^\s()]+?\.yaml(?:\s+[a-z_][\w.\[\]]*(?:\s*\+\s*1일)?)?"
+        ),
+        "세션 설정",
+    ),
+    # project configuration files and their keys
+    (re.compile(r"(?:config/)?valuation_rules\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "공통 평가 규칙"),
+    (re.compile(r"config/valuation_\w+\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "평가 설정"),
+    (re.compile(r"config/premium_\w+\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "경영권 프리미엄 적용 규칙"),
+    (re.compile(r"config/p7c3b\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "공개판 설정"),
+    (re.compile(r"config/p7x2a\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "공개판 설정"),
+    (re.compile(r"config/[\w/.\-]+\.yaml(?:\s+[a-z_][\w.\[\]]*)?"), "자동 초안 설정"),
+    # the external-opinion study: report file, commit, DB tables -> one name
+    (
+        re.compile(
+            r"reports/p5b_final\.md(?:\s*\d+절)?(?:\s*\(커밋 [0-9a-f]{7}\)|, 커밋 [0-9a-f]{7})?(?:,\s*DB p5b_\w+(?:·p5b_\w+)*)?"
+        ),
+        "외부평가 의견서 집계(이 프로젝트)",
+    ),
+    (re.compile(r"DB p5b_\w+(?:·p5b_\w+)*"), "외부평가 의견서 집계(이 프로젝트)"),
+    (
+        re.compile(r"외부평가 의견서 집계\(이 프로젝트\)\s*\(외부평가 의견서 집계\(이 프로젝트\)\)"),
+        "외부평가 의견서 집계(이 프로젝트)",
+    ),
+    (re.compile(r"\(외부평가 의견서 집계\(이 프로젝트\)\)"), "(외부평가 의견서 집계)"),
+    (re.compile(r"(?:docs|reports)/[\w/.\-]+\.md(?:\s*[\d\-·]+(?:절)?)?"), "프로젝트 문서"),
+    # engine files, DB tables and setting keys of the code
+    (re.compile(r"\bsrc/[\w/]+\.py(?:\s+[A-Za-z_]\w*)?"), "계산 엔진"),
+    (re.compile(r"\s*\(peer_p3\.classify\)|\s*\(fs_std·fs_raw\)"), ""),
+    (re.compile(r"\bpeer_p3 규칙"), "공통 규칙"),
+    (re.compile(r"\bDB \w+_p\d\b"), "프로젝트 DB"),
+    (re.compile(r"\bp\d[a-z0-9]*\.[a-z_][\w.]*"), "공통 규칙"),
+    # commit hashes after '사전 고정' / '커밋'
+    (re.compile(r"(사전 고정)\s+(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7}\b"), r"\1"),
+    (re.compile(r",?\s*\(?커밋\s+(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7}\)?"), ""),
+    # stage codes left in brackets or as words: '(P6-A)', '(P3)', ', P7-X2b)', 'P7-B5'
+    (re.compile(r"\s*\((?:P\d(?:\.\d|-[A-Z]\d?[a-z]?\d?)?)(?:[·,]\s*P\d(?:-[A-Z]\d?[a-z]?\d?)?)*\)"), ""),
+    (re.compile(r",\s*P\d(?:\.\d|-[A-Z]\d?[a-z]?\d?)?(?=\))"), ""),
+    (re.compile(r"\bP\d-[A-Z]\d?[a-z]?\d?\.?\s*"), ""),
+    # engine codes in brackets inside notes: '이웃(rule_market)'
+    (re.compile(r"\((?:rule_market|rule_top_band|warning|cv_adopted|cv_not_adopted)\)"), ""),
+    # the forecast paths v2 (default) / v1 (alternative) as words; a version cell 'v1' alone (session versions) stays
+    (re.compile(r"\bv2(?= [가-힣A-Za-z0-9=])"), "기본 경로"),
+    (re.compile(r"\bv1(?= [가-힣A-Za-z0-9=(])"), "대안 경로"),
+]
+GAP = re.compile(r"(?<=\S) {2,}(?=\S)")  # a double space left where a code was removed (leading indents stay)
+
+PEER = re.compile(r"피어")
+
+
+def plain(text):
+    """Product words without internal codes (Excel cells, formula texts, report and summary lines). Non-text passes."""
+    if not isinstance(text, str) or not text:
+        return text
+    t = text
+    for a, b in PHRASES:
+        if a in t:
+            t = t.replace(a, b)
+    for rx, rep in RULES:
+        t = rx.sub(rep, t)
+    if t != text:
+        t = GAP.sub(" ", t)
+    t = PEER.sub("Peer", t)
+    return t if t.strip() or not text.strip() else text
+
+
+def plain_formula(formula: str) -> str:
+    """plain() on the text literals inside an Excel formula ("..."), so a label a formula compares or returns stays the
+    same as the cell it is compared with. Everything outside the quotes (references, functions) is untouched."""
+    if '"' not in formula:
+        return formula
+    return re.sub(r'"((?:[^"]|"")*)"', lambda m: '"' + plain(m.group(1)) + '"', formula)
+
+
+# ---------------------------------------------------------------- report-only words (1-C 55)
+REPORT_PHRASES = [
+    ("3년 평균 방식(이전 기본값)", "3년 평균 방식"),
+    ("(엑셀 Diagnostics A)", "(엑셀 Diagnostics 시트 A)"),
+]
+
+
+def report_plain(text):
+    if not isinstance(text, str) or not text:
+        return text
+    t = plain(text)
+    for a, b in REPORT_PHRASES:
+        t = t.replace(a, b)
+    return t
+
+
+# ---------------------------------------------------------------- valuation structure (1-C 53): one wording
+def structure_words(cfg: dict) -> str:
+    """The valuation structure in the screen's words (app/wb/model.gate_view): SOTP, loss path, consolidated DCF − NCI
+    (book) path, else 「일반(별도 DCF)」 / 「일반(연결 DCF − 비지배지분)」 by the financial statements the engine uses
+    (meta.fs_div). The same text goes on the Excel cover, the Guide, the Bridge title and the report. RF (scenario_capex,
+    a hand-built model) keeps its own SOTP wording."""
+    cfg = cfg or {}
+    st = cfg.get("structure") or {}
+    meta = cfg.get("meta") or {}
+    if st.get("method") == "sotp_general" or (meta.get("structure") == "sotp"):
+        return "SOTP(모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부)"
+    if (cfg.get("forecast") or {}).get("v2_start") == "ltm":
+        return "적자 경로(Peer EV/Sales 범위 + 전환 DCF)"
+    if st.get("nci_path"):
+        return "연결 DCF − 비지배지분(장부)"
+    return "일반(" + ("별도 DCF" if meta.get("fs_div") == "OFS" else "연결 DCF − 비지배지분") + ")"

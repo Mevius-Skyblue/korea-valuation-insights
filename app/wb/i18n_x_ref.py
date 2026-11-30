@@ -36,15 +36,15 @@ KO: dict[str, str] = {
     "ref.rates.year_y": "MRP 중앙값",
     "ref.rates.src": "MRP 출처 분류",
     "ref.rates.src_col": "출처 분류",
-    "ref.rates.src_note": "값을 읽은 의견서만. 분류는 프로젝트 규칙(🔸)",
+    "ref.rates.src_note": "값을 읽은 의견서만 셉니다. 분류는 이 프로젝트의 규칙입니다(◆).",
     "ref.rates.src.terminal": "정보 단말 과거 평균",
     "ref.rates.src.none": "출처 미표시",
     "ref.rates.src.kicpa": "한공회",
-    "ref.rates.srp": "한공회 규모위험 프리미엄 인용(의견서 2차 인용 🔸)",
+    "ref.rates.srp": "한공회 규모위험 프리미엄 인용(의견서 2차 인용 ◆)",
     "ref.rates.srp_col.year": "인용 기준 연도",
     "ref.rates.srp_col.band": "구간(의견서 표기)",
     "ref.rates.srp_col.value": "값",
-    "ref.rates.srp_note": "같은 구간 이름도 기준 연도마다 값이 다르다. 구간 경계(규모 기준)는 원문 미확인(⚠️)",
+    "ref.rates.srp_note": "같은 구간 이름도 기준 연도마다 값이 다릅니다. 구간 경계(규모 기준)는 원문을 확인하지 못했습니다(※). 인용 하나하나를 적은 표라 n < 10 옅게 표시 규칙을 적용하지 않습니다.",
     # ------------------------------------------------ 추정 vs 실적
     "ref.acc.title": "추정 vs 실적",
     "ref.acc.sub": "합병 외부평가 추정 vs 합병 뒤 사업보고서 실적 · DART",
@@ -71,7 +71,7 @@ KO: dict[str, str] = {
     "ref.acc.col.mean": "평균 미달률",
     "ref.acc.col.status": "상태",
     # ------------------------------------------------ 경영권 프리미엄
-    "ref.prem.title": "경영권 프리미엄",
+    "ref.prem.title": "경영권 프리미엄 사례",
     "ref.prem.sub": "최대주주 변경을 수반하는 주식양수도 · 2010~2026 공시 · 주 표본",
     "ref.prem.lead": "최대주주 지분 거래 가격이 공시 전(문서 신호 직전 20거래일 VWAP) 시장가보다 얼마나 높았는지 집계했습니다. "
     "음(−)의 프리미엄도 포함합니다. 결과 화면의 블록 가격은 아래 규칙으로 고른 범위를 씁니다.",
@@ -95,7 +95,7 @@ KO: dict[str, str] = {
     "ref.prem.col.neg": "음(−) 비율",
     "ref.prem.warn": "n<10 주의",
     "ref.prem.note": "대표값 = 문서 신호 직전 20거래일 VWAP 기준 프리미엄. 집계(건수·분위수)만 보이고 거래별 값·거래 이름은 "
-    "표시하지 않습니다. 출처: 프로젝트 DB(KIND 서식 71207·71209) · 한국거래소 통계정보",
+    "표시하지 않습니다. 출처: 이 프로젝트의 경영권 거래 DB(KIND 공시) · 한국거래소 통계정보",
     "ref.prem.chart": "시총 백분위 구간별 중앙값",
     "ref.prem.rule": "결과 화면의 범위 고르는 규칙",
     "ref.prem.rule.1": "KOSPI → 비슷한 거래 이웃 50건의 사분위",
@@ -115,8 +115,8 @@ KO: dict[str, str] = {
     "calc.fill_tip": "열어 둔 회사의 지금 버전 값(매출 · 이익률 · 할인율 · 성장률 · 순차입금 · 주식 수)을 계산기 칸에 채웁니다. 계산은 이 계산기 안에서만 하고 세션은 바꾸지 않습니다.",
     "calc.fill": "지금 회사 값으로 채우기",
     "calc.sh_note": "주식 수를 넣어야 주당가치가 나옵니다(0이면 「—」).",
-    "calc.sub": "가정 하의 계산 예시. 금액 단위는 사용자가 정한다(기본 억원). 시세·특정 회사 자료는 넣지 않는다.",
-    "calc.about": "회사 자료 없이 가정만으로 계산하는 간이 계산기입니다(같은 계산 엔진 함수).",
+    "calc.sub": "가정 하의 계산 예시입니다. 금액 단위는 사용자가 정합니다(기본 억원). 「지금 회사 값으로 채우기」를 누르기 전에는 시세나 회사 자료를 쓰지 않습니다.",
+    "calc.about": "넣은 가정으로 계산하는 간이 계산기입니다. 회사 값은 「지금 회사 값으로 채우기」를 눌렀을 때만 들어옵니다(같은 계산 엔진 함수).",
     "calc.back": "[← 워크벤치로](/?m={m}) · 회사 자료 없이 가정만으로 계산하는 간이 계산기입니다(같은 계산 엔진 함수).",
     "calc.path": "1. 매출·이익 경로",
     "calc.in.rev0": "기준 연도 매출(억원)",
@@ -125,7 +125,7 @@ KO: dict[str, str] = {
     "calc.col.margin": "영업이익률(%)",
     "calc.in.dna": "D&A(매출 대비 %)",
     "calc.in.capex": "CAPEX(매출 대비 %)",
-    "calc.in.nwc": "운전자본(매출 증가분 대비 %)",
+    "calc.in.nwc": "운전자본(Δ매출 대비 %)",
     "calc.disc": "2. 할인율",
     "calc.in.rf": "Rf(%)",
     "calc.in.mrp": "MRP(%)",
@@ -135,13 +135,14 @@ KO: dict[str, str] = {
     "calc.in.kd": "세전 Kd(%)",
     "calc.in.tax": "법인세율(%, 단일)",
     "calc.in.g": "영구성장률 g(%)",
-    "calc.in.exm": "Exit EV/EBITDA(배, 0 = 안 씀)",
-    "calc.in.mid": "mid-year 할인",
+    "calc.in.exm": "Exit EV/EBITDA(배)",
+    "calc.in.mid": "기간 중간 할인",
+    "calc.in.mid_tip": "mid-year 관행: 한 해의 현금흐름이 그해 가운데에 들어온다고 보고 반 년 덜 할인합니다.",
     "calc.in.nd": "순차입금(억원)",
-    "calc.in.sh": "주식수(주, 0 = 주당 계산 안 함)",
+    "calc.in.sh": "주식 수(주)",
     "calc.res": "결과 (가정 하의 계산 예시)",
-    "calc.err.years": "추정 연도를 2개 이상 넣어야 한다",
-    "calc.err": "계산할 수 없다: {e}",
+    "calc.err.years": "추정 연도를 2개 이상 넣어 주세요.",
+    "calc.err": "계산할 수 없습니다. {e}",
     "calc.r.wacc": "WACC",
     "calc.r.ke": "Ke (βL {b})",
     "calc.r.ev": "EV(Gordon, 억원)",
@@ -155,8 +156,8 @@ KO: dict[str, str] = {
     "calc.cagr.line": "입력 경로의 예측 매출 CAGR(첫 추정 연도부터 최대 5개 연도) **{x}** → **{band}**",
     "calc.cagr.ach": "그 구간의 스팩 합병 외부평가 추정 매출 달성률 중앙값: ",
     "calc.cagr.h": "{h}차 {v}(n={n})",
-    "calc.cagr.note": "참고값만(자동 감액·경고 없음). 달성률은 예측이 분모라 높은 예측일수록 낮게 나오는 기계적 성분이 있다. "
-    "「외부평가 추정 vs 실적」 화면과 같은 규칙.",
+    "calc.cagr.note": "참고값입니다(자동 감액·경고 없음). 달성률은 예측이 분모라 높은 예측일수록 낮게 나오는 기계적 성분이 있습니다. "
+    "「추정 vs 실적」 화면과 같은 규칙입니다.",
     "calc.sens": "민감도: WACC × 영구성장률 → EV(Gordon, 억원)",
     "calc.fcff": "FCFF 표",
     "calc.fcff.year": "연도",
@@ -168,9 +169,9 @@ KO: dict[str, str] = {
     "WACC = E/V × (Rf + βL × MRP + SRP) + D/V × Kd × (1 − t), βL = βu × (1 + (1 − t) × D/E). 할인 기준일 = 첫 추정 연도 전년 말.",
     "calc.foot.disc": "**면책** — 투자 권유가 아닙니다. 모든 수치는 공개 공시를 집계한 예시이며 특정 종목의 가치·가격에 대한 의견이 아닙니다. "
     "금융투자업(투자자문·투자일임) 등록·신고를 하지 않은 개인 학습·포트폴리오 프로젝트입니다.",
-    "calc.foot.src": "**출처** — DART 전자공시({dart}): {scope}. 집계 기준일 {asof}. "
-    "정의·검증: [METHODOLOGY.md]({mu}) · [DATA_NOTICE.md]({du})(내부 검증 커밋 {commit}). "
-    "개별 거래·회사·평가기관은 표시하지 않고 집계만 보여 준다. 🔸 = 단일 출처·2차 인용, ⚠️ = 원문 미확인",
+    "calc.foot.src": "출처: DART 전자공시({dart}) · {scope} · 집계 기준일 {asof}. 정의와 검증은 [평가 방법]({mu})과 "
+    "[데이터 출처 안내]({du})에 있습니다. 개별 거래·회사·평가기관은 표시하지 않고 집계만 보여 줍니다. ◆ = 단일 출처·2차 인용, "
+    "※ = 원문 미확인",
 }
 
 EN: dict[str, str] = {
@@ -179,9 +180,9 @@ EN: dict[str, str] = {
     "ref.find": "Key figures",
     "ref.col.item": "Item",
     "ref.col.n": "n",
-    "ref.col.q1": "1st quartile",
+    "ref.col.q1": "Lower quartile",
     "ref.col.median": "Median",
-    "ref.col.q3": "3rd quartile",
+    "ref.col.q3": "Upper quartile",
     "ref.col.count": "Count",
     "ref.metric.mrp": "MRP",
     "ref.metric.srp": "SRP",
@@ -206,16 +207,16 @@ EN: dict[str, str] = {
     "ref.rates.year_y": "Median MRP",
     "ref.rates.src": "MRP source classes",
     "ref.rates.src_col": "Source class",
-    "ref.rates.src_note": "Only opinions whose value was read. Classes follow the project's rule (🔸)",
+    "ref.rates.src_note": "Only opinions whose value was read. Classes follow this project's rule (◆).",
     "ref.rates.src.terminal": "Data-terminal historical average",
     "ref.rates.src.none": "Source not stated",
     "ref.rates.src.kicpa": "KICPA",
-    "ref.rates.srp": "KICPA size-premium citations (second-hand, from opinions 🔸)",
+    "ref.rates.srp": "KICPA size-premium citations (second-hand, from opinions ◆)",
     "ref.rates.srp_col.year": "Cited base year",
     "ref.rates.srp_col.band": "Band (as written)",
     "ref.rates.srp_col.value": "Value",
-    "ref.rates.srp_note": "The same band name has a different value in each base year. Band limits (size basis) not checked in "
-    "the original (⚠️)",
+    "ref.rates.srp_note": "The same band name has a different value in each base year. Band limits (size basis) were not checked "
+    "in the original (※). A list of single citations, so the faint n < 10 rule does not apply.",
     "ref.acc.title": "Forecast vs actual",
     "ref.acc.sub": "Merger fairness-opinion forecasts vs post-merger annual-report results · DART",
     "ref.acc.lead": "Revenue and operating-income forecasts of fairness opinions compared with the actual results after the "
@@ -240,7 +241,7 @@ EN: dict[str, str] = {
     "ref.acc.col.scope": "Scope",
     "ref.acc.col.mean": "Mean shortfall",
     "ref.acc.col.status": "Status",
-    "ref.prem.title": "Control premium",
+    "ref.prem.title": "Control premium cases",
     "ref.prem.sub": "Share transfers with a change of the largest shareholder · disclosures 2010~2026 · main sample",
     "ref.prem.lead": "How much the price of the largest shareholder's block exceeded the market price before the disclosure "
     "(20-trading-day VWAP before the first document signal). Negative premiums are included. The block price on the result "
@@ -265,7 +266,7 @@ EN: dict[str, str] = {
     "ref.prem.col.neg": "Negative share",
     "ref.prem.warn": "n<10 caution",
     "ref.prem.note": "Representative value = premium over the 20-trading-day VWAP before the first document signal. Only "
-    "aggregates (counts, quantiles) are shown; no per-deal value or deal name. Source: project DB (KIND forms 71207 · 71209) "
+    "aggregates (counts, quantiles) are shown; no per-deal value or deal name. Source: this project's control-deal database (KIND filings) "
     "· KRX statistics",
     "ref.prem.chart": "Median by market-cap percentile band",
     "ref.prem.rule": "How the result screens choose the range",
@@ -274,7 +275,7 @@ EN: dict[str, str] = {
     "ref.prem.rule.3": "Otherwise quantile regression (passed the pre-registered test); neighbours when the regression and the "
     "neighbours' median differ by more than 10pp",
     "ref.prem.rule.4": "If the regression is not adopted, the market-cap percentile band table",
-    "doc.method.title": "Methodology",
+    "doc.method.title": "Valuation method",
     "doc.valid.title": "Validation",
     "doc.valid.sub": "Final holdout test · {date} · {n} listed companies not seen before",
     "doc.limits.title": "Limitations",
@@ -286,8 +287,8 @@ EN: dict[str, str] = {
     "calc.fill": "Fill with the open company's values",
     "calc.sh_note": "Enter the share count for a value per share (0 shows '—').",
     "calc.sub": "A calculation example under assumptions. You choose the amount unit (default KRW 100mn). No market prices or "
-    "company data are used.",
-    "calc.about": "A simple calculator from assumptions only, without company data (the same engine functions).",
+    "company data are used until you press “Fill with the open company's values”.",
+    "calc.about": "A simple calculator from the assumptions you enter. Company values come in only when you press “Fill with the open company's values” (the same engine functions).",
     "calc.back": "[← To the workbench](/?m={m}) · A simple calculator from assumptions only, without company data (the same "
     "engine functions).",
     "calc.path": "1. Revenue and profit path",
@@ -297,7 +298,7 @@ EN: dict[str, str] = {
     "calc.col.margin": "Operating margin (%)",
     "calc.in.dna": "D&A (% of revenue)",
     "calc.in.capex": "CAPEX (% of revenue)",
-    "calc.in.nwc": "Working capital (% of revenue increase)",
+    "calc.in.nwc": "NWC (% of Δrevenue)",
     "calc.disc": "2. Discount rate",
     "calc.in.rf": "Rf (%)",
     "calc.in.mrp": "MRP (%)",
@@ -307,13 +308,14 @@ EN: dict[str, str] = {
     "calc.in.kd": "Pre-tax Kd (%)",
     "calc.in.tax": "Tax rate (%, flat)",
     "calc.in.g": "Terminal growth g (%)",
-    "calc.in.exm": "Exit EV/EBITDA (x, 0 = not used)",
-    "calc.in.mid": "Mid-year discounting",
+    "calc.in.exm": "Exit EV/EBITDA (x)",
+    "calc.in.mid": "Mid-year",
+    "calc.in.mid_tip": "Mid-year convention: each year's cash flow is taken to arrive mid-year, so it is discounted half a year less.",
     "calc.in.nd": "Net debt (KRW 100mn)",
-    "calc.in.sh": "Shares (0 = no per-share value)",
+    "calc.in.sh": "Shares",
     "calc.res": "Result (a calculation example under assumptions)",
-    "calc.err.years": "enter at least two forecast years",
-    "calc.err": "Cannot calculate: {e}",
+    "calc.err.years": "Enter at least two forecast years.",
+    "calc.err": "Cannot calculate. {e}",
     "calc.r.wacc": "WACC",
     "calc.r.ke": "Ke (βL {b})",
     "calc.r.ev": "EV (Gordon, KRW 100mn)",
@@ -343,7 +345,7 @@ EN: dict[str, str] = {
     "calc.foot.disc": "**Disclaimer** — Not investment advice. Every figure is an example aggregating public disclosures, not an "
     "opinion on the value or price of any stock. A personal learning and portfolio project, not registered or reported as a "
     "financial investment business (investment advice or discretionary management).",
-    "calc.foot.src": "**Sources** — DART electronic disclosure ({dart}): {scope}. Aggregates as of {asof}. Definitions and "
-    "validation: [METHODOLOGY.md]({mu}) · [DATA_NOTICE.md]({du}) (internal check commit {commit}). Only aggregates are shown, "
-    "no individual deal, company or evaluator. 🔸 = single source / second-hand citation, ⚠️ = original not checked",
+    "calc.foot.src": "Sources: DART electronic disclosure ({dart}) · {scope} · aggregates as of {asof}. Definitions and checks "
+    "are on the [Valuation method]({mu}) page and in the [data notice]({du}). Only aggregates are shown, no individual deal, "
+    "company or evaluator. ◆ = single source / second-hand citation, ※ = original not checked",
 }

@@ -536,6 +536,8 @@ def set_public_inputs(s: dict, user: dict) -> dict:
         out["example"] = True
     if user.get("typed") is True:  # P7-U5 U5-2: the user saved the target close / VWAP form (the price is the user's)
         out["typed"] = True
+    if user.get("sub_typed") is True:  # KVI2 R3-10 (1-C 7): the subsidiaries' closes are the user's (not the example)
+        out["sub_typed"] = True
     d = str(user.get("date") or "").strip()
     if d:  # KVI2 R3-9 (item 36): the date of the typed price (optional; shown in the Excel model and the report, no value)
         from datetime import date as _date

@@ -235,7 +235,10 @@ def price(c: nav.Ctx) -> None:
     label = t("sum.price_v", p=F.won_l(close)) if on and close else t("sum.price_in")
     if st.session_state.pop("_price_dlg", False):  # KVI2 R3-9 (item 35): opened by 「시장 신호 · 주가 입력 필요 →」
         st.dialog(t("sum.price_in"))(_price_body)(c, on, close, u)
-    with st.popover(label, help=t("sum.price_help"), width="stretch"):
+    if st.session_state.pop("_close_pop", False):  # KVI2 R3-10 (1-C 8): the window closes after a save (client.py)
+        st.markdown("<div data-kv-closepop='1' style='display:none'></div>", unsafe_allow_html=True)
+    # (1-C 71): no tooltip on the button - it stayed over the open window; the window says the same in its first line
+    with st.popover(label, width="stretch"):
         _price_body(c, on, close, u, key="kpi")
 
 
@@ -246,11 +249,11 @@ def _price_body(c: nav.Ctx, on: bool, close, u: str, key: str = "dlg") -> None:
     if on and close:
         shares = c.o.ctx.c.market["common_out"]
         st.markdown(
-            f'<p class="wb-kpi-note">{kit.esc(t("sum.price_cap", cap=F.amt_l(close * shares / 1e8, mn=c.mn)))} · {kit.esc(u)}</p>',
+            f'<p class="wb-kpi-note">{kit.esc(t("sum.price_cap", cap=F.amt_l(close * shares / 1e8, mn=c.mn)))}</p>',
             unsafe_allow_html=True,
         )
     else:
-        st.markdown(f'<p class="wb-kpi-note">{kit.esc(t("sum.price_wait_tip"))}</p>', unsafe_allow_html=True)
+        st.markdown(f'<p class="wb-kpi-note">{kit.esc(t("sum.price_help"))} {kit.esc(t("sum.price_wait_tip"))}</p>', unsafe_allow_html=True)
     shell.public_form(c, key, target_only=True)
 
 
@@ -377,14 +380,21 @@ def kpis(c: nav.Ctx, d: dict, hold: bool = False) -> None:
         g = float(M.version(s)["overrides"].get("g_terminal", o.ctx.base_cfg["forecast"]["human"]["g_terminal"]))
         sub = kit.kpi_sub(d["v"], F.won0(ps0), d_ps) if F.ok(ps0) and not hold else ""
         rng = f"{F.won0(sc.get('pessimistic'))} ~ {F.won0(sc.get('optimistic'))}"
+        # KVI2 R3-10 (1-C 42): at or below zero the figure reads 「0 이하」 (the computed value in the tooltip, 11/28 rule);
+        # (1-C 7): a public SOTP with the example subsidiary closes waits for the user's prices
+        ps_txt, ps_np = F.per_share_l(ps)
+        need_sub = M.needs_sub_price(o, s, c.mode)
+        if need_sub:
+            ps_txt, ps_np = t("sum.kpi.need_sub"), t("sum.kpi.need_sub_tip", v=F.won_l(ps))
         if hold:
             ps_val = (
-                f'<span class="kv-held">{kit.esc(F.won_l(ps))}</span> <span class="kv-held-b">{kit.esc(t("status.hold"))}</span>'
+                f'<span class="kv-held">{kit.esc(ps_txt)}</span> <span class="kv-held-b">{kit.esc(t("status.hold"))}</span>'
             )
-            ps_tip = (t("sum.kpi.ps_hold_tip"), t("sum.kpi.ps_tip2", rng=rng), t("sum.kpi.ps_hold_next"))
+            ps_tip = (t("sum.kpi.ps_hold_tip"), ps_np, t("sum.kpi.ps_tip2", rng=rng), t("sum.kpi.ps_hold_next"))
         else:
-            ps_val = kit.esc(F.won_l(ps))
-            ps_tip = (t("sum.kpi.ps_tip1"), t("sum.kpi.ps_tip2", rng=rng), t("sum.kpi.ps_tip3", d=d_ps))
+            ps_val = kit.esc(ps_txt)
+            ps_tip = (t("sum.kpi.ps_tip1"), ps_np, t("sum.kpi.ps_tip2", rng=rng), t("sum.kpi.ps_tip3", d=d_ps))
+        ps_tip = tuple(x for x in ps_tip if x)
         cells = [
             kit.kpi(ps_lab, ps_val, ps_tip, sub=sub, accent=not hold),
             kit.kpi(t("sum.kpi.ev"), kit.esc(F.amt_l(r["ev"], mn=mn)), (t("sum.kpi.ev_tip1"), t("sum.kpi.ev_tip2", x=evx))),
@@ -415,16 +425,16 @@ def kpis(c: nav.Ctx, d: dict, hold: bool = False) -> None:
         cells.append(
             kit.kpi(
                 t("sum.kpi.tv"),
-                kit.esc(F.pct_l(r.get("tv_share"), d=0)),
+                kit.esc(F.pct_l(r.get("tv_share"), d=0) if (r.get("ev") or 0) > 0 else F.NA),
                 (t("sum.kpi.tv_tip1"), t("sum.kpi.tv_tip2", x=F.mult_l(r.get("implied_multiple")))),
             )
         )
         mini = [
-            (t("sum.kpi.ps"), t("status.hold") if hold else F.won_l(ps), "" if hold or not F.ok(ps0) else f"v0 {d_ps}"),
+            (t("sum.kpi.ps"), t("status.hold") if hold else ps_txt, "" if hold or not F.ok(ps0) else f"v0 {d_ps}"),
             ("EV", F.amt_l(r["ev"], mn=mn), ""),
             (t("sum.kpi.eq"), F.amt_l(r["equity"], mn=mn), ""),
             ("WACC / g", f"{F.p1(w)} / {F.p1(g)}", ""),
-            (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0), ""),
+            (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0) if (r.get("ev") or 0) > 0 else F.NA, ""),
         ]
     with st.container(key="kpiband"):
         st.markdown(kit.kpis(cells), unsafe_allow_html=True)

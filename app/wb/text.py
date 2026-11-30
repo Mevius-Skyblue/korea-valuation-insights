@@ -209,7 +209,7 @@ def ratio_hits(s: str) -> list[str]:
     return [m.group(0) for p in RATIO_HIT for m in p.finditer(s)]
 
 
-PRICE_JUDGED = "(기준일 실제 종가로 PC에서 판정 · 예시 주가와 무관)"
+PRICE_JUDGED = "(기준일 실제 종가로 작성자 환경에서 판정 · 예시 주가와 무관)"
 
 
 def public_reason(s: str) -> str:
@@ -229,16 +229,87 @@ def mrp_source_label(s: str) -> str:
 # ---------------------------------------------------------------- P7-C3 polish plain_words: no internal codes on screen
 # KVI2 R3-9: the table moved to src/workbench/display.py (one dictionary for the screen, the Excel model, the report and
 # the 1-page summary); the names stay importable from here
-from src.workbench.display import CODE_RE, PLAIN, codes_in, name, plain_words  # noqa: E402,F401
+from src.workbench.display import CODE_RE, PLAIN, codes_in, name  # noqa: E402,F401
+from src.workbench.display import plain_words as plain_ko  # noqa: E402
+
+HANGUL = re.compile(r"[가-힣]")
+
+
+def _en_page() -> bool:
+    from app.wb.i18n import lang
+
+    return lang() == "en"
+
+
+def plain_words(s):
+    """An engine text as the page shows it: Korean screens = display.plain_words (as before); English screens = its
+    English (app/wb/engine_en.py, KVI2 R3-10 section 2) - the Korean form when no English is known (the English-screen
+    check, tests/test_r3_10.py, finds such a line). The public-price note is added in the page's language."""
+    k = plain_ko(s)
+    if not isinstance(k, str) or not HANGUL.search(k) or not _en_page():
+        return k
+    from app.wb import engine_en
+    from app.wb.i18n import t
+
+    extra = ""
+    if PRICE_JUDGED in k:
+        k, extra = k.replace(PRICE_JUDGED, "").strip(), " " + t("hold.tip.price_public")
+    e = engine_en.en(k)
+    return (e if e is not None else k) + extra
+
+
+ENGINE_MSG = {
+    # src/workbench/session.py set_value warning, revert / resolve refusals (KVI2 R3-10 1-C 31 · 32)
+    "세전 Kd가 Rf보다 낮다(정책 금리 등 근거 확인)": "msg.kd_below_rf",
+    "계산 불가": "msg.na",
+    "확정 기록과 산출물 파일은 세션 파일에 들어가지 않습니다. 필요하면 다시 확정해 주세요.": "msg.sf_conf",
+    # src/workbench/recalc.py (Peer change without per-peer prices; bundle check 4: 「피어」 · 「PC 모드」 on the screen)
+    "피어 구성을 바꾼 βu는 피어별 시세가 있어야 계산합니다(PC 모드). βu를 직접 입력하면 계산합니다": "msg.peer_beta_pc",
+}
+ENGINE_MSG_RE = [
+    (re.compile(r"^버전 (\d+)이 없다$"), "msg.no_version"),
+    (re.compile(r"^지금 가정이 이미 v(\d+)[와과] 같다$"), "msg.same_version"),
+    (re.compile(r"WACC must exceed g"), "msg.wacc_g"),
+]
+
+
+def engine_msg(s: str) -> str:
+    """A message the engine wrote (Korean 「~다」 notes, an English exception) in the screen's words and language. Unknown
+    messages: 「~다」 at the end -> 「~습니다」 on Korean screens (the content is the engine's)."""
+    from app.wb.i18n import lang, t
+
+    s = str(s or "").strip()
+    if not s:
+        return ""
+    parts = [p.strip() for p in s.split("; ") if p.strip()]
+    out = []
+    for p in parts:
+        if p in ENGINE_MSG:
+            out.append(t(ENGINE_MSG[p]))
+            continue
+        for pat, key in ENGINE_MSG_RE:
+            m = pat.search(p)
+            if m:
+                out.append(t(key, n=m.group(1) if m.groups() else ""))
+                break
+        else:
+            if lang() == "ko":
+                p = re.sub(r"(없|같|낮|높|크|작)다(\)?)$", r"\1습니다\2", re.sub(r"아니다$", "아닙니다", re.sub(r"한다$", "합니다", p)))
+            out.append(p)
+    return " ".join(out)
 
 
 def jname(s):
-    """A judgement text on the screen: the R3-9 names on Korean screens (display.name); English screens keep the engine
-    text with plain words only - the engine sentences are translated later as a whole, and a renamed Korean name would
-    be a new Korean word on an English screen."""
-    from app.wb.i18n import lang
+    """A judgement text on the screen: the R3-9 names on Korean screens (display.name); on English screens the English of
+    that same name (app/wb/engine_en.en_name, KVI2 R3-10) - never the old Korean name."""
+    if not _en_page():
+        return name(s)
+    if not isinstance(s, str) or not HANGUL.search(name(s) or ""):
+        return name(s)
+    from app.wb import engine_en
 
-    return name(s) if lang() == "ko" else plain_words(s)
+    e = engine_en.en_name(s)  # KVI2 R3-10: the English of the R3-9 name (never the old Korean one)
+    return e if e is not None else plain_words(s)
 
 
 def plain_label(s: str) -> str:

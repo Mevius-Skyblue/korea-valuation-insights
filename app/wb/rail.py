@@ -93,6 +93,7 @@ def _open_sid(sid: str, name: str) -> None:
     """A recent session from the menu: the same 「…을 열었습니다」 as every other open (shell.announce)."""
     from app.wb import shell
 
+    st.session_state["scen"] = "base"  # KVI2 R3-10 (1-C 85)
     shell.announce(name)
     _go("summary", sid=sid)
 
@@ -104,7 +105,7 @@ def _go(page: str, sid: str | None = None, keep_sid: bool = True) -> None:
 
 def _home() -> None:
     st.session_state.pop("drawer_open", None)
-    nav.go("start", keep_sid=False)
+    nav.go("start")  # KVI2 R3-10 (1-C 69): the session stays in the address (p and sid on every page)
 
 
 REF_PAGES = tuple(pid for pid, _, _ in REF_ITEMS + DOC_ITEMS)
@@ -119,8 +120,8 @@ def refs_open(c: nav.Ctx) -> bool:
     reference / document page and on the home, folded while a company is open. KVI2 R3-9 (item 12): a click always
     folds or opens it - before, on a page of the group it stayed open whatever was clicked."""
     v = st.session_state.get(_refs_key(c.o is not None))
-    if v is None:
-        return c.page in REF_PAGES or c.o is None
+    if v is None:  # KVI2 R3-10 (1-C 49 · 64): folded by default outside the group (the items below stay in place)
+        return c.page in REF_PAGES
     return bool(v)
 
 
@@ -205,15 +206,22 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
 
     s, o = c.s, c.o
     st_ = M.status(o, s)
+    cv = (s.get("confirmed") or {}).get("v")
     if st_["label"] == "확정":
         chip = kit.chip("pass", t("status.confirmed"))
+    elif cv is not None:  # KVI2 R3-10 (1-C 43): 「v0 확정 · v1 작업 중」 instead of falling back to 보류 / 통과
+        chip = kit.chip("hold" if st_["hold"] else "pass", t("status.conf_then", a=cv, b=M.version(s)["v"]))
     elif st_["hold"]:
         chip = kit.chip("hold")
     else:
         chip = kit.chip("pass")
     pk = path_key(o.summ, o.cfg)
     mk = o.cfg["target"].get("market", "")
-    meta = " · ".join(x for x in (s["code"], mk, t(f"path.{pk}") if pk else "") if x)
+    head = " · ".join(x for x in (s["code"], mk) if x)
+    path_w = t(f"path.{pk}") if pk else ""
+    from app.wb import suggest
+
+    en_name = suggest.english(s["code"]) if lang() == "en" else ""  # KVI2 R3-10 (section 3): English screens only
     sh = o.ctx.c.market["shares_out"]  # the company facts that were the old search box's tooltip (P7-U1 h1)
     tip = t(
         "rail.co_tip", bs=o.cfg["meta"]["bs_date"], fs=t("rail.fs.cfs" if o.cfg["meta"]["fs_div"] == "CFS" else "rail.fs.ofs"),
@@ -221,7 +229,10 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     )  # fmt: skip
     with st.container(key=f"{pre}_co"):  # the star sits over the block's top-right corner (CSS)
         st.markdown(
-            f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b><span>{kit.esc(meta)} {kit.tip(tip)}</span>{chip}'
+            f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b>'
+            + (f'<i class="kv-rail-en" title="{kit.attr(en_name)}">{kit.esc(en_name)}</i>' if en_name else "")
+            # KVI2 R3-10 (1-C 20, section 1 extra 3): the path word and its ⓘ never split over two lines
+            + f'<span>{kit.esc(head)}{" · " if path_w else ""}<span class="kv-nowrap">{kit.esc(path_w)} {kit.tip(tip)}</span></span>{chip}'
             f'<a class="kv-rail-dart" href="{kit.attr(dart_url(s["name"]))}" target="_blank" rel="noopener" '
             f'title="{kit.attr(t("rail.dart_tip"))}">{kit.esc(t("rail.dart"))}</a></div>',
             unsafe_allow_html=True,
@@ -229,16 +240,17 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
         on = s["code"] in shell.favorites()
         st.button(
             "★" if on else "☆",
-            key=f"{pre}_fav",
-            help=t("rail.fav_on" if on else "rail.fav_off"),
+            key=f"{pre}_fav" + ("_on" if on else ""),  # KVI2 R3-10 (1-C 40): no tooltip (it stayed over the session count)
             on_click=shell.toggle_favorite,
             args=(s["code"],),
         )
     n = shell.tab_counts(c)
     for tid in nav.TAB_IDS:
+        cnt = n.get(tid) or None  # KVI2 R3-10 (1-C 45): a badge 「0」 is not drawn
+        tip = t(f"rail.badge.{tid}", n=cnt) if cnt and tid in ("assume", "events") else None
         _item(
-            d, pre, f"tab_{tid}", t(f"rail.tab.{tid}"), TAB_ICON[tid], on=c.page == tid, count=n.get(tid),
-            tone="accent" if tid == "assume" else "grey", on_click=_go, args=(tid,),
+            d, pre, f"tab_{tid}", t(f"rail.tab.{tid}"), TAB_ICON[tid], on=c.page == tid or (tid == "summary" and c.page == "export"), count=cnt,
+            tone="accent" if tid == "assume" else "grey", on_click=_go, args=(tid,), help=tip,
         )  # fmt: skip
     _item(d, pre, "history", t("rail.history"), ":material/history:", on=c.page == "history", on_click=_go, args=("history",))
     _item(
@@ -299,9 +311,8 @@ def _bottom_items(c: nav.Ctx, d: _Dyn, pre: str) -> None:
         )
     ukey = f"{pre}_unit"
     st.session_state[ukey] = bool(st.session_state.get("unit_mn", False))
-    a, b = st.columns([0.9, 2], vertical_alignment="center")
-    a.markdown(f'<span class="kv-rail-lab">{kit.esc(t("unit.label"))}</span>', unsafe_allow_html=True)
-    with b:
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"{pre}_unitrow"):
+        st.markdown(f'<span class="kv-rail-lab">{kit.esc(t("unit.label"))}</span>', unsafe_allow_html=True)
         st.segmented_control(
             t("unit.label"), [False, True], format_func=lambda x: t("unit.mn") if x else t("unit.eok"), key=ukey,
             on_change=lambda: st.session_state.__setitem__("unit_mn", bool(st.session_state.get(ukey))),
@@ -309,14 +320,13 @@ def _bottom_items(c: nav.Ctx, d: _Dyn, pre: str) -> None:
         )  # fmt: skip
     lkey = f"{pre}_lang"
     st.session_state[lkey] = lang()
-    a, b = st.columns([0.9, 2], vertical_alignment="center")
-    a.markdown(f'<span class="kv-rail-lab">{kit.esc(t("lang.label"))}</span>', unsafe_allow_html=True)
-    with b:
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", key=f"{pre}_langrow"):
+        st.markdown(f'<span class="kv-rail-lab">{kit.esc(t("lang.label"))}</span>', unsafe_allow_html=True)
         st.segmented_control(
             t("lang.label"), ["ko", "en"], format_func=lambda x: t(f"lang.{x}"), key=lkey,
             on_change=lambda: set_lang(st.session_state.get(lkey) or "ko"), label_visibility="collapsed", required=True,
         )  # fmt: skip
-    a, b = st.columns([1.8, 1], vertical_alignment="center")
+    a, b = st.columns([2.6, 1], vertical_alignment="center")  # KVI2 R3-10: 「? Shortcuts」 uncut
     with a:  # KVI2 R3-2 step 0: 이용 안내 is in 문서; the bottom opens the existing key list (no new key)
         _item(d, pre, "keys", t("rail.keys"), None, on_click=keys_dialog)
     b.markdown(  # the one-page PDF link is in every page's footer (ui.footer) and in this link's tooltip
@@ -329,7 +339,7 @@ def _bottom_items(c: nav.Ctx, d: _Dyn, pre: str) -> None:
 KEY_TEXT = {  # app/wb/client.py KEYS (the keys themselves) -> dictionary keys of their descriptions
     "1 ~ 8": "keys.tabs",
     "J / K": "keys.jk",
-    "/ 또는 Ctrl K": "keys.search",
+    "/": "keys.search",
     "Esc": "keys.esc",
     "?": "keys.help",
 }
@@ -368,7 +378,7 @@ def items(c: nav.Ctx, pre: str) -> None:
         on_click=_home,
     )  # fmt: skip
     rows = M.sessions()
-    a, b = st.columns([5, 1], vertical_alignment="center")
+    a, b = st.columns([7, 1], vertical_alignment="center")  # KVI2 R3-10: room for 「Sessions 445」
     with a:
         _item(
             d,
@@ -388,11 +398,15 @@ def items(c: nav.Ctx, pre: str) -> None:
         for i, r in enumerate(rows[:RECENT]):
             x, y = st.columns([6, 1], vertical_alignment="center", gap=None)
             with x:
+                # KVI2 R3-10 (1-B 1, 1-C 39 · 64): one line (the full name in the tooltip), never highlighted (the page
+                # item is the one highlight)
                 _item(
-                    d, pre, f"rs{i}", SP.label(r), None, on=c.sid == r["sid"], count=SP.when(r), on_click=_open_sid,
-                    args=(r["sid"], r["name"]), help=f"#{r['sid'][-3:]} · {t('sess.asof')} {r['as_of']}",
+                    d, pre, f"rs{i}", SP.label(r), None, on=False, count=SP.when(r), on_click=_open_sid,
+                    args=(r["sid"], r["name"]), help=f"{SP.label(r)} · #{r['sid'][-3:]} · {t('sess.asof')} {r['as_of']}",
                 )  # fmt: skip
-            with y, st.popover("⋯", key=f"{pre}_rsm{i}", help=t("rail.session_more")):
+            # the session menu: no tooltip of its own (it stayed over the row above once the popup was open, 1-B 1);
+            # its name is the aria-label (aria map)
+            with y, st.popover("⋯", key=f"{pre}_rsm{i}"):
                 st.button(t("sess.open"), key=f"{pre}_rso{i}", on_click=_open_sid, args=(r["sid"], r["name"]), width="stretch")
                 st.button(t("sess.del"), key=f"{pre}_rsd{i}", on_click=SP.ask_delete, args=(r["sid"],), width="stretch")
         if len(rows) > RECENT:
@@ -481,9 +495,14 @@ def aria(c) -> None:
     pairs = []
     for pre in ("rail", "drawer"):
         pairs.append([f".st-key-{pre}_upload button", t(ARIA["upload"])])
-        pairs.append([f".st-key-{pre}_fav button", t(ARIA["fav"])])
+        pairs.append([f"[class*='st-key-{pre}_fav'] button", t(ARIA["fav"])])
         pairs.append([f"[class*='st-key-{pre}_rsm'] button", t(ARIA["rsm"])])
     pairs.append([".st-key-drawer_toggle button", t(ARIA["drawer_toggle"])])
+    if getattr(c, "public", False):  # KVI2 R3-10 (1-C 38): the browser says when a refresh removed the sessions
+        st.markdown(
+            f"<div id='kvi-sess' style='display:none' data-n='{len(M.sessions())}' data-msg='{kit.attr(t('state.session_gone.title'))}'></div>",
+            unsafe_allow_html=True,
+        )
     st.markdown(
         f"<div id='kvi-aria' style='display:none' data-map='{kit.attr(json.dumps(pairs, ensure_ascii=False))}'></div>",
         unsafe_allow_html=True,
@@ -564,19 +583,64 @@ def rail_css() -> str:
 {sb} [data-testid="stButton"] button:hover {{ background: {v["rail_block_bg"]}; color: {v["rail_text"]}; }}
 {sb} [data-testid="stButton"] button:focus-visible {{ outline: 2px solid {v["rail_active_text"]}; outline-offset: -2px; }}
 {sb} [data-testid="stButton"] button > div, .st-key-drawer_panel [data-testid="stButton"] button > div {{
-  justify-content: flex-start; width: 100%; gap: 8px; min-width: 0; overflow: hidden; }}
+  justify-content: flex-start; flex: 1 1 auto; width: auto; gap: 8px; min-width: 0; overflow: hidden; }}
 {sb} [data-testid="stButton"] button p {{ font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 {sb} [data-testid="stButton"] button [data-testid="stIconMaterial"] {{ font-size: 17px; color: {v["rail_text_2"]}; }}
+/* KVI2 R3-10 (section 1): the icon column is never squeezed (a long English name pushed it under the text) and every
+   item's text starts on one line - items without an icon get the icon column as padding */
+{sb} [data-testid="stButton"] button [data-testid="stIconMaterial"], .st-key-drawer_panel [data-testid="stButton"] button [data-testid="stIconMaterial"] {{
+  flex: 0 0 18px; width: 18px; min-width: 18px; text-align: center; overflow: hidden; }}
+{sb} [data-testid="stButton"] button span:has(> [data-testid="stIconMaterial"]),
+.st-key-drawer_panel [data-testid="stButton"] button span:has(> [data-testid="stIconMaterial"]) {{
+  flex: 0 0 18px; width: 18px; min-width: 18px; }}  /* text_fit EN round d: Streamlit's 15 px icon box let the icon drift 1-3 px */
+{sb} [data-testid="stButton"] button span:has([data-testid="stIconMaterial"]),
+.st-key-drawer_panel [data-testid="stButton"] button span:has([data-testid="stIconMaterial"]) {{
+  justify-content: flex-start !important; }}  /* a long name with a badge overflowed its centred box to the left */
+{sb} [data-testid="stButton"] button:not(:has([data-testid="stIconMaterial"])) p,
+.st-key-drawer_panel [data-testid="stButton"] button:not(:has([data-testid="stIconMaterial"])) p {{ padding-left: 26px; }}
 {sb} [data-testid="stButton"] button::after {{ margin-left: auto; font-size: 11px; font-weight: 700; color: {v["rail_text_2"]};
   font-variant-numeric: tabular-nums; line-height: 18px; }}
 {sb} [class*="st-key-rail_rs"] button p {{ font-size: 12px; font-weight: 400; padding-left: 26px; }}
 /* KVI2 R3-9 (items 43 · 44): a recent session 「유니셈 · 자동 초안」 + its time - the name may take two lines instead of an
    ellipsis (text_fit found it cut beside the session menu) */
 {sb} [class*="st-key-rail_rs"] button {{ height: auto; min-height: 32px; padding-top: 3px; padding-bottom: 3px; }}
-{sb} [class*="st-key-rail_rs"] button p {{ padding-left: 8px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3;
-  word-break: keep-all; }}
+/* text_fit EN round e: the row's tooltip wrapper (help=) did not stretch, so the button was 126 px and a name showed
+   only 「유니…」 - the wrapper and the button take the whole row */
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]) [data-testid="stTooltipHoverTarget"],
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]) [data-testid="stTooltipIcon"],
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]) [data-testid="stTooltipHoverTarget"],
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]) [data-testid="stTooltipIcon"] {{ width: 100% !important; display: flex !important; }}
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]) button,
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]) button {{ width: 100% !important; flex-wrap: wrap; }}
+/* the menu is 151 px wide: the time goes under the name (small, every row two lines - the fixed height of 1-C 39), so
+   the name has the whole row instead of 66 px (「유니…」) */
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]):not([class*="rs_all"]) button::after,
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]):not([class*="rs_all"]) button::after {{
+  flex-basis: 100%; margin-left: 0 !important; padding-left: 26px; text-align: left; font-weight: 400 !important; font-size: 11px; }}
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]) button > div,
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]) button > div {{ flex: 1 1 100% !important; min-width: 0 !important; max-width: 100% !important; }}
+{sb} [class*="st-key-rail_rs"]:not([class*="rsm"]) button [data-testid="stMarkdownContainer"],
+.st-key-drawer_panel [class*="st-key-drawer_rs"]:not([class*="rsm"]) button [data-testid="stMarkdownContainer"] {{ width: 100% !important; max-width: 100% !important; }}
+{sb} [class*="st-key-rail_rs"] button p {{ padding-left: 26px; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }}
+/* KVI2 R3-10 (1-B 1): the session-menu button in the menu's dark look (was a white box cut at the edge), its popup a small
+   list with delete in red under a line */
+{sb} [class*="st-key-rail_rsm"] button, .st-key-drawer_panel [class*="st-key-drawer_rsm"] button {{ background: transparent !important;
+  border: none !important; color: {v["rail_text_2"]} !important; min-height: 28px; height: 28px; width: 28px; padding: 0 !important; }}
+{sb} [class*="st-key-rail_rsm"] button:hover {{ background: {v["rail_block_bg"]} !important; color: {v["rail_text"]} !important; }}
+{sb} [class*="st-key-rail_rsm"] button [data-testid="stIconMaterial"] {{ display: none; }}
+[data-testid="stPopoverBody"]:has([class*="st-key-rail_rso"]), [data-testid="stPopoverBody"]:has([class*="st-key-drawer_rso"]) {{
+  min-width: 132px !important; width: 132px !important; padding: 4px !important; }}
+[data-testid="stPopoverBody"] [class*="_rso"] button, [data-testid="stPopoverBody"] [class*="_rsd"] button {{ justify-content: flex-start;
+  border: none; background: transparent; min-height: 30px; padding: 0 10px; }}
+[data-testid="stPopoverBody"] [class*="_rsd"] {{ border-top: 1px solid {v["card_line"]}; padding-top: 2px; }}
+[data-testid="stPopoverBody"] [class*="_rsd"] button p {{ color: {v["fail"]} !important; }}
+[data-testid="stPopoverBody"] [class*="_rso"] button:hover, [data-testid="stPopoverBody"] [class*="_rsd"] button:hover {{ background: {v["bg"]}; }}
 {sb} [class*="st-key-rail_upload"] button, {sb} [class*="st-key-rail_fav"] button {{ justify-content: center; padding: 0; }}
 {sb} [class*="st-key-rail_upload"] button > div, {sb} [class*="st-key-rail_fav"] button > div {{ justify-content: center; }}
+/* KVI2 R3-10 (1-C 40): the favourite star readable and its on state in the accent (both were the same white star) */
+{sb} [class*="st-key-rail_fav"] button p, .st-key-drawer_panel [class*="st-key-drawer_fav"] button p {{ font-size: 16px; overflow: visible;
+  text-overflow: clip; padding: 0 !important; color: {v["rail_text_2"]}; }}
+{sb} [class*="st-key-rail_fav_on"] button p, .st-key-drawer_panel [class*="st-key-drawer_fav_on"] button p {{ color: {v["rail_badge"]} !important; }}
 {sb} [data-testid="stMarkdownContainer"], {sb} [data-testid="stMarkdownContainer"] p,
 .st-key-drawer_panel [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
 {sb} [data-testid="stDownloadButton"] button, {sb} [class*="st-key-pdf_"] button {{ background: transparent; border: 1px solid {v["rail_block_bg"]}; }}
@@ -594,6 +658,12 @@ def rail_css() -> str:
 .kv-rail-co {{ background: {v["rail_block_bg"]}; border-radius: {K.V4_RADIUS["control"]}px; padding: 10px 10px 8px; margin: 10px 0 6px; }}
 .kv-rail-co b {{ display: block; font-size: {K.V4_TYPE["rail_company"][0]}px; font-weight: 700; color: {v["rail_text"]}; }}
 .kv-rail-co > span {{ display: block; font-size: 11px; color: {v["rail_text_2"]}; margin: 2px 0 6px; }}
+.kv-rail-co .kv-rail-en {{ display: block; font-style: normal; font-size: 11px; line-height: 1.3; color: {v["rail_text_2"]}; margin-top: 1px;
+  padding-right: 26px; white-space: normal; overflow-wrap: anywhere; }}
+/* the bottom 「? 단축키」 is not a menu item of the page list: no icon-column padding (it cut 「? Shortcuts」) */
+.st-key-rail_keys button p, .st-key-drawer_keys button p {{ padding-left: 0 !important; overflow: visible !important; text-overflow: clip !important; }}
+[class*="st-key-rail_rsm"] button p, [class*="st-key-drawer_rsm"] button p {{ overflow: visible !important; text-overflow: clip !important; padding: 0 !important; }}
+.kv-rail-co .kv-nowrap {{ white-space: nowrap; }}
 {sb} .kv-rail-co .kv-chip {{ font-size: 11px; }}
 {sb} .kv-rail-co .kv-chip.kv-pass, {sb} .kv-rail-co .kv-chip.kv-pass * {{ color: #86EFAC; }}
 {sb} .kv-rail-co .kv-chip.kv-hold, {sb} .kv-rail-co .kv-chip.kv-hold * {{ color: #FCD34D; }}
@@ -604,6 +674,12 @@ def rail_css() -> str:
 {sb} [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
 {sb} [data-testid="stSidebarUserContent"] > [data-testid="stVerticalBlock"] {{ min-height: calc(100dvh - 32px); }}
 .st-key-rail_bottom {{ margin-top: auto; }}
+/* KVI2 R3-10 (1-C 21 · 47): the bottom group stays at the bottom of the window when the menu is longer than it */
+{sb} [data-testid="stLayoutWrapper"]:has(> .st-key-rail_bottom), .st-key-rail_bottom {{ position: sticky; bottom: 0; z-index: 3;
+  background: {v["rail_bg"]}; padding-top: 4px; box-shadow: 0 -8px 8px -8px {v["rail_bg"]}; }}
+[class*="st-key-rail_unitrow"], [class*="st-key-rail_langrow"], [class*="st-key-drawer_unitrow"], [class*="st-key-drawer_langrow"] {{
+  justify-content: space-between; flex-wrap: nowrap !important; padding-right: 4px; }}
+[class*="_unitrow"] [data-testid="stElementContainer"]:first-child, [class*="_langrow"] [data-testid="stElementContainer"]:first-child {{ flex: 0 0 auto; width: auto !important; }}
 {sb} [data-testid="stLayoutWrapper"]:has(> .st-key-rail_bottom) {{ margin-top: auto; }}
 .kv-keys {{ display: flex; flex-direction: column; gap: 2px; }}
 .kv-keys-r {{ display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 7px 0;
@@ -611,12 +687,12 @@ def rail_css() -> str:
 .kv-keys-r:first-child {{ border-top: none; }}
 .kv-keys kbd {{ font-family: inherit; font-size: 12px; font-weight: 700; background: {v["segment_bg"]}; border: 1px solid {v["input_border"]};
   border-radius: {K.V4_RADIUS["badge"]}px; padding: 1px 7px; white-space: nowrap; }}
-.kv-keys p {{ font-size: 12px; color: {v["text_2"]}; margin: 8px 0 0; }}
+.kv-keys p {{ font-size: 12px; color: {v["text_2"]}; margin: 10px 0 8px; }}
 .kv-rail-row {{ display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 6px; gap: 8px; }}
 .kv-rail-pub {{ background: {v["rail_public_badge"]}; color: {v["rail_public_badge_text"]} !important; font-size: 11px; font-weight: 700;
   padding: 1px 7px; border-radius: {K.V4_RADIUS["badge"]}px; }}
 .kv-rail-data, .kv-rail-lab {{ font-size: 12px; color: {v["rail_text_2"]} !important; }}
-.kv-rail-lab {{ padding-left: 4px; white-space: nowrap; }}
+.kv-rail-lab {{ padding-left: 4px; white-space: nowrap; display: inline-block; min-width: 56px; }}
 {sb} [data-testid="stButtonGroup"] {{ background: {v["rail_block_bg"]}; border-radius: {K.V4_RADIUS["control"]}px; padding: 2px; }}
 {sb} [data-testid="stButtonGroup"] button {{ min-height: 26px; height: 26px; padding: 0 8px; border: none; background: transparent; }}
 {sb} [data-testid="stButtonGroup"] button p {{ font-size: 12px; color: {v["rail_text_2"]}; }}

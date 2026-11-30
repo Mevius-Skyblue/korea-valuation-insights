@@ -29,7 +29,7 @@ OVERLAYS = [("history", "이력"), ("export", "확정 · 내보내기"), ("sessi
 REFS = [
     ("ref_rates", "외부평가 할인율 사례"),
     ("ref_accuracy", "추정 vs 실적"),
-    ("ref_premium", "경영권 프리미엄 참고"),
+    ("ref_premium", "경영권 프리미엄 사례"),
     ("ref_method", "평가 방법"),
     ("ref_valid", "검증 결과"),
     ("ref_guide", "이용 안내"),
@@ -44,7 +44,7 @@ LEGACY = {"data": "fin", "result": "summary", "select": "start", "ref_limits": "
 LIMITS_TO = "ref_limits"
 TITLES = dict(TABS + OVERLAYS + REFS + DOCS + TOOLS + HIDDEN + LANDING + [("start", "시작")])
 TAB_IDS = [t for t, _ in TABS]
-SESSION_GONE = "이전 세션은 서버 재시작으로 지워졌습니다. 회사를 다시 고르세요."
+SESSION_GONE = "새로 고침 또는 서버 재시작으로 이전 세션이 지워졌습니다. 회사를 다시 고르세요."
 
 
 @dataclass
@@ -97,8 +97,9 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
     s_ = sid if sid is not None else (cur_sid if keep_sid else None)
     if s_:
         new["sid"] = s_
-    qp.clear()
-    qp.update(new)
+    # KVI2 R3-10 (1-C 37): one write - clear() + update() left an empty address in the browser history, so Back went
+    # there (the landing) instead of the previous page
+    qp.from_dict(new)
     if st.session_state.get("picked_code"):  # P7-U5 U5-F1: navigating (top buttons, tabs) leaves a pending pick
         from app.wb import shell
 
@@ -138,7 +139,10 @@ def open_session(c: Ctx) -> None:
         st.warning("세션을 찾을 수 없습니다(삭제됨). 검색창에서 다시 고르세요.")
         c.sid = None
         return
-    if c.page in ("start", "sessions", "calc", "changelog", "landing") or c.page.startswith("ref_"):
+    # KVI2 R3-10 (1-C 49 · 64): the reference, document, session and calculator pages keep the open company (its menu
+    # block stays, so the items below do not move and the session's tabs stay one click away); the company list and
+    # the landing do not open it
+    if c.page in ("start", "landing"):
         return
     c.o = _opened(c.sid, M.open_key(c.s), M.no_db(), str(M.S.workspace() or ""))  # P7-C3: per workspace
     if c.mode == "public" and not c.s.get("public_inputs"):
