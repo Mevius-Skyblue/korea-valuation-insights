@@ -356,9 +356,15 @@ def build_report(
         f"{k} {c_(ps[k][7], 'num0')}~{c_(ps[k][9], 'won')}" for k in ("EV/EBITDA", "PER", "EV/Sales", "PBR") if k in ps
     )
     conv_live = m.rng("ConvLive")[0]
+    from src.workbench.display import INPUT_BAND, INPUT_LABEL_LONG
+
+    # KVI2 R6-0 (config/r6_0.yaml): an input-data hold (the Excel Diagnostics headline cell carries the label) shows no
+    # calculated DCF value in the summary table; the detail sections keep the Excel numbers under the same warning
+    inp_hold = "DiagHeadline" in m.names and INPUT_LABEL_LONG in str(m.val("DiagHeadline"))
     srows = [
         ["평가 구조", L(struct)],
-        [L("기본 DCF 주당(SRP 0~2%)"), f"{c_(grid[bi][-1], 'num0')}~{c_(grid[bi][0], 'won')} (SRP 0%: {c_(grid[bi][0], 'won')})"],
+        [L("기본 DCF 주당(SRP 0~2%)"), L(INPUT_LABEL_LONG) if inp_hold
+         else f"{c_(grid[bi][-1], 'num0')}~{c_(grid[bi][0], 'won')} (SRP 0%: {c_(grid[bi][0], 'won')})"],  # fmt: skip
         [L("상대가치 주당(피어 사분위 q25~q75)"), rel],
         [
             L("지배 블록 1주당(참고, q25~q75)"),
@@ -374,6 +380,8 @@ def build_report(
         ["기준일 종가", ("주가 미입력 — " + PRICE_WAIT) if wait else n("Close", "won")],
     ]
     D.table(["항목", "값"], srows)
+    if inp_hold:
+        D.p(L(INPUT_BAND + ". 아래 절의 DCF 숫자는 보류 전 계산값입니다(원문 재무상태표 확인 필요)."), size=9)
     warn3 = (
         [
             L("SRP 구간 표 미확보 → SRP 0·1·2% 세 열 병기"),

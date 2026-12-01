@@ -98,7 +98,17 @@ REASON = {
     "terminal_heavy": "영구가치 비중 85% 초과",
     "far_from_both": "Peer · 시장가와 3배 이상 차이",
     "far_from_market": "Peer 비교 불가 · 시장가와 3배 이상 차이",
+    # KVI2 R6-0 (config/r6_0.yaml guards): the hold kind 「입력 데이터 이상」
+    "bs_item_zero": "재무상태표 항목 확인 필요",
+    "bs_off_history": "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요",
 }
+# KVI2 R6-0: a hold of the kind 「입력 데이터 이상」 (an input of the value is wrong, not just weakly supported): the headline
+# places show no calculated value, the detail tables keep their numbers under a band. Same keys as src/pipeline/diagnose.
+INPUT_KEYS = ("bs_item_zero", "bs_off_history")
+INPUT_TEXT_RE = re.compile(r"^재무상태표 (?:항목 확인 필요|· 운전자본이 과거와 크게 다름)")
+INPUT_LABEL = "데이터 확인 필요"  # the headline cell
+INPUT_LABEL_LONG = "데이터 확인 필요(계산값 표시 안 함)"
+INPUT_BAND = "입력 데이터 이상 — 아래 숫자는 틀릴 수 있음"
 DROP_RE = re.compile(r"^(?P<n>.+?) 빼기$")  # KVI2 R3-9: a peer-removal candidate 「대덕전자 빼기」 -> 「대덕전자 제외」
 
 CODE_RE = re.compile(
@@ -159,6 +169,31 @@ def name(s):
     s = NAMES.get(s, s)
     m = DROP_RE.match(s)
     return f"{m.group('n')} 제외" if m else s
+
+
+def input_hold(summ: dict | None) -> bool:
+    """KVI2 R6-0: the draft summary carries an input-data hold (guard reason keys, or the headline reason texts when only
+    those are kept: the headline of a loss-path draft, a confirmed session's auto-hold record). The caller decides whether
+    the hold is still the headline (not confirmed)."""
+    s = summ or {}
+    keys = [r.get("key") for r in ((s.get("diagnostics") or {}).get("guard") or {}).get("reasons") or [] if isinstance(r, dict)]
+    if any(k in INPUT_KEYS for k in keys):
+        return True
+    hl = s.get("headline") or {}
+    texts = (hl.get("reasons") or []) + (hl.get("dcf_hold_reasons") or []) + (hl.get("auto_hold_reasons") or [])
+    return any(isinstance(x, str) and INPUT_TEXT_RE.match(x) for x in texts)
+
+
+def products_input_hold(guard: dict | None, wb: dict | None) -> bool:
+    """KVI2 R6-0: the Excel model / report of this config carries the input-data hold label in its headline places.
+    A session config (wb = its 'workbench' record): the automatic draft was held for input data and this file is not a
+    person's confirmation (public-mode export = not a confirmation, as the 1-page summary). An automatic draft (no wb):
+    the engine guard of this run has an input-data reason. Values and formulas are never changed by the label."""
+    if wb:
+        return wb.get("mode") != "pc" and any(
+            isinstance(x, str) and INPUT_TEXT_RE.match(x) for x in wb.get("auto_hold_reasons") or []
+        )
+    return any(isinstance(r, dict) and r.get("key") in INPUT_KEYS for r in (guard or {}).get("reasons") or [])
 
 
 def codes_in(text: str) -> list[str]:

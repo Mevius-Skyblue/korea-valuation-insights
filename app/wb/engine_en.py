@@ -389,6 +389,16 @@ EXACT = {
     "SOTP 모회사 영업가치 0 이하": "SOTP parent value at or below zero",
     "SOTP 상장 종속회사 보유 수량 불일치": "SOTP holding count mismatch (listed subsidiary)",
     "SOTP 보유 수량 불일치": "SOTP holding count mismatch",
+    # KVI2 R6-0 (config/r6_0.yaml): the input-data guards c · d
+    "재무상태표 항목": "Balance-sheet items",
+    "재무상태표 항목 확인": "Check balance-sheet items",
+    "재무상태표 항목 확인 필요": "Balance-sheet item check needed",
+    "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요": "Balance sheet / working capital far from history — check needed",
+    "첫 추정 기간 FCFF가 다음 해 · 과거 FCFF보다 크게 큼": "first forecast period FCFF far above the next year and past FCFF",
+    "원문 재무상태표로 확인": "Check against the filed balance sheet",
+    "기준 재무상태표": "Reference balance sheet",
+    "데이터 확인 필요": "Data check needed",
+    "데이터 확인 필요(계산값 표시 안 함)": "Data check needed (value not shown)",
     "과거 3년 ROIC(RONIC 상한) < 기본 WACC": "Past 3-year ROIC (RONIC cap) < base WACC",
     "시나리오 × SRP 9칸 중 주당 < 0인 칸이 있음": "A negative value per share in the 9 scenario × SRP cells",
     # rules
@@ -543,6 +553,22 @@ F("{y:n} 하반기 D&A 추정", "H2 {y} D&A estimate")
 F("{y:y} D&A 추정", "{y} D&A estimate")
 F("SOTP 값이 종가의 {a:n}배 초과", "SOTP over {a}x the close")
 F("SOTP 값이 종가의 1/{a:n} 미만", "SOTP under 1/{a} of the close")
+# KVI2 R6-0 (config/r6_0.yaml): input-data guard reason and the parts of its first judgement's detail
+BS_ITEM_EN = {"매출채권": "receivables", "재고자산": "inventories", "매입채무": "trade payables"}
+
+
+def _bs_items(v: str) -> str | None:
+    parts = [BS_ITEM_EN.get(x.strip()) for x in v.split("·")]
+    return " · ".join(parts) if all(parts) else None
+
+
+F("재무상태표 항목 확인 필요({a:r} 0)",
+  lambda v: None if _bs_items(v["a"]) is None else f"Balance-sheet item check needed ({_bs_items(v['a'])} 0)")
+F("원문 재무상태표로 확인(접수번호 {r:w})", "Check against the filed balance sheet (receipt no. {r})")
+F("{a:w} 0(과거 {n:n}년 평균 {d:n}일)",
+  lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} 0 ({v['n']}-year average {v['d']} days)")
+F("{a:w} {b:n}일(과거 {c:n}~{d:n}일)",
+  lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} {v['b']} days (history {v['c']}–{v['d']} days)")
 F("CB·BW·EB 잔액 {a:amt}(주식가치의 {b:n}%)", "CB · BW · EB balance {a} ({b}% of equity value)")
 F("CB·BW·EB 잔액 {a:amt}", "CB · BW · EB balance {a}")
 F("전환·신주인수권·교환 공시 {a:n}건", lambda v: f"{_pl(v['a'], 'conversion · warrant · exchange filing')}")

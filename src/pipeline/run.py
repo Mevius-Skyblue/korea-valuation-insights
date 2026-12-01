@@ -496,7 +496,9 @@ def _first_draft(summary: dict, d: dict, cfg: dict, mode: str) -> None:
     if lo:  # P7-B3b loss path: (a) EV/Sales range + (b) transition DCF together
         ev = lo["ev_sales"]
         dcf_ok = not gd["hold"]
-        ev_ok = ev["valid"] and not gd.get("structure")  # P7-X2a: a structure guard holds the peer range too
+        # P7-X2a: a structure guard holds the peer range too; KVI2 R6-0: so does an input-data guard (config/r6_0.yaml
+        # hold kind - no calculated value in the headline places)
+        ev_ok = ev["valid"] and not gd.get("structure") and not gd.get("input")
         summary["headline"] = {
             "status": "적자 경로" if (ev_ok or dcf_ok) else "자동 결과 보류",
             "fixed_text": lo["fixed_text"],

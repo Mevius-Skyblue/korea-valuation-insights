@@ -214,6 +214,10 @@ def mini(c: nav.Ctx, d: dict) -> None:
         ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}", ""),
         (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0), ""),
     ]
+    if hold and d["status"].get("input"):  # KVI2 R6-0: no calculated value in the sticky bar (as the key figures)
+        m = st.session_state["_mini"]
+        st.session_state["_mini"] = [(t("sum.kpi.ps"), t("input.label"), ""), ("EV", "—", ""), (t("sum.kpi.eq"), "—", ""),
+                                     m[3], (t("sum.kpi.tv"), "—", "")]  # fmt: skip
 
 
 def price(c: nav.Ctx) -> None:
@@ -438,9 +442,30 @@ def kpis(c: nav.Ctx, d: dict, hold: bool = False) -> None:
             ("WACC / g", f"{F.p1(w)} / {F.p1(g)}", ""),
             (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0) if (r.get("ev") or 0) > 0 else F.NA, ""),
         ]
+        if hold and M.status(o, s).get("input"):
+            # KVI2 R6-0 (config/r6_0.yaml): an input-data hold shows no calculated value in the key figures and the sticky
+            # bar (per share, EV, equity, TV share come from the wrong input); WACC has no balance-sheet input. The DCF
+            # tab keeps the detail under a band.
+            na = (t("input.na_tip"),)
+            lab = f'<span class="kv-inlab">{kit.esc(t("input.label"))}</span>'
+            cells = [kit.kpi(ps_lab, lab, (t("input.tip"),)), kit.kpi(t("sum.kpi.ev"), "—", na),
+                     kit.kpi(t("sum.kpi.eq"), "—", na), cells[3], kit.kpi(t("sum.kpi.tv"), "—", na)]  # fmt: skip
+            mini = [(t("sum.kpi.ps"), t("input.label"), ""), ("EV", "—", ""), (t("sum.kpi.eq"), "—", ""), mini[3],
+                    (t("sum.kpi.tv"), "—", "")]  # fmt: skip
     with st.container(key="kpiband"):
         st.markdown(kit.kpis(cells), unsafe_allow_html=True)
     st.session_state["_mini"] = mini
+
+
+def input_band(c: nav.Ctx) -> None:
+    """KVI2 R6-0 (config/r6_0.yaml): the band 「입력 데이터 이상 — 아래 숫자는 틀릴 수 있음」 above detail numbers while an
+    input-data hold is the headline (hold page breakdown, DCF tab, statements tab). Nothing when there is no such hold."""
+    if not M.status(c.o, c.s).get("input"):
+        return
+    st.markdown(
+        f'<div class="kv-inband kv-root">{kit.tip_wrap(kit.esc(t("input.band")), t("input.band_tip"))}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ---------------------------------------------------------------- stylesheet of the v4 summary / hold screens
@@ -500,4 +525,10 @@ def css() -> str:
 .st-key-wsum .kv-kpi .v {{ font-size: clamp(17px, 1.45vw, 20px); }}
 .kv-held {{ color: {v["text_3"]}; }}
 .kv-held-b {{ font-size: 12px; font-weight: 700; color: {v["hold"]}; }}
+.kv-inband {{ background: {v["hold_bg"]}; border: 1px solid {v["hold_line"]}; color: {v["hold_title"]}; font-size: 13px; font-weight: 700;
+  padding: 6px 12px; border-radius: {r["control"]}px; }}  /* KVI2 R6-0: input-data band */
+.kv-inband .kv-tip-w {{ text-decoration: none; }}
+.kv-kpi .v .kv-inlab {{ font-size: 16px; font-weight: 700; color: {v["hold_title"]}; }}  /* KVI2 R6-0: no value, the label */
+.kv-hb-chips .kv-tip-w {{ max-width: 100%; }}  /* KVI2 R6-0: a long reason chip wraps inside the banner (390 px) */
+.kv-hb-chips .kv-pill {{ display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }}
 """

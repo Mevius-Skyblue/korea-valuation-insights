@@ -678,7 +678,13 @@ def confirm_card(c: nav.Ctx) -> None:
         ps = ps0 = None
     d = f" · {kit.esc(t('ex.vs_v0'))} <b>{kit.esc(F.signed(ps - ps0))}</b>" if v and F.ok(ps) and F.ok(ps0) else ""
     st_ = M.status(c.o, s)
-    if st_["hold"] and st_["label"] != "확정":  # KVI2 R3-4 0-5: as the summary key figure - grey + 보류 (not a headline)
+    if st_["hold"] and st_["label"] != "확정" and st_.get("input"):  # KVI2 R6-0: an input-data hold - no calculated value
+        lab = kit.tip_wrap(f'<span class="b kv-held-b">{kit.esc(t("input.label_long"))}</span>', t("input.tip"))
+        st.markdown(
+            f'<div class="kv-xval kv-root">{lab}<span class="s">{kit.esc(t("ex.value_input"))}</span></div>',
+            unsafe_allow_html=True,
+        )
+    elif st_["hold"] and st_["label"] != "확정":  # KVI2 R3-4 0-5: as the summary key figure - grey + 보류 (not a headline)
         held = kit.tip_wrap(f'<span class="b kv-held">{kit.esc(F.per_share_l(ps)[0])}</span>', t("sum.kpi.ps_hold_tip"))
         st.markdown(
             f'<div class="kv-xval kv-root">{held}<span class="kv-held-b">{kit.esc(t("status.hold"))}</span>'

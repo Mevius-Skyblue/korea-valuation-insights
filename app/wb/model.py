@@ -1077,11 +1077,16 @@ def status(o: Opened, s: dict) -> dict:
     conf = s.get("confirmed") or {}
     hl = o.summ.get("headline") or s.get("auto_headline") or {}
     hold = hl.get("status") == "자동 결과 보류"
+    from src.workbench.display import input_hold
+
+    # KVI2 R6-0 (config/r6_0.yaml): 'input' = the hold is of the kind 「입력 데이터 이상」 - no calculated value in the
+    # headline places while it is the headline (a confirmed version's value is the headline, as for every hold)
+    inp = hold and input_hold(o.summ or {"headline": hl})
     if conf.get("v") == cur:
-        return {"label": "확정", "cls": "ok", "hold": hold, "headline": hl, "confirmed": conf}
+        return {"label": "확정", "cls": "ok", "hold": hold, "input": False, "headline": hl, "confirmed": conf}
     if hold:
-        return {"label": "보류", "cls": "warn", "hold": True, "headline": hl, "confirmed": conf or None}
-    return {"label": "초안", "cls": "", "hold": False, "headline": hl, "confirmed": conf or None}
+        return {"label": "보류", "cls": "warn", "hold": True, "input": inp, "headline": hl, "confirmed": conf or None}
+    return {"label": "초안", "cls": "", "hold": False, "input": False, "headline": hl, "confirmed": conf or None}
 
 
 # ---------------------------------------------------------------- P7-C3 polish: candidate previews

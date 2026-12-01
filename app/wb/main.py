@@ -214,7 +214,9 @@ def v4_page(c: nav.Ctx, ph=None) -> None:
             ph.empty()
             with st.container(key="wtab"):
                 W.top(c, hold=held, page=page)
-                if held:
+                if held and st_.get("input") and page in ("dcf", "fin"):
+                    W.input_band(c)  # KVI2 R6-0: an input-data hold - the detail numbers may be wrong (they stay visible)
+                elif held:
                     st.markdown(f"<div class='kv-tabhold kv-root'>{ui.esc(t('tab.hold_band'))}</div>", unsafe_allow_html=True)
                 # the old tab wrapper's boundary (components.card): a missing public input (NeedInput, e.g. a listed
                 # associate's close) or a public-data gap shows its note instead of the screen error card

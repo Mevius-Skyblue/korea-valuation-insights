@@ -137,6 +137,16 @@ def cover(c: Ctx):
     )
     s.text(17, 1, "전체 점검", "bold", font_color=V4_TEXT)  # KVI2 R3-10 (1-C 58): the defined name stays MasterCheck
     s.fx(17, 2, "=MasterCheck", "gen", bold=True)
+    from src.workbench import display as DS
+
+    gd = ((d.get("engine") or {}).get("diagnostics") or {}).get("guard")
+    if DS.products_input_hold(gd, d.get("workbench")):  # KVI2 R6-0: the headline label (formulas and values unchanged)
+        why = "; ".join(DS.plain_words(x["text"]) for x in (gd or {}).get("reasons") or [] if x.get("key") in DS.INPUT_KEYS)
+        s.text(18, 1, "대표값", "bold", font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG)
+        s.text(
+            18, 2, f"{DS.INPUT_LABEL_LONG} — 입력 데이터 이상" + (f"({why})" if why else "") + ". 위 주당 가치는 보류 전 계산값",
+            "wrap", font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG, bold=True,
+        )  # fmt: skip
     s.text(19, 1, "사람이 작성할 칸", "bold", font_color=V4_TEXT, bg_color=V4_BG)
     s.ws.write_blank(19, 2, None, c.book.fmt("label", "gen", bg_color=V4_BG))
     for i, t in enumerate(["평가방법 선택 근거", "주요 가정의 합리성", "평가상 한계", "검토자·검토일"]):

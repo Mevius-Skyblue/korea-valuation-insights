@@ -265,7 +265,10 @@ def diagnostics(c: Ctx):
     r = r + max(len(oth), 1) + 2
     gd = dg.get("guard") or {"status": "표시", "reasons": []}
     s.text(r, 0, "H. 대표값 판정(유효성 가드, 사전 고정 91a84dd)", "subtitle")
-    _row(s, r + 1, "대표값", gd["status"], "gen", "보류면 화면·요약에는 숫자 대신 사유와 1순위 판단", "DiagHeadline")
+    hl_txt = gd["status"]
+    if DS.products_input_hold(gd, d.get("workbench")):  # KVI2 R6-0: the input-data hold label (a text cell, no value)
+        hl_txt = f"{gd['status']} · {DS.INPUT_LABEL_LONG}"
+    _row(s, r + 1, "대표값", hl_txt, "gen", "보류면 화면·요약에는 숫자 대신 사유와 1순위 판단", "DiagHeadline")
     for i, x in enumerate(gd["reasons"]):
         s.text(r + 2 + i, 0, "  사유: " + DS.plain_words(x["text"]))  # KVI2 R3-10: the list's hold-reason words
     c.range_name("DiagGuardTable", "Diagnostics", a1(r + 1, 0), a1(r + 1 + max(len(gd["reasons"]), 0), 1))

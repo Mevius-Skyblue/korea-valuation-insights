@@ -623,6 +623,10 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
     if held_:  # P7-X2a holding guards (config/p7x2a.yaml holding): hold + the structure check first
         guard["reasons"] += held_
         guard.update({"hold": True, "status": "자동 결과 보류", "structure": True})
+    ig = input_guard_of(c, h, v0)  # KVI2 R6-0 (config/r6_0.yaml guards): input-data guards c / d hold the headline
+    if ig and ig["reasons"]:
+        guard["reasons"] = ig["reasons"] + guard["reasons"]
+        guard.update({"hold": True, "status": "자동 결과 보류", "input": True})
     # P7-B3 general SOTP: composition and the listed-stake discount sensitivities
     sp = br.get("sotp")
     sotp = None
@@ -805,7 +809,7 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
                     "alternative": "유상증자·CB 등 희석 반영 여부 판단",
                 },
             )
-    forced = struct_forced + forced
+    forced = ([ig["item"]] if ig and ig["item"] else []) + struct_forced + forced  # R6-0: the input check first
     to_mn = 100.0
     dil = dilution(c, eq)  # P7-U1F D-3: shown and listed as a check item; the value does not change
     return {
@@ -1218,6 +1222,171 @@ def guard_reasons(
             {"key": "key_metric_missing", "text": "대상 핵심 지표 결측", "value": {"ltm_revenue": rev, "dna_missing": miss_dna}}
         )
     return {"hold": bool(reasons), "status": "자동 결과 보류" if reasons else "표시", "reasons": reasons}
+
+
+# ---------------------------------------------------------------- KVI2 R6-0 input-data guards (config/r6_0.yaml guards)
+# Why: an extraction error (a balance-sheet item read as 0) flows into the opening working capital and inflates the first
+# forecast period's FCFF - the per share looks computed but the input is wrong. These guards only HOLD the headline
+# (verdict, reason, first judgement); no value changes. Rule c = the cause (an item that is normally material is 0),
+# rule d = the symptom (the balance sheet / first-period FCFF against the company's own history).
+
+INPUT_KEYS = ("bs_item_zero", "bs_off_history")  # the hold kind 「입력 데이터 이상」 (screens / products tell it by these keys)
+BS_ITEMS = (("receivables", "매출채권", "revenue", "dso"), ("inventories", "재고자산", "cogs", "dio"),
+            ("trade_payables", "매입채무", "cogs", "dpo"))  # fmt: skip
+
+
+def r60_params(cfg: dict | None = None) -> dict:
+    """The guard thresholds of config/r6_0.yaml (option A; option B when a fix sets guards_option: B)."""
+    cfg = cfg or yamlio.load((ROOT / "config" / "r6_0.yaml").read_text(encoding="utf-8"))
+    g = cfg["guards"]
+    p = {
+        "min_days": float(g["guard_c"]["min_days"]),
+        "min_years": int(g["guard_d"]["d1_days"]["min_years"]),
+        "material_min_days": float(g["guard_d"]["d1_days"]["material_min_days"]),
+        "low": float(g["guard_d"]["d1_days"]["low_factor"]),
+        "high": float(g["guard_d"]["d1_days"]["high_factor"]),
+        "k": float(g["guard_d"]["d2_fcff"]["k"]),
+        "materiality": float(g["guard_d"]["d2_fcff"]["materiality"]),
+        "option": "A",
+    }
+    if any(isinstance(f, dict) and f.get("guards_option") == "B" for f in cfg.get("fixes") or []):
+        b = g["conservative_option_B"]
+        p.update(
+            {
+                "min_days": float(b["guard_c"]["min_days"]),
+                "low": float(b["d1_days"]["low_factor"]),
+                "high": float(b["d1_days"]["high_factor"]),
+                "k": float(b["d2_fcff"]["k"]),
+                "materiality": float(b["d2_fcff"]["materiality"]),
+                "option": "B",
+            }
+        )
+    return p
+
+
+def _ok(x) -> bool:
+    return x is not None and np.isfinite(x)
+
+
+def input_guard(bs: dict, days_now: dict, days3: dict, days_hist: dict, fcff: dict, ev: float | None, p: dict, rcept: str = "") -> dict:
+    """Pure rule (config/r6_0.yaml guards). Amounts 억원, days in days.
+    bs: {item: value on the balance-sheet date}; days_now: {item: days on that date (None = LTM base <= 0)};
+    days3: {item: 3-year average days the forecast uses}; days_hist: {item: [days of each history year]};
+    fcff: {'first', 'next', 'hist': [...]}; ev: enterprise value of the default path.
+    -> {'reasons': [...], 'item': first judgement or None, 'facts': what was compared}."""
+    reasons, facts = [], {"zero": [], "off": [], "fcff": None, "option": p.get("option", "A")}
+    # c: an item that is normally material is 0 on the balance-sheet date
+    for k, lab, _base, _d in BS_ITEMS:
+        if (bs.get(k) or 0.0) == 0.0 and _ok(days3.get(k)) and days3[k] >= p["min_days"]:
+            facts["zero"].append({"item": lab, "days_3y": round(float(days3[k]), 1)})
+    if facts["zero"]:
+        labs = "·".join(x["item"] for x in facts["zero"])
+        reasons.append({"key": "bs_item_zero", "text": f"재무상태표 항목 확인 필요({labs} 0)", "value": facts["zero"]})
+    # d1: days on the balance-sheet date far outside the company's own FY range
+    for k, lab, _base, _d in BS_ITEMS:
+        hs = [float(x) for x in days_hist.get(k) or [] if _ok(x)]
+        dn = days_now.get(k)
+        if not _ok(dn) or len(hs) < p["min_years"] or max(hs) < p["material_min_days"]:
+            continue
+        if dn < p["low"] * min(hs) or dn > p["high"] * max(hs):
+            facts["off"].append({"item": lab, "days_now": round(float(dn), 1), "min": round(min(hs), 1), "max": round(max(hs), 1)})
+    # d2: the first (partial) period's FCFF against the next year and the company's own past FCFF
+    f1, f2 = fcff.get("first"), fcff.get("next")
+    hist = [float(x) for x in fcff.get("hist") or [] if _ok(x)]
+    if _ok(f1) and _ok(f2):
+        ref = max([abs(f2)] + [abs(x) for x in hist])
+        hit = abs(f1) > p["k"] * ref and _ok(ev) and abs(f1) >= p["materiality"] * abs(ev)
+        facts["fcff"] = {"first": f1, "next": f2, "hist_max": max([abs(x) for x in hist], default=None), "ref": ref,
+                         "ev": ev, "hit": bool(hit)}  # fmt: skip
+    if facts["off"] or (facts["fcff"] or {}).get("hit"):
+        reasons.append(
+            {
+                "key": "bs_off_history",
+                "text": "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요",
+                "value": {"days": facts["off"], "fcff": facts["fcff"] if (facts["fcff"] or {}).get("hit") else None},
+            }
+        )
+    item = None
+    if reasons:
+        parts = [f"{x['item']} 0(과거 3년 평균 {x['days_3y']:.0f}일)" for x in facts["zero"]]
+        parts += [f"{x['item']} {x['days_now']:.0f}일(과거 {x['min']:.0f}~{x['max']:.0f}일)" for x in facts["off"]]
+        if (facts["fcff"] or {}).get("hit"):
+            parts.append("첫 추정 기간 FCFF가 다음 해 · 과거 FCFF보다 크게 큼")
+        item = {
+            "category": "재무상태표 항목",
+            "item": "재무상태표 항목 확인",
+            "detail": "config/r6_0.yaml guards — 기준 재무상태표: " + "; ".join(parts) + ". 원문 재무상태표로 확인"
+            + (f"(접수번호 {rcept})" if rcept else ""),
+            "impact": None,
+            "alternative": "원문 확인",
+        }
+    return {"reasons": reasons, "item": item, "facts": facts}
+
+
+def input_guard_inputs(c, h: dict, v0: dict) -> dict:
+    """The inputs of input_guard from a loaded company (statements already in c: no new data read, replay-safe)."""
+    from src.valuation.company_dcf import eff, explicit_years, ltm, val
+
+    base = {"revenue": ltm(c, "revenue"), "cogs": ltm(c, "cogs")}
+    yrs = range(c.FY - 4, c.FY + 1)  # FY(Y−5) .. FY(Y−1)
+    bs, days_now, days3, days_hist = {}, {}, {}, {}
+    for k, _lab, b, d in BS_ITEMS:
+        bs[k] = val(c, k, c.Y, c.P)
+        days_now[k] = bs[k] / base[b] * 365 if base[b] > 0 else None
+        days3[k] = float(h.get(f"{d}_auto", h[d]))  # the automatic 3-year days (a person's override is not the input)
+        days_hist[k] = [val(c, k, y) / val(c, b, y) * 365 for y in yrs if val(c, b, y) != 0]
+    tab = v0["r"].table
+    fc = dict(zip(tab["label"], tab["fcff"]))
+    idx = set(c.w.index)
+
+    def nwc(y):
+        return val(c, "receivables", y) + val(c, "inventories", y) - val(c, "trade_payables", y)
+
+    hist = []
+    for y in yrs:
+        dna = float(c.dna.get((y, "FY"), np.nan))
+        if (y, "FY") not in idx or (y - 1, "FY") not in idx or not np.isfinite(dna) or not val(c, "revenue", y):
+            continue
+        op = val(c, "operating_income", y)
+        capex = val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)
+        hist.append(op * (1 - eff(c, op)) + dna - capex - (nwc(y) - nwc(y - 1)))
+    ey = explicit_years(c)
+    return {
+        "rcept": _bs_rcept(c),
+        "bs": bs,
+        "days_now": days_now,
+        "days3": days3,
+        "days_hist": days_hist,
+        "fcff": {"first": fc.get(c.first), "next": fc.get(str(ey[0])) if ey else None, "hist": hist},
+        "ev": v0.get("ev"),
+    }
+
+
+def _bs_rcept(c) -> str:
+    """Receipt number of the balance-sheet report (the first judgement's filing link). The same recorded read as the Excel
+    model's FS_Hist source (model_data._mode_rcept seam: PC = DB, public = the snapshot); '' when it cannot be read."""
+    from src.excel.model_data import _mode_rcept
+    from src.valuation.company_dcf import _close, _con, fs_div
+
+    try:
+        con = _con()
+        try:
+            return _mode_rcept(con, c.cfg["target"]["corp_code"], fs_div(c.cfg), c.Y, c.P)[0] or ""
+        finally:
+            _close(con)
+    except Exception:  # noqa: BLE001 - a missing link never stops the guard
+        return ""
+
+
+def input_guard_of(c, h: dict, v0: dict, p: dict | None = None) -> dict | None:
+    """input_guard for an automatic draft (or a session made from one); None for RF / JW human configs."""
+    from src.valuation.company_dcf import is_draft
+
+    if not is_draft(c.cfg):
+        return None
+    x = input_guard_inputs(c, h, v0)
+    g = input_guard(x["bs"], x["days_now"], x["days3"], x["days_hist"], x["fcff"], x["ev"], p or r60_params(), x["rcept"])
+    return {**g, "inputs": x}
 
 
 # ---------------------------------------------------------------- P7-B3b rules (config/p7b3b.yaml, pure)

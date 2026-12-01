@@ -496,6 +496,9 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
                     t("sum.top.go_assume"), key=f"jgo_{r['id']}", type="tertiary", on_click=AT._open_in_assume, args=(r["id"],)
                 )  # noqa: SLF001
         imp = r.get("impact")
+        if M.status(c.o, c.s).get("input"):  # KVI2 R6-0: the impact is a difference of wrong-input values - not shown here
+            r = {**r, "impact": None}
+            imp = None
         w = abs(imp) / imax * 100 if F.ok(imp) else 0
         col = V4["chart_mark"] if F.ok(imp) and imp >= 0 else V4["chart_neg"]
         im.markdown(

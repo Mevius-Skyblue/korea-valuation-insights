@@ -44,6 +44,7 @@ _BUILT: set = set()  # processes that have built the rows once (the 'server just
 HOLD_WHY = (  # guard reason keys of a held draft (summary.diagnostics.guard.reasons[].key) with a short list text
     "far_from_market", "far_from_both", "terminal_heavy", "equity_nonpositive", "key_metric_missing", "holding_no_listed_sub",
     "sotp_market_high", "sotp_market_low", "sotp_share_mismatch", "sotp_parent_ev",
+    "bs_item_zero", "bs_off_history",  # KVI2 R6-0: input-data holds (config/r6_0.yaml)
 )  # fmt: skip
 
 

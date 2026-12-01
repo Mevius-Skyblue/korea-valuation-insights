@@ -879,7 +879,7 @@ KO = {
 }
 
 # KVI2 R3-4: the remaining screens' wording, one module per area (merged here so the key sets stay one dictionary)
-from app.wb import i18n_x_dcf, i18n_x_landing, i18n_x_misc, i18n_x_r35, i18n_x_r310, i18n_x_ref, i18n_x_rel  # noqa: E402
+from app.wb import i18n_x_dcf, i18n_x_landing, i18n_x_misc, i18n_x_r35, i18n_x_r60, i18n_x_r310, i18n_x_ref, i18n_x_rel  # noqa: E402,E501
 
-for _m in (i18n_x_dcf, i18n_x_rel, i18n_x_misc, i18n_x_ref, i18n_x_r35, i18n_x_landing, i18n_x_r310):  # R3-6: landing; R3-10
+for _m in (i18n_x_dcf, i18n_x_rel, i18n_x_misc, i18n_x_ref, i18n_x_r35, i18n_x_landing, i18n_x_r310, i18n_x_r60):  # R3-6 · R3-10 · R6-0
     KO.update(_m.KO)

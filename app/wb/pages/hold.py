@@ -85,7 +85,7 @@ def banner(c: nav.Ctx, d: dict) -> None:
     with st.container(key="kvholdbar", horizontal=True, vertical_alignment="center", gap="small"):
         st.markdown(
             f'<div class="kv-hb kv-root"><span class="ic" aria-hidden="true">‖</span><div><b class="kv-ht">{kit.esc(t("hold.banner"))}</b>'
-            f"<span>{kit.esc(t('hold.sub'))}</span></div></div>",
+            f"<span>{kit.esc(t('hold.sub_input' if st_.get('input') else 'hold.sub'))}</span></div></div>",
             unsafe_allow_html=True,
         )
         st.markdown(f'<div class="kv-hb-chips kv-root">{chips}</div>', unsafe_allow_html=True)
@@ -168,6 +168,9 @@ def composition(c: nav.Ctx) -> None:
         unsafe_allow_html=True,
     )
     rows = waterfall_rows(comp)
+    if M.status(c.o, c.s).get("input"):  # KVI2 R6-0: the summary is a headline place - EV / equity would give the per share
+        st.markdown(f"<p class='kv-note'>{kit.esc(t('input.comp_none'))}</p>", unsafe_allow_html=True)
+        return
     if not rows:
         st.markdown(f"<p class='kv-note'>{kit.esc(t('num.na'))}</p>", unsafe_allow_html=True)
         return
@@ -345,7 +348,11 @@ def todo(c: nav.Ctx) -> None:
     top = {k: tx.plain_words(v) if isinstance(v, str) else v for k, v in (hl.get("top_judgement") or {}).items()}
     if c.mode == "public":
         top = {k: tx.public_mask(v) if isinstance(v, str) else v for k, v in top.items()}
-    rc = (M.rcepts(str((o.summ.get("facts") or {}).get("structure_source", ""))) or [""])[0]
+    src_ = str((o.summ.get("facts") or {}).get("structure_source", ""))
+    if M.status(o, s).get("input"):  # KVI2 R6-0: the balance-sheet filing of the first judgement (input-data hold)
+        first = ((o.summ.get("review_ranked") or {}).get("computed") or [{}])[0]
+        src_ = str(first.get("detail") or "") + " " + src_
+    rc = (M.rcepts(src_) or [""])[0]
     with st.container(key="wsrow2"):
         a, b, d = st.columns(3, gap="medium")
         with a, ui.card("hold_do1"):
@@ -373,6 +380,8 @@ def todo(c: nav.Ctx) -> None:
 def pre_values(c: nav.Ctx) -> None:
     """「참고: 보류 전 계산값」 (folded): per share, Bear ~ Bull, WACC · TV share, composition shares, reverse solve."""
     o, s = c.o, c.s
+    if M.status(o, s).get("input"):  # KVI2 R6-0: no pre-hold values on the summary (the DCF tab keeps them under a band)
+        return
     r = M.result(o, s, c.mode)
     d_ = o.summ.get("diagnostics") or {}
     comp = d_.get("composition_share") or {}

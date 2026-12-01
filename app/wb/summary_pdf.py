@@ -23,6 +23,7 @@ import streamlit as st
 from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import text as T_
+from src.workbench.display import INPUT_LABEL, INPUT_LABEL_LONG
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 DISCLAIMER = "가정 하의 추정 내재가치(예시) · 투자 권유 아님 · 자동 생성 초안 — 평가방법 선택 근거, 주요 가정의 합리성, 평가상 한계는 평가자가 작성"
@@ -82,6 +83,7 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
     ff = V.football(o, s, mode, "base")
     st_ = M.status(o, s)
     hold = st_["hold"] and st_["label"] != "확정"
+    inp = hold and bool(st_.get("input"))  # KVI2 R6-0: input-data hold - no calculated DCF value on the page
     g = d["tv"]["g"] if not d.get("error") else None
     ver = M.version(s)
     rows = sorted((x for x in M.judgement_rows(s) if x.get("rank") is not None), key=lambda x: x["rank"])[:5]
@@ -119,8 +121,9 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         + (f" · 지금 버전 v{cur}" if ver["v"] != cur else ""),
         "status": st_["label"],
         "hold": hold,
+        "input": inp,
         "kpi": [
-            ("주당가치 (DCF · Base)", "보류" if hold else ("0 이하" if F.ok(r.get("per_share")) and r["per_share"] <= 0
+            ("주당가치 (DCF · Base)", INPUT_LABEL if inp else "보류" if hold else ("0 이하" if F.ok(r.get("per_share")) and r["per_share"] <= 0
                                                           else F.won0(r.get("per_share")) + "원")),  # R3-10F (7): 1-C 42
             ("기업가치 (EV)", "—" if hold else F.amt(r.get("ev")) + "억원"),
             ("주주가치 (Equity)", "—" if hold else F.amt(r.get("equity")) + "억원"),
@@ -132,7 +135,7 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
             ),
             ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}"),
             # KVI2 R3-10F (item 7): a share of a value at or below zero is not a share (「−79%」) - as the screen
-            ("영구가치 비중 (TV / EV)", F.p1(r.get("tv_share"), 0) if F.ok(r.get("ev")) and r["ev"] > 0 and F.ok(r.get("tv_share"))
+            ("영구가치 비중 (TV / EV)", "—" if inp else F.p1(r.get("tv_share"), 0) if F.ok(r.get("ev")) and r["ev"] > 0 and F.ok(r.get("tv_share"))
              and r["tv_share"] >= 0 else "계산 불가(EV ≤ 0)"),
         ],
         "net_cash": (br.get("cash_like") or 0) - (br.get("total_debt") or 0) if br else None,
@@ -142,7 +145,7 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
                 T_.name(x.get("category") or ""),  # KVI2 R3-9: the display dictionary (as the screen)
                 T_.name(str(x.get("item") or ""))[:40],
                 x.get("status") or "",
-                x.get("impact"),
+                None if inp else x.get("impact"),  # KVI2 R6-0: no per-share impact for an input-data hold
             )
             for x in rows
         ],
@@ -221,7 +224,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         y = 0.845 - (i // 3) * (ch + 0.010)
         box(x, y, cw, ch)
         tx(x + 0.012, y + ch - 0.010, k, 8, color=V["text_2"])
-        held = c["hold"] and i in (0, 1, 2)
+        held = c["hold"] and (i in (0, 1, 2) or (c["input"] and i == 5))
         tx(x + 0.012, y + ch - 0.027, v, 13, True, V["out"] if held else V["text"])
     # football field
     section(0.765, "평가방법별 주당가치 (Football Field)")
@@ -237,6 +240,10 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
             lab.append(f"{x['label']} · Peer 부족")
             lines.append(f"{x['label']} Peer 부족" + (f"(n={x['n']})" if x.get("n") else ""))
             continue
+        if c["input"] and x["kind"] == "dcf":  # KVI2 R6-0: the DCF row without a bar (the value is not shown)
+            lab.append(f"{x['label']} · {INPUT_LABEL}")
+            lines.append(f"{x['label']} {INPUT_LABEL_LONG}")
+            continue
         held = c["hold"] and x["kind"] == "dcf"
         col = V["chart_peer"] if held else (V["chart_dcf"] if x["kind"] == "dcf" else V["chart_peer"])
         ax.barh(
@@ -251,7 +258,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         ax.axvline(ff["price"], color=V["chart_mark"], lw=1, ls="--")
         lines.append(f"주가 {F.won0(ff['price'])}")
     # the axis shows every bar: from 0 (or the lowest value when it is negative) to the highest value or the price
-    ends = [v for x in rows for v in (x.get("lo"), x.get("hi"), x.get("rep")) if F.ok(v)]
+    ends = [v for x in rows if not (c["input"] and x["kind"] == "dcf") for v in (x.get("lo"), x.get("hi"), x.get("rep")) if F.ok(v)]
     ends += [ff["price"]] if F.ok(ff.get("price")) else []
     if ends:
         lo_, hi_ = min(0.0, min(ends)), max(0.0, max(ends))
@@ -277,7 +284,8 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         "막대 = 범위(DCF Bear~Bull, Peer 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
         + ("입력" if mode == "public" else "기준일")
         + ")"
-        + (" · 보류: 빗금 DCF는 보류 전 계산값(대표값 아님)" if c["hold"] else ""),
+        + (" · 입력 데이터 이상: DCF 값 표시 안 함" if c["input"]
+           else " · 보류: 빗금 DCF는 보류 전 계산값(대표값 아님)" if c["hold"] else ""),
         7,
         color=V["text_2"],
     )
@@ -295,10 +303,12 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     gr_ = c["grid"] or {}
     nonpos = any(F.ok(v) and v <= 0 for rv in gr_.get("vals") or [] for v in rv)
     section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)",
-            " · ".join(x for x in ("보류 전 계산값 · 대표값 아님" if c["hold"] else "",
+            " · ".join(x for x in ("" if c["input"] else "보류 전 계산값 · 대표값 아님" if c["hold"] else "",
                                    "0 이하 = 주식가치 ≤ 0(계산값은 엑셀 민감도 표)" if nonpos else "") if x))
     gr = c["grid"]
-    if gr:
+    if gr and c["input"]:  # KVI2 R6-0: the grid's values come from the wrong input - not shown here (the Excel keeps them)
+        tx(L, 0.34, INPUT_LABEL_LONG + " — 계산값은 엑셀 모델의 민감도 표(틀릴 수 있음)", 8, color=V["text_2"])
+    elif gr:
         tx(L, 0.34, "g \\ WACC", 8, color=V["text_2"])
         for j, h in enumerate(gr["cols"]):
             tx(0.32 + j * 0.16, 0.34, h, 8, color=V["text_2"], ha="right")
