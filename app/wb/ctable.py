@@ -83,8 +83,10 @@ def order(rows: list[dict], sort: str = "ps_desc") -> list[dict]:
     then values <= 0 (by value, high to low), then held, then excluded - in both directions. 'name': by company name."""
     if sort not in SORTS:
         raise ValueError(sort)
-    if sort == "name":
-        return sorted(rows, key=lambda r: str(r.get("name", "")))
+    if sort == "name":  # KVI2 R6-0F: English screens sort by the English name they show
+        from app.wb import names
+
+        return sorted(rows, key=lambda r: names.co(str(r.get("name", "")), r.get("code")).lower())
     sign = -1 if sort == "ps_desc" else 1
 
     def k(r):
@@ -116,6 +118,12 @@ def ps_cell(r: dict, lang: str | None = None) -> tuple[str, str]:
     return fmt.won_l(x, lang, unit=False), ""
 
 
+def _shown(m) -> str:
+    from app.wb import names
+
+    return names.co(m["name"], m["code"])
+
+
 def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     from app.wb import suggest
 
@@ -128,9 +136,13 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
         mk = mark(r, lang)
         data.append(
             {
-                lab["company"]: str(r.get("name", "")) + (f"  {mk}" if mk else ""),
+                # KVI2 R6-0F (prompt section 2): English screens - the DART English name in the company column and the
+                # Korean name in the next one (search still finds both)
+                lab["company"]: (
+                    (suggest.english(r.get("code", "")) or str(r.get("name", ""))) if "en" in lab else str(r.get("name", ""))
+                ) + (f"  {mk}" if mk else ""),
                 lab["open"]: t("home.open_out" if st_ == "out" else "home.open", lang),
-                **({lab["en"]: suggest.english(r.get("code", ""))} if "en" in lab else {}),
+                **({lab["en"]: str(r.get("name", ""))} if "en" in lab else {}),
                 lab["code"]: r.get("code", ""),
                 lab["market"]: r.get("market", ""),
                 lab["path"]: t(f"path.{r['path']}", lang) if r.get("path") else "",
@@ -192,7 +204,9 @@ def styled(df: pd.DataFrame, meta: pd.DataFrame):
 # 「종목코드」 and 「평가 경로」 headers were cut at Streamlit's 'small' (75 px); English words are longer
 COL_W = {
     "ko": {"open": 64, "code": 86, "market": 75, "path": 94, "status": 75, "ps": 130},
-    "en": {"company": 226, "open": 74, "en": 300, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
+    # KVI2 R6-0F: the third English column holds the Korean name now (126 px needed); the pinned company column keeps 226 px
+    # for the 390 px screen - 9 of the 190 English names end with the grid's 「…」 (their Korean name stands beside them)
+    "en": {"company": 226, "open": 74, "en": 150, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
 }
 
 
@@ -255,7 +269,7 @@ def render(
         return m["code"]
     detail = " · ".join(x for x in (m["ps_detail"], m["check"]) if x)
     st.markdown(
-        f'<div class="kv-check-h">{html.escape(t("home.selected", lang, name=m["name"], code=m["code"], detail=detail))}</div>',
+        f'<div class="kv-check-h">{html.escape(t("home.selected", lang, name=_shown(m), code=m["code"], detail=detail))}</div>',
         unsafe_allow_html=True,
     )
     return m["code"]

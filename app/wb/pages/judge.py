@@ -412,7 +412,9 @@ def cand_label(cd: dict, mn: bool = False) -> str:
 
 def md_label(s: str) -> str:
     """A widget label is markdown: 「~」 escaped so two of them never strike the text through (KVI2 R3-10 1-C 34)."""
-    return str(s).replace("~", r"\~")
+    from app.wb.fmt import pp_en  # KVI2 R6-0F: 「±1%p」 -> 「±1pp」 on English screens
+
+    return pp_en(str(s)).replace("~", r"\~")
 
 
 def _is_current(c: nav.Ctx, cd: dict) -> bool:
@@ -557,24 +559,26 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
     with b:
         if r["category"] == "희석증권":  # P7-U1F D-3: a check item - two ways of handling (immediate, as before)
             st.text_input(t("judge.memo"), key=f"jr_f_{jid}", placeholder=t("judge.memo_dil_ph"))
-            x, y = st.columns(2)
+            # KVI2 R6-0F (item 3, text_fit): one wrapping row of buttons as wide as their labels (labels never break)
+            x = y = st.container(horizontal=True, key=f"kvjkrow_{jid}", gap="small")
             x.button(
                 t("judge.dil.keep"), key=f"jk_f_{jid}", on_click=AT._do, args=(c.sid, jid, "keep"),  # noqa: SLF001
-                kwargs={"rkey": f"jr_f_{jid}"}, width="stretch", help=t("judge.dil.keep_tip"),
+                kwargs={"rkey": f"jr_f_{jid}"}, width="content", help=t("judge.dil.keep_tip"),
             )  # fmt: skip
             y.button(
                 t("judge.dil.note"), key=f"jn_f_{jid}", on_click=AT._do, args=(c.sid, jid, "note"),  # noqa: SLF001
-                kwargs={"rkey": f"jr_f_{jid}"}, width="stretch", help=t("judge.dil.note_tip"),
+                kwargs={"rkey": f"jr_f_{jid}"}, width="content", help=t("judge.dil.note_tip"),
             )  # fmt: skip
             return
         st.text_input(t("judge.memo"), key=f"jr_f_{jid}", placeholder=t("judge.memo_ph"), help=t("judge.memo_tip"))
-        x, y, _ = st.columns([1.2, 1, 1.4])
+        # KVI2 R6-0F (item 3, text_fit): 「Keep as / is」 · 「Undo / selection」 broke in narrow columns - one wrapping row
+        x = y = st.container(horizontal=True, key=f"kvjkrow_{jid}", gap="small")
         x.button(
             t("judge.keep"),
             key=f"jk_f_{jid}",
             on_click=_stage_keep,
             args=(c.sid, jid),
-            width="stretch",
+            width="content",
             disabled=ch.get("action") == "keep",
         )
         y.button(t("judge.undo"), key=f"ju_f_{jid}", on_click=_unstage, args=(c.sid, jid), type="tertiary", disabled=not ch)
@@ -586,7 +590,8 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             if len(fields) > 1:  # KVI2 R3-10F (item 4): the choice gets the whole row (「정상화 영업이…」 was cut in a third)
                 fld = st.selectbox(t("judge.direct_field"), fields, format_func=AT.lab, key=f"jf_f_{jid}")
                 wide = wide or fld == "peers"
-            p, q, d = st.columns([1, 4, 1] if wide else [2, 2, 1], vertical_alignment="bottom")
+            # KVI2 R6-0F (item 3): the row has its own key so the button column alone takes the label's width (style._r60f_css)
+            p, q, d = st.container(key=f"kvjdrow_{jid}").columns([1, 4, 1] if wide else [2, 2, 1], vertical_alignment="bottom")
             if len(fields) == 1:
                 fld = fields[0]
                 st.session_state[f"jf_f_{jid}"] = fld
@@ -595,7 +600,10 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
                     unsafe_allow_html=True,
                 )
             if fld == "peers":
-                q.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")
+                from app.wb import names  # KVI2 R6-0F: English screens - the DART English names (values stay Korean)
+
+                q.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
+                              format_func=names.co)
             elif fld == "premium":
                 q.selectbox(t("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
             elif fld == "fade_reinvest":

@@ -216,8 +216,8 @@ EN: dict[str, str] = {
     "rel.ov.same": "Why every peer was chosen: {x}",
     "rel.ov.report": "Annual report ↗",
     "rel.ov.orig": "Original filing text (Korean):",
-    "home.col.en": "English name",
-    "home.col.en_tip": "The company's English name from DART's company overview (legal suffixes such as Co., Ltd. dropped).",
+    "home.col.en": "Korean name",  # KVI2 R6-0F: the company column shows the English name, this one the Korean name
+    "home.col.en_tip": "The company's Korean name. The Company column shows its English name from DART's company overview (legal suffixes such as Co., Ltd. dropped).",
     "copy.toast": "Copied",
     "sum.top.reset_ask": "Makes a new version with the automatic draft (v0) assumptions. Earlier versions and the history stay.",
     "sum.top.reset_do": "Revert",

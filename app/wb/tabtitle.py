@@ -37,6 +37,10 @@ def _what(c: nav.Ctx) -> str:
     else:  # reference data, documents, calculator, changelog, sessions: the menu item's name ('' for the hidden kit page)
         return rail.page_title(c)
     name = (c.s or {}).get("name") if c.o is not None else None
+    if name:  # KVI2 R6-0F: English screens - the DART English name
+        from app.wb import names
+
+        name = names.co(name, (c.s or {}).get("code"))
     return f"{name} · {label}" if name else label
 
 

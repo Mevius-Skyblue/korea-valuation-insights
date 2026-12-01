@@ -21,7 +21,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r3-10f"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r6-0f"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -56,8 +56,33 @@ _JS = r"""
     var cs = W.getComputedStyle(mb), rc = mb.getBoundingClientRect();
     var cl = rc.left + parseFloat(cs.paddingLeft || 0), cr = rc.right - parseFloat(cs.paddingRight || 0);
     bar.style.left = left + 'px';
+    // KVI2 R6-0F (item 4): the bar ends at the window's right edge (it kept the full window width after moving right of the
+    // menu, so its right part - the expand button - was off screen)
+    bar.style.width = Math.max(D.documentElement.clientWidth - left, 0) + 'px'; bar.style.boxSizing = 'border-box';
     bar.style.paddingLeft = Math.max(cl - left, 12) + 'px';
     bar.style.paddingRight = Math.max(W.innerWidth - cr, 12) + 'px';
+    fitMini();
+  }
+  // KVI2 R6-0F (item 4): the bar's numbers never run past its right edge - the last items go first (the company and the
+  // per share stay); the hidden ones are listed in the bar's tooltip
+  function fitMini() {
+    var box = D.querySelector('.st-key-minibar .kvi-mini-items'); if (!box) return;
+    var its = Array.prototype.slice.call(box.children).filter(function (x) { return x.classList.contains('i'); });
+    its.forEach(function (x) { x.style.removeProperty('display'); });
+    var hid = [];
+    var co = its.length && its[0].classList.contains('kvi-mini-co') ? 1 : 0;  // keep the company and the first number
+    for (var i = its.length - 1; i > co && box.scrollWidth > box.clientWidth; i--) {
+      its[i].style.display = 'none'; hid.unshift((its[i].innerText || '').replace(/\s+/g, ' ').trim());
+    }
+    if (co && box.scrollWidth > box.clientWidth) {  // narrow: the name goes too (it is in the page head and the tooltip)
+      its[0].style.display = 'none'; hid.unshift((its[0].innerText || '').replace(/\s+/g, ' ').replace(/\s*›\s*$/, '').trim());
+    }
+    box.querySelectorAll('.k').forEach(function (k) { k.style.removeProperty('display'); });
+    if (box.scrollWidth > box.clientWidth) {  // still too wide: the number without its label (the label in the tooltip)
+      box.querySelectorAll('.k').forEach(function (k) { k.style.display = 'none'; });
+      hid.unshift((its[co] && its[co].querySelector('.k') || {}).innerText || '');
+    }
+    box.title = hid.filter(Boolean).join(' · ');
   }
   W.addEventListener('resize', function () { if (D.body.classList.contains('kvi-mini')) place(); });
   // KVI2 R3-9: one scroll per new marker (J / K / 다음 미처리, the limits section of 평가 방법), to the middle of the window

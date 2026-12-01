@@ -229,8 +229,11 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     )  # fmt: skip
     with st.container(key=f"{pre}_co"):  # the star sits over the block's top-right corner (CSS)
         st.markdown(
-            f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b>'
-            + (f'<i class="kv-rail-en" title="{kit.attr(en_name)}">{kit.esc(en_name)}</i>' if en_name else "")
+            # KVI2 R6-0F (prompt section 2): English screens - the DART English name is the title (one line, full name in
+            # the tooltip) and the Korean name the small line under it; Korean screens as before
+            (f'<div class="kv-rail-co"><b class="kv-en1" title="{kit.attr(en_name)}">{kit.esc(en_name)}</b>'
+             f'<i class="kv-rail-en kv-ko-sub" title="{kit.attr(s["name"])}">{kit.esc(s["name"])}</i>'
+             if en_name else f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b>')
             # KVI2 R3-10 (1-C 20, section 1 extra 3): the path word and its ⓘ never split over two lines
             + f'<span>{kit.esc(head)}{" · " if path_w else ""}<span class="kv-nowrap">{kit.esc(path_w)} {kit.tip(tip)}</span></span>{chip}'
             f'<a class="kv-rail-dart" href="{kit.attr(dart_url(s["name"]))}" target="_blank" rel="noopener" '
@@ -670,6 +673,7 @@ def rail_css() -> str:
 [class*="st-key-rail_co"], [class*="st-key-drawer_co"] {{ position: relative; }}
 [class*="st-key-rail_fav"], [class*="st-key-drawer_fav"] {{ position: absolute !important; top: 16px; right: 6px; width: 28px !important; }}
 .kv-rail-co b {{ padding-right: 26px; }}
+.kv-rail-co b.kv-en1 {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}  /* R6-0F: a long English name */
 .kv-rail-gap {{ height: 18px; }}
 {sb} [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
 {sb} [data-testid="stSidebarUserContent"] > [data-testid="stVerticalBlock"] {{ min-height: calc(100dvh - 32px); }}

@@ -178,7 +178,9 @@ def opened_toast() -> None:
 
     name = st.session_state.pop("_opened", None)
     if name:
-        st.toast(t("open.toast", x=J(name, "을") if lang() == "ko" else name))
+        from app.wb import names
+
+        st.toast(t("open.toast", x=J(name, "을") if lang() == "ko" else names.co(name)))  # KVI2 R6-0F: English name
 
 
 def open_company(code: str, mode: str, new: bool = False) -> None:
@@ -333,7 +335,10 @@ def mini_bar(c: nav.Ctx) -> None:
             for k, v, dd in mini
         )
         # KVI2 R3-9 (item 9): the bar that appears on scrolling says the company too (「유니셈 › 요약」 - name first)
-        co = f"<span class='i kvi-mini-co'><span class='v'>{ui.esc(c.s['name'])} ›</span></span>" if c.s else ""
+        from app.wb import names
+
+        mco = names.co(c.s["name"], c.s.get("code")) if c.s else ""  # KVI2 R6-0F: English screens - the English name
+        co = f"<span class='i kvi-mini-co' title='{ui.attr(mco)}'><span class='v'>{ui.esc(mco)} ›</span></span>" if c.s else ""
         m.markdown(f"<div class='kvi-mini-items'>{co}{items}</div>", unsafe_allow_html=True)
         d.markdown(
             f"<button type='button' class='kvi-exp-btn' title='{ui.attr(t('bar.expand_tip'))}'>"

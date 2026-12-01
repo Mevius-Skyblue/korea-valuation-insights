@@ -26,7 +26,9 @@ LOG = ROOT / "logs" / "wb_errors.log"
 def esc(x) -> str:
     """HTML-escaped text for st.markdown(unsafe_allow_html=True). KVI2 R3-10 (1-C 34): Streamlit still reads the markdown,
     and two 「~」 in one line (「25~50%, …, 2015~2026」) became a strikethrough - 「~」 goes out as &#126;."""
-    return html.escape("" if x is None else str(x)).replace("~", "&#126;")
+    from app.wb.fmt import pp_en  # KVI2 R6-0F: English screens write a ratio difference 「pp」 (one exit for every text)
+
+    return html.escape(pp_en("" if x is None else str(x))).replace("~", "&#126;")
 
 
 def attr(x) -> str:

@@ -20,6 +20,9 @@ KO: dict[str, str] = {
     "hold.sub_input": "입력 데이터 이상 — 원문 재무상태표를 확인하기 전에는 계산값을 대표값으로 보이지 않습니다",
     "ex.value_input": "입력 데이터 이상으로 계산값을 대표값으로 보이지 않습니다",
     "input.comp_none": "데이터 확인 필요(계산값 표시 안 함) — 원인 분해와 보류 전 계산값은 DCF 탭에서 볼 수 있습니다(틀릴 수 있음).",
+    # KVI2 R6-0F: the assumption table's one-step Δ messages (the Korean words as before)
+    "at.d.no_auto": "자동값 없음",
+    "at.d.oor": "범위 밖",
 }
 
 EN: dict[str, str] = {
@@ -37,4 +40,6 @@ EN: dict[str, str] = {
     "hold.sub_input": "Input data anomaly — the value is not shown as the headline until the filed balance sheet is checked",
     "ex.value_input": "Input data anomaly: the computed value is not shown as the headline",
     "input.comp_none": "Data check needed (value not shown) — the breakdown and pre-hold values are on the DCF tab (they may be wrong).",
+    "at.d.no_auto": "no automatic value",
+    "at.d.oor": "out of range",
 }

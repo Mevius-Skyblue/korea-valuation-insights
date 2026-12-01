@@ -248,7 +248,10 @@ def _item(c: nav.Ctx, r: dict) -> None:
                 key=f"jf_f_{jid}",
             )
             if fld == "peers":
-                b.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")
+                from app.wb import names  # KVI2 R6-0F: English screens - the DART English names (values stay Korean)
+
+                b.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
+                              format_func=names.co)
             elif fld == "premium":
                 b.selectbox(tr("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
             elif fld == "fade_reinvest":  # P7-U1F D-2 (C): one of two named rules
@@ -495,7 +498,7 @@ def table(c: nav.Ctx, g: str) -> None:
             ),
         )
     elif g == "추정":
-        title, note = tr("at.t.fc"), tr("at.t.fc_note", x=F.p1(M.current_value(o, s, "scenario_width"), 2).replace("%", "%p"))
+        title, note = tr("at.t.fc"), tr("at.t.fc_note", x=F.pp_en(F.p1(M.current_value(o, s, "scenario_width"), 2).replace("%", "%p")))
     else:
         title, note = tr("at.t.bridge"), tr("at.t.bridge_note")
     ui.h2(title, "", ui.esc(note))
@@ -605,11 +608,12 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
         if m_:
             d = {**d, "step_label": "+" + F.amt_l(float(m_.group(1)), mn=c.mn)}
     if d.get("error"):
-        dt = f"{d.get('step_label', '')} → {d['error']}"
+        err = {"자동값 없음": "at.d.no_auto", "범위 밖": "at.d.oor"}.get(str(d["error"]))  # KVI2 R6-0F: English words
+        dt = f"{F.pp_en(d.get('step_label', ''))} → {tr(err) if err else d['error']}"  # 「+1pp」 on English screens
     elif f == "scenario_width":
-        dt = f"{d.get('step_label', '')} → {tr('at.no_base')}"
+        dt = f"{F.pp_en(d.get('step_label', ''))} → {tr('at.no_base')}"
     else:
-        dt = f"{d.get('step_label', '')} → {F.signed(d.get('delta'))}"
+        dt = f"{F.pp_en(d.get('step_label', ''))} → {F.signed(d.get('delta'))}"
     cols[4].markdown(f"<div style='text-align:right'>{ui.esc(dt)}</div>", unsafe_allow_html=True)
     msg = st.session_state.get(f"msg_{f}")
     if msg and not msg[0]:

@@ -36,7 +36,10 @@ NAMES_FILE = ROOT / "app" / "data" / "company_names.json"
 SUFFIX_RE = re.compile(r"\b(co|ltd|inc|corp|corporation|company|limited)\b", re.ASCII)
 KEEP_RE = re.compile(r"[^0-9a-z가-힣]")
 # display form of a DART English name: the legal suffix at the end goes (「UNISEM CO.,LTD」 -> 「UNISEM」)
-LEGAL_TAIL = re.compile(r"[\s,.;]*\b(?:co\.?\s*,?\s*ltd\.?|ltd\.?|inc\.?|incorporated|limited|co\.)[\s.;]*$", re.I)
+# KVI2 R6-0F (prompt section 2 rule 3): 「CORP.」 / 「CORPORATION」 are legal tails too - one rule for every company
+LEGAL_TAIL = re.compile(
+    r"[\s,.;]*\b(?:co\.?\s*,?\s*ltd\.?|ltd\.?|inc\.?|incorporated|limited|corp\.?|corporation|co\.)[\s.;,]*$", re.I
+)
 MIN_CHARS = 2
 LIMIT = 8
 
@@ -49,8 +52,8 @@ def norm(s) -> str:
 
 def display_en(name: str | None) -> str:
     """A DART English name without its legal tail, spaces tidied (the name itself is DART's)."""
-    s = re.sub(r"\s+", " ", str(name or "")).strip().rstrip(";")
-    for _ in range(2):  # 「… Co., Ltd.」 then a left 「,」 (Corporation / Company stay: 「HYUNDAI CORPORATION」 is the name)
+    s = re.sub(r"\s+", " ", str(name or "")).strip().rstrip(";, ")
+    for _ in range(2):  # 「… Co., Ltd.」 then a left 「,」; a name that would be empty stays as it was (rule 5)
         t_ = LEGAL_TAIL.sub("", s).strip(" ,.;")
         if t_:
             s = t_

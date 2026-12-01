@@ -268,7 +268,9 @@ def peer_record(c: nav.Ctx) -> None:
             f'<table class="kv-pr kv-root"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>', unsafe_allow_html=True
         )
         chosen = (summ.get("gate") or {}).get("usable_peers") or [p["name"] for p in c.o.cfg.get("peers", [])]
-        lines = [t("hold.p.chosen", n=len(chosen), names=" · ".join(chosen))]
+        from app.wb import names  # KVI2 R6-0F: English screens - the DART English names
+
+        lines = [t("hold.p.chosen", n=len(chosen), names=" · ".join(names.co(x) for x in chosen))]
         lv = levels[-1]
         # KVI2 R3-10 (1-C 28 · 19): how the passed companies become the chosen ones (cap, then beta and EV/EBITDA)
         lines.append(t("hold.p.rule", p=lv.get("pass", 0), cap=PEER_CAP, n=len(chosen)))
@@ -294,8 +296,15 @@ def _band(lv: dict, i: int) -> str:
 
 
 def _name(x: str) -> str:
-    """'GS건설(006360)' -> 'GS건설'; a holding-rule line keeps its reason in the tooltip only (shown name first)."""
-    return str(x).split("(")[0].strip() or str(x)
+    """'GS건설(006360)' -> 'GS건설' (English screens: the DART English name, KVI2 R6-0F); a holding-rule line keeps its
+    reason in the tooltip only (shown name first)."""
+    import re
+
+    from app.wb import names
+
+    m = re.search(r"\((\d{6})\)", str(x))
+    nm = str(x).split("(")[0].strip() or str(x)
+    return names.co(nm, m.group(1) if m else None)
 
 
 # ---------------------------------------------------------------- data warnings the engine already gives

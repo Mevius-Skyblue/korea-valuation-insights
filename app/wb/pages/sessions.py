@@ -104,7 +104,10 @@ def label(r: dict) -> str:
         base = t("sess.conf", v=v)
     else:
         base = t("sess.v0") if v == 0 else t("sess.vn", n=v)
-    return f"{r['name']} · {base}" + (f" {t('sess.copy')}" if r.get("cloned") else "")
+    from app.wb import names
+
+    # KVI2 R6-0F: English screens - the DART English name of the company
+    return f"{names.co(r['name'], r.get('code'))} · {base}" + (f" {t('sess.copy')}" if r.get("cloned") else "")
 
 
 def when(r: dict) -> str:

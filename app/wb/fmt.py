@@ -56,7 +56,19 @@ def pct(v, d: int = 2, sign: bool = False) -> str:
 def pp(v, d: int = 1) -> str:
     if not ok(v):
         return NA
-    return f"{float(v) * 100:+.{d}f}%p"
+    return pp_en(f"{float(v) * 100:+.{d}f}%p")
+
+
+def pp_en(s, lang: str | None = None):
+    """KVI2 R6-0F (prompt section 1): a ratio difference on an English screen is written 「pp」 - 「±1%p」 -> 「±1pp」,
+    「+1%p → −579」 -> 「+1pp → −579」. Korean screens keep 「%p」. Non-strings pass through."""
+    if not isinstance(s, str) or "%p" not in s:
+        return s
+    try:
+        en = _lg(lang) == "en"
+    except Exception:  # noqa: BLE001 - outside Streamlit: Korean
+        en = False
+    return s.replace("%p", "pp") if en else s
 
 
 def beta(v) -> str:

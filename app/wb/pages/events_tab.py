@@ -219,7 +219,9 @@ def _row(c: nav.Ctx, r: dict) -> None:
     cols[0].markdown(f"<span class='kv-evc'>{r['date']}</span>", unsafe_allow_html=True)
     orig = t("ev.orig_tip") if lang() == "en" else ""  # filing titles stay as filed (original Korean text)
     cols[1].markdown(
-        f"<span class='kv-evc' title='{ui.attr(orig + r['title'])}'>{ui.esc(r['title'][:44])}</span>", unsafe_allow_html=True
+        # KVI2 R6-0F: English screens - the filing title is quoted filing text (Korean, marked in the tooltip)
+        f"<span class='kv-evc'{' data-kv-ko' if orig else ''} title='{ui.attr(orig + r['title'])}'>{ui.esc(r['title'][:44])}</span>",
+        unsafe_allow_html=True
     )
     cols[2].markdown(f"<span class='kv-evc kv-evk'>{ui.esc(kind_word(r['kind']))}</span>", unsafe_allow_html=True)
     with cols[3]:

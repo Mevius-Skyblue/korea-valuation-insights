@@ -433,8 +433,9 @@ GUIDE_START_EN = [
      "one-page summary. You do not have to enter a share price."),
 ]
 GUIDE_SECS_EN = [
-    ("Hold example: DL이앤씨", [
-        "DL이앤씨 is an example of an automatic result on hold. The peer range cannot be read and the DCF value per share is "
+    # KVI2 R6-0F: the company's DART English name in display form (app.wb.names), as every English screen
+    ("Hold example: DL E&C", [
+        "DL E&C is an example of an automatic result on hold. The peer range cannot be read and the DCF value per share is "
         "more than 3x away from the market price, so the screen shows Hold and its reasons instead of a representative "
         "value. The market check used the real close of the valuation date in the author's environment, not the example price.",
         "The hold screen shows the reason chips, the cause breakdown (value build-up), the peer selection record and the "

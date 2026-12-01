@@ -517,8 +517,40 @@ label[data-testid="stWidgetLabel"] > div {{ flex: 0 1 auto !important; width: au
 """
 
 
+def _r60f_css() -> str:
+    """KVI2 R6-0F (English corrections): a button label never breaks inside the word (「Appl / y」 beside 「Direct input」
+    at 1440 px, prompt item 3) - the direct-input row's button column takes the label's width; the scrolled top bar keeps
+    every shown item and its expand button inside the window (item 4): the company name shrinks with 「…」 first, the
+    browser script (client.fitMini) hides the last numbers when they still do not fit. A block of its own after the old
+    stylesheet (that one stays byte for byte, R2)."""
+    return """
+[class*="st-key-jd_f_"] button p, [class*="st-key-sens_do"] button p, [class*="st-key-kvjkrow_"] button p { white-space: nowrap; }
+[class*="st-key-kvjkrow_"] { flex-wrap: wrap !important; }
+[class*="st-key-kvjdrow_"] [data-testid="stColumn"]:last-child { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; }
+[class*="st-key-jd_f_"] button { padding-left: 14px; padding-right: 14px; }
+.kvi-exp-btn { white-space: nowrap; }
+.st-key-minibar [data-testid="stColumn"]:last-child { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; }
+.st-key-minibar [data-testid="stColumn"]:first-child { flex: 0 1 200px !important; width: auto !important; min-width: 120px !important; }
+.st-key-minibar [data-testid="stColumn"]:nth-child(2) { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; }
+.st-key-minibar [data-testid="stColumn"]:has(.kvi-mini-items) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+.kvi-mini-items { overflow-x: hidden !important; }
+.kvi-mini-items > .i { flex: 0 0 auto; }
+.kvi-mini-items > .kvi-mini-co { flex: 0 1 auto; min-width: 4em; overflow: hidden; }
+.kvi-mini-items > .kvi-mini-co .v { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {  /* the 390 px bar: tab menu · numbers · expand (the scenario switch is in the page head) */
+  .st-key-minibar [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; }
+  .st-key-minibar [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 0 1 auto !important; }
+  .st-key-minibar [data-testid="stColumn"]:nth-child(2) { display: none !important; }
+  .st-key-minibar [data-testid="stColumn"]:first-child { flex: 0 1 auto !important; min-width: 0 !important; }
+  .st-key-minibar [data-testid="stColumn"]:has(.kvi-mini-items) { flex: 1 1 0 !important; }
+  .st-key-minibar [data-testid="stColumn"]:last-child { flex: 0 0 auto !important; }
+  .kvi-mini-items .d { display: none; }
+}
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}{_r310_css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}{_r310_css()}{_r60f_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

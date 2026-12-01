@@ -110,7 +110,12 @@ def _hist() -> None:
 def crumb(c: nav.Ctx) -> str:
     """KVI2 R3-9 (item 9): the company name before every work tab's title (「유니셈 › 요약」), small - with many tabs open
     the head says which company this is."""
-    return f'<span class="kv-crumb">{kit.esc(c.s["name"])} <i aria-hidden="true">›</i></span>' if c.s else ""
+    from app.wb import names
+
+    if not c.s:
+        return ""
+    nm = names.co(c.s["name"], c.s.get("code"))  # KVI2 R6-0F: English screens - the DART English name (full in the tooltip)
+    return f'<span class="kv-crumb" title="{kit.attr(nm)}">{kit.esc(nm)} <i aria-hidden="true">›</i></span>'
 
 
 def unsaved(c: nav.Ctx) -> str:

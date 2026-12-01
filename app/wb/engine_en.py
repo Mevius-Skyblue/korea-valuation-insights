@@ -470,7 +470,7 @@ def _conv(kind: str, v: str):
         return krw(m.group(1), m.group(2)) if m else None
     if kind == "eok":
         return f"KRW {_bn(v)}bn"
-    if kind == "peer" and not (_is_name(v, None) or (" " not in v and len(v) <= 20)):
+    if kind == "peer" and not (_is_name(v, None) or _en_co(v) or (" " not in v and len(v) <= 20)):
         return None
     if kind in ("name", "names", "peer"):
         NAME_SLOTS.add(v.strip())
@@ -478,7 +478,7 @@ def _conv(kind: str, v: str):
             p = re.sub(rf"\s*{NUM}%$", "", part).strip()
             if p:
                 NAME_SLOTS.add(p)
-        return v
+        return _en_names(v)  # KVI2 R6-0F: the DART English name of every known company in the slot
     if kind == "t":
         return _tr(v)
     if kind == "acct":
@@ -938,6 +938,30 @@ _CORP = re.compile(r"\(주\)|㈜|주식회사")
 _BARE: dict[int, set[str]] = {}  # cache: names without (주) / ㈜, rebuilt when the name set grows
 
 
+def _en_co(s: str) -> str:
+    """KVI2 R6-0F (prompt section 2): the DART English display name of a Korean company name ('' when unknown)."""
+    try:
+        from app.wb import names as _nm
+    except Exception:  # pragma: no cover - a pure en() without the app data
+        return ""
+    s = s.strip()
+    return _nm.en(s) or _nm.en(_CORP.sub("", s).strip())
+
+
+def _en_names(v: str) -> str:
+    """A name slot (one name, or 「name 1.6%, name 2.0%」) with every known company name in English."""
+    whole = _en_co(v)
+    if whole:
+        return whole
+
+    def one(part: str) -> str:
+        m = re.fullmatch(rf"(.*?)(\s*{NUM}%)?", part)
+        nm, tail = (m.group(1), m.group(2) or "") if m else (part, "")
+        return (_en_co(nm) or nm) + tail
+
+    return ", ".join(one(x) for x in re.split(r",\s*", v))
+
+
 def _is_name(s: str, names) -> bool:
     """A registered company / peer name, also when written with or without (주) / ㈜."""
     if names:
@@ -961,9 +985,9 @@ def _tr(text: str, names=None) -> str | None:
         return units(s)
     if s in EXACT:
         return EXACT[s]
-    if _is_name(s, names):
+    if _is_name(s, names) or _en_co(s):
         NAME_SLOTS.add(s)
-        return s
+        return _en_co(s) or s  # KVI2 R6-0F: a company name in English
     for pat, tpl, types in FRAMES:
         m = pat.fullmatch(s)
         if not m:

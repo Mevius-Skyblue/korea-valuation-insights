@@ -152,6 +152,12 @@ def vs(c: nav.Ctx) -> None:
     )
 
 
+def _co(name: str) -> str:
+    from app.wb import names
+
+    return names.co(name)
+
+
 def peer_set(c: nav.Ctx) -> None:
     o, s = c.o, c.s
     rows = M.peer_rows(o, s, c.mode)
@@ -174,6 +180,7 @@ def peer_set(c: nav.Ctx) -> None:
         args=(c.sid, key, cur),
         help=t("rel.peers.help"),
         label_visibility="collapsed",
+        format_func=_co,  # KVI2 R6-0F: English screens - the DART English name (the value stays the Korean name)
     )
     msg = st.session_state.pop("peer_msg", None)
     if msg:
@@ -200,7 +207,7 @@ def peer_set(c: nav.Ctx) -> None:
                 ],
                 [
                     [
-                        r["name"],
+                        _co(r["name"]),
                         r["code"],
                         t("rel.tbl.in") if r["include"] else t("rel.tbl.out"),
                         F.amt(r.get("mktcap_eok")),
@@ -241,14 +248,15 @@ def overview(c: nav.Ctx) -> None:
         ov = re.sub(r"\(\s*\)", "", rcp.sub("", ov)).strip(" ·|")
         if ov.startswith("(") and ov.endswith(")"):  # KVI2 R3-10: the engine's own note (「(사업의 개요 추출 못 함)」), not filing text
             return f"<span class='wb-quote-w'>{link}{ui.esc(tx.plain_words(ov))}</span>"
-        return (f"<span class='wb-quote-w'>{link}{orig}{tx.quote(ov, 220)}</span>" if ov else link)
+        ko = " data-kv-ko" if lang() == "en" else ""  # KVI2 R6-0F: the quoted filing text (Korean) is marked as such
+        return (f"<span class='wb-quote-w'{ko}>{link}{orig}{tx.quote(ov, 220)}</span>" if ov else link)
 
     head = f"<p class='kv-note'>{ui.esc(t('rel.ov.same', x=reasons[0]))}</p>" if same else ""
     st.markdown(
         head
         + '<div class="kv-rpeers kv-root">'
         + "".join(
-            f"<div><b>{ui.esc(r['name'])}</b>" + ("" if same else f" — {ui.esc(reasons[i])}") + " · " + body(r) + "</div>"
+            f"<div><b>{ui.esc(_co(r['name']))}</b>" + ("" if same else f" — {ui.esc(reasons[i])}") + " · " + body(r) + "</div>"
             for i, r in enumerate(rows)
         )
         + "</div>",

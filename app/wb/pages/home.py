@@ -312,7 +312,9 @@ def _picked(c: nav.Ctx, code: str, rmap: dict) -> None:
     elif r["status"] == "out":
         # KVI2 R3-10 (1-C 6): the reason in a window - the card below the full-height table was off the screen
         st.session_state["home_n"] = st.session_state.get("home_n", 0) + 1
-        st.dialog(t("home.out.title", name=r["name"], code=code), width="large")(_excluded)(code, r["name"], False)
+        from app.wb import names  # KVI2 R6-0F: English screens - the DART English name in the dialog title
+
+        st.dialog(t("home.out.title", name=names.co(r["name"], code), code=code), width="large")(_excluded)(code, r["name"], False)
     else:  # PC, no draft yet: the gate line and the explicit [평가 시작] (calls the DART API)
         with kit.card_box("home_start"):
             shell.start_block(c, code)
