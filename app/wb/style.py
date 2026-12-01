@@ -407,7 +407,7 @@ html, section.stMain, [data-testid="stMain"] {{ scrollbar-gutter: stable; }}
 .stApp .st-key-wtab [class*="st-key-card_"], .stApp .st-key-wtab [data-testid="stColumn"] {{ min-width: 0; }}
 .stApp .st-key-wtab [class*="st-key-sensgrid_"] {{ max-width: 100%; overflow-x: auto; scrollbar-width: thin; }}
 @media (max-width: 640px) {{ .stApp .st-key-wtab [class*="st-key-sensgrid_"] [data-testid="stHorizontalBlock"] {{ min-width: 340px; }} }}
-.st-key-home_sort input {{ caret-color: transparent; cursor: pointer; }}  /* 1-C 94: a choice box, not a text box */
+[class*="st-key-home_sort_"] input {{ caret-color: transparent; cursor: pointer; }}  /* 1-C 94: a choice box, not a text box */
 /* 1-B 9: a title and its ⓘ never touch */
 .kv-tip {{ margin-left: 3px; }}
 /* 1-B 12: one vertical centre for every cell of an events row (date, title, tag, review buttons, ↗) */

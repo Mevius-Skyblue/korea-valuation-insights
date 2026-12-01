@@ -224,6 +224,14 @@ def peer_set(c: nav.Ctx) -> None:
             st.markdown(f"<p class='kv-note'>{kit.esc(t('rel.tbl.src'))}</p>", unsafe_allow_html=True)
 
 
+def cut_mark(s: str) -> str:
+    """KVI2 R6-0H (item 4): the engine keeps the first 200 characters of the filing's 「사업의 개요」, so a quote can stop in
+    the middle of a sentence - mark it with 「…」 (display only; the snapshot text stays as it is). A quote that ends a
+    sentence (「.」) or is already marked is left alone."""
+    s = (s or "").rstrip()
+    return s if not s or s.endswith((".", "…")) else s + "…"
+
+
 def overview(c: nav.Ctx) -> None:
     """KVI2 R3-6 0-2 (spec 5.6 balance rule): the per-peer reason and business overview, folded inside the Peer Set card
     before, as its own visible card - the space under the Peer Set was empty (audit A); real content, not a spacer."""
@@ -249,7 +257,7 @@ def overview(c: nav.Ctx) -> None:
         if ov.startswith("(") and ov.endswith(")"):  # KVI2 R3-10: the engine's own note (「(사업의 개요 추출 못 함)」), not filing text
             return f"<span class='wb-quote-w'>{link}{ui.esc(tx.plain_words(ov))}</span>"
         ko = " data-kv-ko" if lang() == "en" else ""  # KVI2 R6-0F: the quoted filing text (Korean) is marked as such
-        return (f"<span class='wb-quote-w'{ko}>{link}{orig}{tx.quote(ov, 220)}</span>" if ov else link)
+        return (f"<span class='wb-quote-w'{ko}>{link}{orig}{tx.quote(cut_mark(ov), 220)}</span>" if ov else link)
 
     head = f"<p class='kv-note'>{ui.esc(t('rel.ov.same', x=reasons[0]))}</p>" if same else ""
     st.markdown(

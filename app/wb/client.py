@@ -21,7 +21,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r6-0g"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r6-0h"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -195,14 +195,21 @@ _JS = r"""
     try { page ? W.history.pushState(W.history.state, '', url) : W.history.replaceState(W.history.state, '', url); } catch (x) { /* ignore */ }
   }
   W.setInterval(syncUrl, 700);
-  // KVI2 R3-10F (item 12): a menu item's tooltip (「확인할 판단 33건」) opens to the right of the menu, not over the item
-  // above (Streamlit places its tooltips above the target; 1-C 67 rule: never over what you are about to click)
+  // KVI2 R3-10F (item 12): a menu item's tooltip (「확인할 판단 33건」) does not open over the item above (Streamlit
+  // places its tooltips above the target; 1-C 67 rule: never over what you are about to click).
+  // KVI2 R6-0H (item 5): to the right of the menu it covered the first line of the page (「Categories」 list) -> it now
+  // stays inside the menu: as wide as the menu at most, just under the item (above it near the bottom of the window)
   function sideTip(tgt) {
     var box = D.querySelector('[data-testid="stTooltipContent"]'); if (!box) return;
     var pop = box.closest('[data-baseweb="popover"]') || box.parentElement; if (!pop) return;
     var r = tgt.getBoundingClientRect(), sb = D.querySelector('section[data-testid="stSidebar"]');
-    var x = (sb ? sb.getBoundingClientRect().right : r.right) + 8, h = pop.getBoundingClientRect().height;
-    var y = Math.max(4, Math.min(r.top + r.height / 2 - h / 2, W.innerHeight - h - 4));
+    var s = sb ? sb.getBoundingClientRect() : { left: 0, right: r.right, width: r.right };
+    var maxw = Math.max(120, s.width - 16);
+    box.style.maxWidth = maxw + 'px'; pop.style.maxWidth = maxw + 'px';
+    var pr = pop.getBoundingClientRect(), h = pr.height;
+    var x = Math.max(s.left + 8, Math.min(r.left, s.right - 8 - pr.width));
+    var y = r.bottom + 4;
+    if (y + h > W.innerHeight - 4) y = Math.max(4, r.top - h - 4);
     // the tooltip layer is placed by its transform (inset 0 auto auto 0): move it there
     pop.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0px)';
   }

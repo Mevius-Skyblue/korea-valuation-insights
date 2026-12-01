@@ -231,6 +231,23 @@ def _tab_hit(r: dict, tab: str, favs: set) -> bool:
     return r["status"] == tab
 
 
+def _sort_box() -> str:
+    """The sort select box. KVI2 R6-0H (item 3): the browser keeps a select box's option texts while its key stays the
+    same, so after 「한」 ↔ 「EN」 it showed the other language until a reload - the key carries the language and the
+    chosen sort is kept apart (home_sort_v), so the new box opens on the same choice in the new language."""
+    from app.wb.i18n import lang
+
+    labels = {k: t(f"home.sort.{k}") for k in ctable.SORTS}
+    opts = list(labels)
+    cur = st.session_state.get("home_sort_v")
+    key = f"home_sort_{lang()}"
+    if st.session_state.get(key) not in opts:  # a new box (language just switched): start from the kept choice
+        st.session_state[key] = cur if cur in opts else opts[0]
+    sort = st.selectbox(t("home.sort.label"), opts, format_func=labels.get, key=key, label_visibility="collapsed")
+    st.session_state["home_sort_v"] = sort
+    return sort
+
+
 def _seg(key: str, options: list[str], fmt, default: str) -> str:
     if st.session_state.get(key) not in options:
         st.session_state[key] = default
@@ -382,10 +399,7 @@ def render(c: nav.Ctx) -> None:
     with a, st.container(key="home_tabs"):
         tab = _seg("home_status", tabs, tab_lab, "all")
     with s_:
-        labels = {k: t(f"home.sort.{k}") for k in ctable.SORTS}
-        sort = st.selectbox(
-            t("home.sort.label"), list(labels), format_func=labels.get, key="home_sort", label_visibility="collapsed"
-        )
+        sort = _sort_box()
     with m_, st.container(key="home_mkt"):
         _seg("home_market", MARKETS, lambda x: t("home.market.all") if x == "all" else x, "all")
     shown = [r for r in in_mkt if _tab_hit(r, tab, favs)]

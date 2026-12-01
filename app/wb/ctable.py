@@ -289,6 +289,12 @@ def render(
     rows = order(rows, sort)
     df, meta = frame(rows, lang)
     h = HEAD_H + ROW_H * max(1, min(len(df), FILL_MAX if fill else max_rows)) + 3
+    # KVI2 R6-0H (item 2): the line that answers a cell click (the whole 「확인할 것」 sentence, the selected row) goes
+    # ABOVE the table - drawn below a full-height table it was off screen; the slot is made first, filled after the click
+    top = st.empty()
+    # the slot keeps one line's height before any click, so the first click does not push the table down under the
+    # pointer (the independent check saw a 20 px jump: the next click at the same spot hit half a row lower)
+    top.markdown('<div class="kv-check-h kv-check-top kv-check-idle" aria-hidden="true">&nbsp;</div>', unsafe_allow_html=True)
     box = st.container(key="kvtablefill") if fill else st.container()
     with box:
         ev = _grid(df, meta, lang, h, key, sort)
@@ -300,8 +306,8 @@ def render(
     ck = clicked_row(ev, {t("home.col.check", lang)})
     if row is None and ck is not None and meta.iloc[ck]["check"]:  # KVI2 R6-0G (item 6): the whole 「확인할 것」 sentence
         m = meta.iloc[ck]
-        st.markdown(
-            f'<div class="kv-check-h">{html.escape(t("home.check_full", lang, name=_shown(m), x=m["check"]))}</div>',
+        top.markdown(
+            f'<div class="kv-check-h kv-check-top" role="status">{html.escape(t("home.check_full", lang, name=_shown(m), x=m["check"]))}</div>',
             unsafe_allow_html=True,
         )
         return None
@@ -311,8 +317,8 @@ def render(
     if not detail:
         return m["code"]
     detail = " · ".join(x for x in (m["ps_detail"], m["check"]) if x)
-    st.markdown(
-        f'<div class="kv-check-h">{html.escape(t("home.selected", lang, name=_shown(m), code=m["code"], detail=detail))}</div>',
+    top.markdown(
+        f'<div class="kv-check-h kv-check-top" role="status">{html.escape(t("home.selected", lang, name=_shown(m), code=m["code"], detail=detail))}</div>',
         unsafe_allow_html=True,
     )
     return m["code"]

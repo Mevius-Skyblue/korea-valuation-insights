@@ -81,6 +81,11 @@ def state(public: bool = False) -> Ctx:
         page = "summary" if sid else "start"
     if page in TAB_IDS + ["history", "export"] and not sid:
         page = "start"
+    if qp.get("p") and qp.get("p") != page and page in ("start", "summary"):
+        # KVI2 R6-0H (item 1): the address follows the page drawn - a tab address without a session (a reload after the
+        # session was removed, an old bookmark) draws the company list, so ?p= becomes 「start」 too (the run's address
+        # mark and a later language switch then keep it); an unknown p with a session draws the summary the same way
+        qp["p"] = page
     return Ctx(page=page, sid=sid, mode=mode, public=public)
 
 
