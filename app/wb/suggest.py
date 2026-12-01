@@ -35,11 +35,16 @@ ROOT = Path(__file__).resolve().parents[2]
 NAMES_FILE = ROOT / "app" / "data" / "company_names.json"
 SUFFIX_RE = re.compile(r"\b(co|ltd|inc|corp|corporation|company|limited)\b", re.ASCII)
 KEEP_RE = re.compile(r"[^0-9a-z가-힣]")
-# display form of a DART English name: the legal suffix at the end goes (「UNISEM CO.,LTD」 -> 「UNISEM」)
-# KVI2 R6-0F (prompt section 2 rule 3): 「CORP.」 / 「CORPORATION」 are legal tails too - one rule for every company
+# display form of a DART English name: the legal tail at the end goes (「UNISEM CO.,LTD」 -> 「UNISEM」).
+# KVI2 R6-0G (prompt section 1, replacing the R6-0F rule): only the 「Co., Ltd.」 bundle, 「Ltd.」, 「Limited」 and 「Inc.」 go -
+# the bundle also when it sticks to the word before it (「CHEMTRONICSCo.,Ltd.」 -> 「CHEMTRONICS」); company-type words
+# (CORP. / CORPORATION / Corp) stay (「HYUNDAI CORPORATION」, 「Kakao Corp.」); fewer than 3 characters left -> the DART name
+# a stuck bundle needs its punctuation (「JVMCO.,LTD」) so a word ending in 「co」 is never cut; a lone 「Co.」 left at the
+# end (「SAMHO DEVELOPMENT CO」) is the same legal word
 LEGAL_TAIL = re.compile(
-    r"[\s,.;]*\b(?:co\.?\s*,?\s*ltd\.?|ltd\.?|inc\.?|incorporated|limited|corp\.?|corporation|co\.)[\s.;,]*$", re.I
+    r"[\s,.;]*(?:\bco[\s.,]*ltd\.?|\Bco[.,][\s.,]*ltd\.?|\bltd\.?|\blimited|\binc\.?|\bincorporated|\bco\.?)[\s.;,]*$", re.I
 )
+MIN_LEFT = 3
 MIN_CHARS = 2
 LIMIT = 8
 
@@ -51,13 +56,13 @@ def norm(s) -> str:
 
 
 def display_en(name: str | None) -> str:
-    """A DART English name without its legal tail, spaces tidied (the name itself is DART's)."""
-    s = re.sub(r"\s+", " ", str(name or "")).strip().rstrip(";, ")
-    for _ in range(2):  # 「… Co., Ltd.」 then a left 「,」; a name that would be empty stays as it was (rule 5)
-        t_ = LEGAL_TAIL.sub("", s).strip(" ,.;")
-        if t_:
-            s = t_
-    return s
+    """A DART English name without its legal tail, spaces tidied (the name itself is DART's; same rule for every company)."""
+    raw = re.sub(r"\s+", " ", str(name or "")).strip()
+    s = raw.rstrip(";, ")
+    for _ in range(2):  # 「… Co., Ltd.」 then a left 「,」
+        s = LEGAL_TAIL.sub("", s).strip(" ,;")
+    s = s.rstrip(" ,;")
+    return s if len(s) >= MIN_LEFT else raw.rstrip(";, ")
 
 
 @functools.lru_cache(maxsize=1)
@@ -70,7 +75,14 @@ def _names() -> dict:
 
 
 def english(code: str) -> str:
-    """The display English name of a company ('' when DART has none)."""
+    """The English name an English screen shows: the first R3-10 alias when the company has one (「UNISEM」 - the name the
+    landing button uses, KVI2 R6-0G rule 3), else the DART English name in display form ('' when DART has none)."""
+    al = aliases(code)
+    return next((a for a in al if not re.search(r"[가-힣]", a)), "") or dart_en(code)
+
+
+def dart_en(code: str) -> str:
+    """The DART English name in display form (the card's small line and tooltips keep it next to an alias)."""
     return display_en(_names().get(str(code), {}).get("en"))
 
 

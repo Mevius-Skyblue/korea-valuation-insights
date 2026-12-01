@@ -96,12 +96,18 @@ def banner(c: nav.Ctx, d: dict) -> None:
 def render(c: nav.Ctx, d: dict) -> None:
     banner(c, d)
     W.kpis(c, d, hold=True)
-    with st.container(key="wsrow1"):
-        left, right = st.columns([1, 1], gap="medium")
-        with left, ui.card("hold_comp"):
+    if M.status(c.o, c.s).get("input"):  # KVI2 R6-0G (item 7): the breakdown card is one line + a link (no empty half card)
+        with ui.card("hold_comp_in"):
             composition(c)
-        with right, ui.card("hold_peer"):
+        with ui.card("hold_peer"):
             peer_record(c)
+    else:
+        with st.container(key="wsrow1"):
+            left, right = st.columns([1, 1], gap="medium")
+            with left, ui.card("hold_comp"):
+                composition(c)
+            with right, ui.card("hold_peer"):
+                peer_record(c)
     with ui.card("hold_top"):
         from app.wb.pages import summary
 
@@ -170,6 +176,7 @@ def composition(c: nav.Ctx) -> None:
     rows = waterfall_rows(comp)
     if M.status(c.o, c.s).get("input"):  # KVI2 R6-0: the summary is a headline place - EV / equity would give the per share
         st.markdown(f"<p class='kv-note'>{kit.esc(t('input.comp_none'))}</p>", unsafe_allow_html=True)
+        st.button(t("input.go_dcf"), key="hold_comp_dcf", type="tertiary", on_click=nav.go, args=("dcf",))  # R6-0G item 7
         return
     if not rows:
         st.markdown(f"<p class='kv-note'>{kit.esc(t('num.na'))}</p>", unsafe_allow_html=True)

@@ -536,7 +536,7 @@ def _calc_body(back: str | None = None) -> None:
     from app.wb.i18n import lang
 
     m = meta()
-    mu = "?p=ref_method&m=" + (st.query_params.get("m") or "public") + ("&lang=en" if lang() == "en" else "")
+    mu = "?p=ref_method&m=" + (st.query_params.get("m") or "public") + "&lang=" + lang()  # R6-0G: the language as shown
     scope = t("calc.scope") if lang() == "en" else m["data_scope"]
     st.markdown(
         f"<div class='kv-pnote kv-root'>{_md_links(t('calc.foot.src', dart=DART, scope=scope, asof=m['as_of'], mu=mu, du=m['data_notice_url']))}</div>",

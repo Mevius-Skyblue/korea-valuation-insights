@@ -95,10 +95,9 @@ def set_lang(code: str) -> None:
     if st is None or code not in LANGS:
         return
     st.session_state["lang"] = code
-    if code == "ko":
-        st.query_params.pop("lang", None)
-    else:
-        st.query_params["lang"] = code
+    # KVI2 R6-0G (item 4): the chosen language is written in the address either way - without 「lang=ko」 a reload in an
+    # English browser came back in English (the browser language is the default when the address says nothing)
+    st.query_params["lang"] = code
 
 
 def _miss(lg: str, key: str) -> None:

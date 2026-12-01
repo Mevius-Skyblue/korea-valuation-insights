@@ -25,11 +25,11 @@ NAME_CODE = re.compile(r"([^\s(),·:;][^(),·:;]*?)\((\d{6})\)")
 @functools.lru_cache(maxsize=1)
 def _maps() -> tuple[dict[str, str], dict[str, str], tuple[str, ...]]:
     """({Korean name: English}, {stock code: English}, Korean names without English)."""
-    from app.wb.suggest import _names, display_en
+    from app.wb.suggest import _names, english
 
     by_ko, by_code = {}, {}
     for code, x in _names().items():
-        e = display_en(x.get("en"))
+        e = english(code)  # KVI2 R6-0G: the R3-10 alias first (「UNISEM」), else the DART display name
         if e:
             by_code[code] = e
             if x.get("name"):

@@ -222,6 +222,11 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     from app.wb import suggest
 
     en_name = suggest.english(s["code"]) if lang() == "en" else ""  # KVI2 R3-10 (section 3): English screens only
+    # KVI2 R6-0G: an alias title (「UNISEM」) keeps the DART name in the small line: 「UNION SEMICONDUCTOR EQUIPMENT · 유니셈」
+    dart_ = suggest.dart_en(s["code"]) if en_name else ""
+    dart_ = dart_ if dart_ and dart_ != en_name else ""
+    # the DART name gets a line of its own (the R6-0G check saw 「UNION SEMICOND…」 hide 「· 유니셈」 on one line)
+    sub_line = s["name"]
     sh = o.ctx.c.market["shares_out"]  # the company facts that were the old search box's tooltip (P7-U1 h1)
     tip = t(
         "rail.co_tip", bs=o.cfg["meta"]["bs_date"], fs=t("rail.fs.cfs" if o.cfg["meta"]["fs_div"] == "CFS" else "rail.fs.ofs"),
@@ -232,7 +237,8 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
             # KVI2 R6-0F (prompt section 2): English screens - the DART English name is the title (one line, full name in
             # the tooltip) and the Korean name the small line under it; Korean screens as before
             (f'<div class="kv-rail-co"><b class="kv-en1" title="{kit.attr(en_name)}">{kit.esc(en_name)}</b>'
-             f'<i class="kv-rail-en kv-ko-sub" title="{kit.attr(s["name"])}">{kit.esc(s["name"])}</i>'
+             + (f'<i class="kv-rail-en" title="{kit.attr(dart_)}">{kit.esc(dart_)}</i>' if dart_ else "")
+             + f'<i class="kv-rail-en kv-ko-sub" title="{kit.attr(sub_line)}">{kit.esc(sub_line)}</i>'
              if en_name else f'<div class="kv-rail-co"><b>{kit.esc(s["name"])}</b>')
             # KVI2 R3-10 (1-C 20, section 1 extra 3): the path word and its ⓘ never split over two lines
             + f'<span>{kit.esc(head)}{" · " if path_w else ""}<span class="kv-nowrap">{kit.esc(path_w)} {kit.tip(tip)}</span></span>{chip}'

@@ -23,14 +23,14 @@
 "ko_all": [
 "유한양행"
 ],
-"en": "YUHAN"
+"en": "YUHAN CORPORATION"
 },
 "000120": {
 "ko": "CJ대한통운",
 "ko_all": [
 "CJ대한통운"
 ],
-"en": "CJ Logistics"
+"en": "CJ Logistics Corporation"
 },
 "000150": {
 "ko": "두산",
@@ -100,7 +100,7 @@
 "ko_all": [
 "대동"
 ],
-"en": "DAEDONG"
+"en": "DAEDONG CORPORATION"
 },
 "000520": {
 "ko": "삼일제약",
@@ -114,7 +114,7 @@
 "ko_all": [
 "LS네트웍스"
 ],
-"en": "LS Networks"
+"en": "LS Networks Corporation"
 },
 "000700": {
 "ko": "유수홀딩스",
@@ -135,7 +135,7 @@
 "ko_all": [
 "유니온"
 ],
-"en": "UNION"
+"en": "UNION CORPORATION"
 },
 "000950": {
 "ko": "전방",
@@ -170,7 +170,7 @@
 "ko_all": [
 "GS글로벌"
 ],
-"en": "GS Global"
+"en": "GS Global Corp."
 },
 "001260": {
 "ko": "남광토건",
@@ -219,7 +219,7 @@
 "ko_all": [
 "종근당홀딩스"
 ],
-"en": "CHONGKUNDANG HOLDINGS"
+"en": "CHONGKUNDANG HOLDINGS CORP."
 },
 "001740": {
 "ko": "SK네트웍스",
@@ -240,7 +240,7 @@
 "ko_all": [
 "대한제당"
 ],
-"en": "TS"
+"en": "TS CORPORATION"
 },
 "001820": {
 "ko": "삼화콘덴서",
@@ -254,7 +254,7 @@
 "ko_all": [
 "KISCO홀딩스"
 ],
-"en": "KISCO Holdings"
+"en": "KISCO Holdings Corp."
 },
 "002030": {
 "ko": "아세아",
@@ -268,7 +268,7 @@
 "ko_all": [
 "경농"
 ],
-"en": "KYUNGNONG"
+"en": "KYUNGNONG CORPORATION"
 },
 "002150": {
 "ko": "도화엔지니어링",
@@ -317,14 +317,14 @@
 "ko_all": [
 "한진"
 ],
-"en": "HANJIN Logistics"
+"en": "HANJIN Logistics Corporation"
 },
 "002380": {
 "ko": "KCC",
 "ko_all": [
 "KCC"
 ],
-"en": "KCC"
+"en": "KCC Corporation"
 },
 "002390": {
 "ko": "한독",
@@ -352,7 +352,7 @@
 "ko_all": [
 "조흥"
 ],
-"en": "CHOHEUNG"
+"en": "CHOHEUNG CORPORATION"
 },
 "002620": {
 "ko": "제일파마홀딩스",
@@ -422,7 +422,7 @@
 "ko_all": [
 "TYM"
 ],
-"en": "TYM"
+"en": "TYM CORPORATION"
 },
 "002920": {
 "ko": "유성기업",
@@ -443,7 +443,7 @@
 "ko_all": [
 "혜인"
 ],
-"en": "HAEIN"
+"en": "HAEIN CORPORATION"
 },
 "003120": {
 "ko": "일성아이에스",
@@ -527,7 +527,7 @@
 "ko_all": [
 "KG모빌리티㈜"
 ],
-"en": "KG Mobility"
+"en": "KG Mobility Corp."
 },
 "003720": {
 "ko": "삼영",
@@ -562,14 +562,14 @@
 "ko_all": [
 "보령"
 ],
-"en": "Boryung"
+"en": "Boryung Corporation"
 },
 "003960": {
 "ko": "사조대림",
 "ko_all": [
 "사조대림"
 ],
-"en": "SAJODAERIM"
+"en": "SAJODAERIM CORPORATION"
 },
 "004000": {
 "ko": "롯데정밀화학",
@@ -751,7 +751,7 @@
 "ko_all": [
 "녹십자홀딩스"
 ],
-"en": "GC"
+"en": "GC Corp."
 },
 "005290": {
 "ko": "동진쎄미켐",
@@ -765,7 +765,7 @@
 "ko_all": [
 "코스모화학"
 ],
-"en": "COSMOCHEMICALCO"
+"en": "COSMOCHEMICAL"
 },
 "005430": {
 "ko": "한국공항",
@@ -793,7 +793,7 @@
 "ko_all": [
 "푸드웰"
 ],
-"en": "FOODWELL"
+"en": "FOODWELL CORPORATION"
 },
 "005680": {
 "ko": "삼영전자",
@@ -835,14 +835,14 @@
 "ko_all": [
 "원림"
 ],
-"en": "WONLIM"
+"en": "WONLIM CORPORATION"
 },
 "005850": {
 "ko": "에스엘",
 "ko_all": [
 "에스엘"
 ],
-"en": "SL"
+"en": "SL CORPORATION"
 },
 "005860": {
 "ko": "한일사료",
@@ -863,7 +863,7 @@
 "ko_all": [
 "대한해운"
 ],
-"en": "KOREA LINE"
+"en": "KOREA LINE CORPORATION"
 },
 "005950": {
 "ko": "이수화학",
@@ -877,7 +877,7 @@
 "ko_all": [
 "동부건설"
 ],
-"en": "Dongbu"
+"en": "Dongbu Corporation"
 },
 "005990": {
 "ko": "매일홀딩스",
@@ -899,7 +899,7 @@
 "ko_all": [
 "사조오양"
 ],
-"en": "OYANG"
+"en": "OYANG CORPORATION"
 },
 "006140": {
 "ko": "피제이전자",
@@ -913,7 +913,7 @@
 "ko_all": [
 "녹십자"
 ],
-"en": "GC Biopharma"
+"en": "GC Biopharma Corp."
 },
 "006340": {
 "ko": "대원전선",
@@ -927,7 +927,7 @@
 "ko_all": [
 "GS건설"
 ],
-"en": "GS Engineering & Construction"
+"en": "GS Engineering & Construction Corp"
 },
 "006620": {
 "ko": "동구바이오제약",
@@ -998,14 +998,14 @@
 "ko_all": [
 "벽산"
 ],
-"en": "BYUKSAN"
+"en": "BYUKSAN CORPORATION"
 },
 "007340": {
 "ko": "DN오토모티브",
 "ko_all": [
 "DN오토모티브"
 ],
-"en": "DN AUTOMOTIVE"
+"en": "DN AUTOMOTIVE CORPORATION"
 },
 "007370": {
 "ko": "진양제약",
@@ -1026,14 +1026,14 @@
 "ko_all": [
 "와이엠"
 ],
-"en": "YM"
+"en": "YM CO., LTD."
 },
 "007590": {
 "ko": "동방아그로",
 "ko_all": [
 "동방아그로"
 ],
-"en": "DONGBANG AGRO"
+"en": "DONGBANG AGRO CORP"
 },
 "007660": {
 "ko": "이수페타시스",
@@ -1068,7 +1068,7 @@
 "ko_all": [
 "TP"
 ],
-"en": "TP"
+"en": "TP Inc."
 },
 "008370": {
 "ko": "원풍",
@@ -1138,7 +1138,7 @@
 "ko_all": [
 "신원"
 ],
-"en": "SHINWON"
+"en": "SHINWON CORPORATION"
 },
 "009290": {
 "ko": "광동제약",
@@ -1203,7 +1203,7 @@
 "ko_all": [
 "모토닉"
 ],
-"en": "MOTONIC"
+"en": "MOTONIC CORPORATION"
 },
 "009770": {
 "ko": "삼정펄프",
@@ -1224,7 +1224,7 @@
 "ko_all": [
 "한화솔루션"
 ],
-"en": "HANWHA SOLUTIONS"
+"en": "HANWHA SOLUTIONS CORPORATION"
 },
 "009900": {
 "ko": "명신산업",
@@ -1323,28 +1323,28 @@
 "ko_all": [
 "S-Oil"
 ],
-"en": "S-Oil"
+"en": "S-Oil Corporation"
 },
 "010960": {
 "ko": "삼호개발",
 "ko_all": [
 "삼호개발"
 ],
-"en": "SAMHO DEVELOPMENT CO"
+"en": "SAMHO DEVELOPMENT"
 },
 "011150": {
 "ko": "CJ씨푸드",
 "ko_all": [
 "CJ씨푸드"
 ],
-"en": "CJ SEAFOOD"
+"en": "CJ SEAFOOD CORPORATION"
 },
 "011170": {
 "ko": "롯데케미칼",
 "ko_all": [
 "롯데케미칼"
 ],
-"en": "LOTTE CHEMICAL"
+"en": "LOTTE CHEMICAL CORPORATION"
 },
 "011200": {
 "ko": "HMM",
@@ -1365,7 +1365,7 @@
 "ko_all": [
 "유니크"
 ],
-"en": "UNICK"
+"en": "UNICK CORPORATION"
 },
 "011390": {
 "ko": "부산산업",
@@ -1386,14 +1386,14 @@
 "ko_all": [
 "세보엠이씨"
 ],
-"en": "SEBO MANUFACTURING ENGINEERING"
+"en": "SEBO MANUFACTURING ENGINEERING CORPORATION"
 },
 "011700": {
 "ko": "한신기계",
 "ko_all": [
 "한신기계"
 ],
-"en": "HANSHIN MACHINERY CO"
+"en": "HANSHIN MACHINERY"
 },
 "011780": {
 "ko": "금호석유화학",
@@ -1414,7 +1414,7 @@
 "ko_all": [
 "DB"
 ],
-"en": "DB"
+"en": "DB Inc."
 },
 "012200": {
 "ko": "계양전기㈜",
@@ -1429,7 +1429,7 @@
 "ko_all": [
 "경인양행"
 ],
-"en": "KYUNG-IN SYNTHETIC"
+"en": "KYUNG-IN SYNTHETIC CORPORATION"
 },
 "012700": {
 "ko": "리드코프",
@@ -1457,7 +1457,7 @@
 "ko_all": [
 "하이록코리아"
 ],
-"en": "HY-LOK"
+"en": "HY-LOK CORPORATION"
 },
 "013120": {
 "ko": "동원개발",
@@ -1499,7 +1499,7 @@
 "ko_all": [
 "지엠비코리아"
 ],
-"en": "GMB Korea"
+"en": "GMB Korea Corp."
 },
 "013890": {
 "ko": "지누스",
@@ -1520,7 +1520,7 @@
 "ko_all": [
 "원익큐브"
 ],
-"en": "WONIK CUBE"
+"en": "WONIK CUBE Corp."
 },
 "014280": {
 "ko": "금강공업",
@@ -1577,14 +1577,14 @@
 "ko_all": [
 "HL D&I"
 ],
-"en": "HL D&I HALLA"
+"en": "HL D&I HALLA CORPORATION"
 },
 "014820": {
 "ko": "동원시스템즈(주)",
 "ko_all": [
 "동원시스템즈(주)"
 ],
-"en": "Dongwon Systems"
+"en": "Dongwon Systems Corporation"
 },
 "014940": {
 "ko": "오리엔탈정공",
@@ -1732,14 +1732,14 @@
 "ko_all": [
 "광전자"
 ],
-"en": "AUK"
+"en": "AUK CORP"
 },
 "017940": {
 "ko": "E1",
 "ko_all": [
 "E1"
 ],
-"en": "E1"
+"en": "E1 Corporation"
 },
 "018000": {
 "ko": "유니슨",
@@ -1760,7 +1760,7 @@
 "ko_all": [
 "브이티"
 ],
-"en": "VT"
+"en": "VT Co., Ltd."
 },
 "018500": {
 "ko": "동원모빌리티",
@@ -1802,7 +1802,7 @@
 "ko_all": [
 "티에이치엔"
 ],
-"en": "THN"
+"en": "THN CORPORATION"
 },
 "019210": {
 "ko": "와이지-원",
@@ -1830,7 +1830,7 @@
 "ko_all": [
 "한섬"
 ],
-"en": "HANDSOME"
+"en": "HANDSOME CORPORATION"
 },
 "020120": {
 "ko": "키다리스튜디오",
@@ -1844,7 +1844,7 @@
 "ko_all": [
 "롯데에너지머티리얼즈"
 ],
-"en": "LOTTE ENERGY MATERIALS"
+"en": "LOTTE ENERGY MATERIALS CORPORATION"
 },
 "020560": {
 "ko": "아시아나항공",
@@ -1900,21 +1900,21 @@
 "ko_all": [
 "태광"
 ],
-"en": "T. K"
+"en": "T. K. CORPORATION"
 },
 "023410": {
 "ko": "유진기업",
 "ko_all": [
 "유진기업"
 ],
-"en": "EUGENE"
+"en": "EUGENE Corporation"
 },
 "023450": {
 "ko": "동남합성",
 "ko_all": [
 "동남합성"
 ],
-"en": "DONGNAMCHEMICALCO.,LTE"
+"en": "DONGNAMCHEMICALCO.,LTE."
 },
 "023530": {
 "ko": "롯데쇼핑",
@@ -1949,7 +1949,7 @@
 "ko_all": [
 "인팩"
 ],
-"en": "INFAC"
+"en": "INFAC CORPORATION"
 },
 "023910": {
 "ko": "대한약품",
@@ -1970,7 +1970,7 @@
 "ko_all": [
 "디씨엠"
 ],
-"en": "DCM"
+"en": "DCM CORP"
 },
 "024120": {
 "ko": "KB오토시스",
@@ -2068,7 +2068,7 @@
 "ko_all": [
 "남해화학"
 ],
-"en": "NAMHAE CHEMICAL"
+"en": "NAMHAE CHEMICAL CORPORATION"
 },
 "025950": {
 "ko": "동신건설",
@@ -2166,7 +2166,7 @@
 "ko_all": [
 "KT"
 ],
-"en": "KT"
+"en": "KT CORPORATION"
 },
 "030520": {
 "ko": "한컴",
@@ -2187,7 +2187,7 @@
 "ko_all": [
 "아이즈비전"
 ],
-"en": "EYESVISION"
+"en": "EYESVISION CORPORATION"
 },
 "031330": {
 "ko": "에스에이엠티",
@@ -2258,14 +2258,14 @@
 "ko_all": [
 "GC메디아이"
 ],
-"en": "GC MediAI"
+"en": "GC MediAI Corporation"
 },
 "032640": {
 "ko": "LG유플러스",
 "ko_all": [
 "LG유플러스"
 ],
-"en": "LG Uplus"
+"en": "LG Uplus Corp"
 },
 "032820": {
 "ko": "우리기술",
@@ -2363,14 +2363,14 @@
 "ko_all": [
 "네패스"
 ],
-"en": "NEPES"
+"en": "NEPES Corporation"
 },
 "033780": {
 "ko": "KT&G",
 "ko_all": [
 "KT&G"
 ],
-"en": "KT&G"
+"en": "KT&G Corporation"
 },
 "033790": {
 "ko": "피노",
@@ -2405,7 +2405,7 @@
 "ko_all": [
 "한국기업평가"
 ],
-"en": "Korea Ratings"
+"en": "Korea Ratings Corporation"
 },
 "035000": {
 "ko": "HS애드",
@@ -2426,7 +2426,7 @@
 "ko_all": [
 "NAVER"
 ],
-"en": "NAVER"
+"en": "NAVER Corporation"
 },
 "035510": {
 "ko": "신세계 I&C",
@@ -2454,7 +2454,7 @@
 "ko_all": [
 "JYP Ent."
 ],
-"en": "JYP Entertainment"
+"en": "JYP Entertainment Corporation"
 },
 "036000": {
 "ko": "예림당",
@@ -2517,7 +2517,7 @@
 "ko_all": [
 "KZ정밀"
 ],
-"en": "KZ Precision"
+"en": "KZ Precision Corporation"
 },
 "036580": {
 "ko": "팜스코",
@@ -2531,7 +2531,7 @@
 "ko_all": [
 "감성코퍼레이션"
 ],
-"en": "GAMSUNG"
+"en": "GAMSUNG Corporation"
 },
 "036640": {
 "ko": "HRS",
@@ -2545,7 +2545,7 @@
 "ko_all": [
 "삼양케이씨아이"
 ],
-"en": "Samyang KCI"
+"en": "Samyang KCI Corporation"
 },
 "036710": {
 "ko": "심텍홀딩스",
@@ -2559,7 +2559,7 @@
 "ko_all": [
 "에프에스티"
 ],
-"en": "FINE SEMITECH"
+"en": "FINE SEMITECH Corp."
 },
 "036830": {
 "ko": "솔브레인홀딩스",
@@ -2580,7 +2580,7 @@
 "ko_all": [
 "파워넷"
 ],
-"en": "POWERNET TECHNOLOGIES"
+"en": "POWERNET TECHNOLOGIES CORPORATION"
 },
 "037070": {
 "ko": "파세코",
@@ -2610,7 +2610,7 @@
 "ko_all": [
 "성도이엔지"
 ],
-"en": "SUNGDO Engineering & Construction"
+"en": "SUNGDO Engineering & Construction."
 },
 "037440": {
 "ko": "희림",
@@ -2624,7 +2624,7 @@
 "ko_all": [
 "LG헬로비전"
 ],
-"en": "LG HelloVision"
+"en": "LG HelloVision Corp."
 },
 "038010": {
 "ko": "제일테크노스",
@@ -2638,14 +2638,14 @@
 "ko_all": [
 "서린바이오"
 ],
-"en": "SeouLinBioscienceCO"
+"en": "SeouLinBioscience"
 },
 "038110": {
 "ko": "에코플라스틱",
 "ko_all": [
 "에코플라스틱"
 ],
-"en": "ECOPLASTIC"
+"en": "ECOPLASTIC CORPORATION"
 },
 "038290": {
 "ko": "마크로젠",
@@ -2701,7 +2701,7 @@
 "ko_all": [
 "오스코텍"
 ],
-"en": "OSCOTECInc"
+"en": "OSCOTECInc."
 },
 "039290": {
 "ko": "인포뱅크",
@@ -2722,7 +2722,7 @@
 "ko_all": [
 "케이엘넷"
 ],
-"en": "KL-Net"
+"en": "KL-Net Corp."
 },
 "039440": {
 "ko": "에스티아이",
@@ -2757,14 +2757,14 @@
 "ko_all": [
 "오로라"
 ],
-"en": "AURORA WORLD"
+"en": "AURORA WORLD Corporation"
 },
 "039840": {
 "ko": "디오",
 "ko_all": [
 "디오"
 ],
-"en": "DIO"
+"en": "DIO Corporation"
 },
 "039860": {
 "ko": "나노엔텍",
@@ -2806,14 +2806,14 @@
 "ko_all": [
 "폴라리스오피스"
 ],
-"en": "Polaris Office"
+"en": "Polaris Office Corp."
 },
 "041440": {
 "ko": "현대에버다임",
 "ko_all": [
 "현대에버다임"
 ],
-"en": "HYUNDAI EVERDIGM"
+"en": "HYUNDAI EVERDIGM Corp."
 },
 "041460": {
 "ko": "한국전자인증",
@@ -2841,7 +2841,7 @@
 "ko_all": [
 "폴라리스AI파마"
 ],
-"en": "Polaris AI Pharma"
+"en": "Polaris AI Pharma Corp."
 },
 "041920": {
 "ko": "메디아나",
@@ -2862,14 +2862,14 @@
 "ko_all": [
 "카페24"
 ],
-"en": "Cafe24"
+"en": "Cafe24 Corp."
 },
 "042420": {
 "ko": "네오위즈홀딩스",
 "ko_all": [
 "네오위즈홀딩스"
 ],
-"en": "NEOWIZ HOLDINGS"
+"en": "NEOWIZ HOLDINGS Corporation"
 },
 "042500": {
 "ko": "링네트",
@@ -2883,7 +2883,7 @@
 "ko_all": [
 "한스바이오메드"
 ],
-"en": "HANS BIOMED"
+"en": "HANS BIOMED CORPORATION"
 },
 "042600": {
 "ko": "새로닉스",
@@ -2911,14 +2911,14 @@
 "ko_all": [
 "바텍"
 ],
-"en": "ValueAddedTechnologyCo"
+"en": "ValueAddedTechnology"
 },
 "043260": {
 "ko": "성호전자",
 "ko_all": [
 "성호전자"
 ],
-"en": "SUNGHO ELECTRONICS"
+"en": "SUNGHO ELECTRONICS CORP."
 },
 "043340": {
 "ko": "(주)에쎈테크",
@@ -2939,7 +2939,7 @@
 "ko_all": [
 "KT지니뮤직"
 ],
-"en": "KT GENIE MUSIC"
+"en": "KT GENIE MUSIC CORPORATION"
 },
 "044450": {
 "ko": "KSS해운",
@@ -3002,7 +3002,7 @@
 "ko_all": [
 "코아시아"
 ],
-"en": "CoAsia"
+"en": "CoAsia Corporation"
 },
 "046210": {
 "ko": "HLB파나진",
@@ -3058,7 +3058,7 @@
 "ko_all": [
 "이스트소프트"
 ],
-"en": "ESTsoftCorp"
+"en": "ESTsoftCorp."
 },
 "047770": {
 "ko": "코데즈컴바인",
@@ -3108,7 +3108,7 @@
 "ko_all": [
 "TPC로보틱스"
 ],
-"en": "TPC Robotics"
+"en": "TPC Robotics Corporation"
 },
 "048870": {
 "ko": "시너지이노베이션",
@@ -3136,7 +3136,7 @@
 "ko_all": [
 "코메론"
 ],
-"en": "KOMELON"
+"en": "KOMELON CORPORATION"
 },
 "049480": {
 "ko": "오픈베이스",
@@ -3164,7 +3164,7 @@
 "ko_all": [
 "승일"
 ],
-"en": "SEUNG IL"
+"en": "SEUNG IL Corporation"
 },
 "049950": {
 "ko": "미래컴퍼니",
@@ -3178,7 +3178,7 @@
 "ko_all": [
 "쎌바이오텍"
 ],
-"en": "CELL BIOTECH CO"
+"en": "CELL BIOTECH"
 },
 "050120": {
 "ko": "ES큐브",
@@ -3220,7 +3220,7 @@
 "ko_all": [
 "CJ프레시웨이"
 ],
-"en": "CJ Freshway"
+"en": "CJ Freshway Corporation"
 },
 "051600": {
 "ko": "한전KPS",
@@ -3234,7 +3234,7 @@
 "ko_all": [
 "진양화학"
 ],
-"en": "CHINYANG CHEMICAL"
+"en": "CHINYANG CHEMICAL CORPORATION"
 },
 "051900": {
 "ko": "LG생활건강",
@@ -3262,7 +3262,7 @@
 "ko_all": [
 "코텍"
 ],
-"en": "KORTEK"
+"en": "KORTEK CORPORATION"
 },
 "052400": {
 "ko": "코나아이",
@@ -3276,7 +3276,7 @@
 "ko_all": [
 "아이크래프트"
 ],
-"en": "iCRAFTCo"
+"en": "iCRAFT"
 },
 "052600": {
 "ko": "한네트",
@@ -3297,7 +3297,7 @@
 "ko_all": [
 "㈜아이톡시"
 ],
-"en": "ITOXI"
+"en": "ITOXI Corp."
 },
 "052790": {
 "ko": "액토즈소프트",
@@ -3346,7 +3346,7 @@
 "ko_all": [
 "프리엠스"
 ],
-"en": "FreeMs"
+"en": "FreeMs Corporation"
 },
 "053260": {
 "ko": "금강철강",
@@ -3367,7 +3367,7 @@
 "ko_all": [
 "예스24"
 ],
-"en": "YES24Co"
+"en": "YES24"
 },
 "053290": {
 "ko": "NE능률",
@@ -3395,7 +3395,7 @@
 "ko_all": [
 "웹케시"
 ],
-"en": "WebCash"
+"en": "WebCash Corporation"
 },
 "053610": {
 "ko": "프로텍",
@@ -3409,7 +3409,7 @@
 "ko_all": [
 "태양"
 ],
-"en": "TAEYANG"
+"en": "TAEYANG Corporation"
 },
 "053690": {
 "ko": "한미글로벌",
@@ -3465,7 +3465,7 @@
 "ko_all": [
 "텔레칩스"
 ],
-"en": "TelechipsInc"
+"en": "TelechipsInc."
 },
 "054540": {
 "ko": "삼영엠텍",
@@ -3508,7 +3508,7 @@
 "ko_all": [
 "유신"
 ],
-"en": "Yooshin Engineering"
+"en": "Yooshin Engineering Corporation"
 },
 "055490": {
 "ko": "테이팩스",
@@ -3529,7 +3529,7 @@
 "ko_all": [
 "SFA"
 ],
-"en": "SFA Engineering"
+"en": "SFA Engineering Corporation"
 },
 "056360": {
 "ko": "코위버",
@@ -3543,7 +3543,7 @@
 "ko_all": [
 "신화인터텍"
 ],
-"en": "SHINWHA INTERTEK"
+"en": "SHINWHA INTERTEK CORP."
 },
 "058610": {
 "ko": "에스피지",
@@ -3557,14 +3557,14 @@
 "ko_all": [
 "엠게임"
 ],
-"en": "MGAME"
+"en": "MGAME CORP."
 },
 "058650": {
 "ko": "세아홀딩스",
 "ko_all": [
 "세아홀딩스"
 ],
-"en": "SEAH HOLDINGS"
+"en": "SEAH HOLDINGS CORP"
 },
 "058730": {
 "ko": "다스코",
@@ -3585,14 +3585,14 @@
 "ko_all": [
 "KTcs"
 ],
-"en": "ktcs"
+"en": "ktcs corporation"
 },
 "058860": {
 "ko": "KTis",
 "ko_all": [
 "KTis"
 ],
-"en": "ktis"
+"en": "ktis Corporation"
 },
 "058970": {
 "ko": "엠로",
@@ -3662,21 +3662,21 @@
 "ko_all": [
 "컴투스홀딩스"
 ],
-"en": "Com2uS Holdings"
+"en": "Com2uS Holdings Corporation"
 },
 "063160": {
 "ko": "종근당바이오",
 "ko_all": [
 "종근당바이오"
 ],
-"en": "CKD Bio"
+"en": "CKD Bio Corp."
 },
 "063170": {
 "ko": "서울옥션",
 "ko_all": [
 "서울옥션"
 ],
-"en": "SeoulAuctionCo"
+"en": "SeoulAuction"
 },
 "063440": {
 "ko": "㈜에스엠라이프디자인그룹",
@@ -3704,7 +3704,7 @@
 "ko_all": [
 "브리지텍"
 ],
-"en": "BRIDGETECCorp"
+"en": "BRIDGETECCorp."
 },
 "064820": {
 "ko": "케이프",
@@ -3746,7 +3746,7 @@
 "ko_all": [
 "이루온"
 ],
-"en": "ELUON"
+"en": "ELUON Corporation"
 },
 "065450": {
 "ko": "빅텍",
@@ -3774,7 +3774,7 @@
 "ko_all": [
 "와이어블"
 ],
-"en": "Wiable"
+"en": "Wiable Corp."
 },
 "065660": {
 "ko": "안트로젠",
@@ -3851,14 +3851,14 @@
 "ko_all": [
 "조이시티"
 ],
-"en": "JoyCity"
+"en": "JoyCity Corporation"
 },
 "067010": {
 "ko": "이씨에스",
 "ko_all": [
 "이씨에스"
 ],
-"en": "ECSTELECOMCo"
+"en": "ECSTELECOM"
 },
 "067080": {
 "ko": "대화제약",
@@ -3879,21 +3879,21 @@
 "ko_all": [
 "오텍"
 ],
-"en": "Autech"
+"en": "Autech Corporation"
 },
 "067280": {
 "ko": "멀티캠퍼스",
 "ko_all": [
 "멀티캠퍼스"
 ],
-"en": "Multicampus"
+"en": "Multicampus Corporation"
 },
 "067290": {
 "ko": "JW신약",
 "ko_all": [
 "JW신약"
 ],
-"en": "JW SHINYAK"
+"en": "JW SHINYAK CORPORATION"
 },
 "067370": {
 "ko": "선바이오",
@@ -3928,28 +3928,28 @@
 "ko_all": [
 "세이브존I&C"
 ],
-"en": "SAVEZONE I&C"
+"en": "SAVEZONE I&C Corp."
 },
 "067900": {
 "ko": "와이엔텍",
 "ko_all": [
 "와이엔텍"
 ],
-"en": "Y-ENTECCO"
+"en": "Y-ENTEC"
 },
 "067920": {
 "ko": "이글루",
 "ko_all": [
 "이글루"
 ],
-"en": "IGLOO"
+"en": "IGLOO Corporation"
 },
 "068050": {
 "ko": "팬엔터테인먼트",
 "ko_all": [
 "팬엔터테인먼트"
 ],
-"en": "PANENTERTAINMENTCO"
+"en": "PANENTERTAINMENT"
 },
 "068290": {
 "ko": "삼성출판사",
@@ -3998,7 +3998,7 @@
 "ko_all": [
 "엔텔스"
 ],
-"en": "nTelsCo"
+"en": "nTels"
 },
 "069540": {
 "ko": "빛과전자",
@@ -4048,7 +4048,7 @@
 "ko_all": [
 "로체시스템즈"
 ],
-"en": "RORZE SYSTEMS"
+"en": "RORZE SYSTEMS CORPORATION"
 },
 "071670": {
 "ko": "에이테크솔루션",
@@ -4097,7 +4097,7 @@
 "ko_all": [
 "유엔젤"
 ],
-"en": "UANGEL"
+"en": "UANGEL CORPORATION"
 },
 "072470": {
 "ko": "우리산업홀딩스",
@@ -4118,7 +4118,7 @@
 "ko_all": [
 "케이에스피"
 ],
-"en": "KSPCO"
+"en": "KSP"
 },
 "073490": {
 "ko": "LIG아큐버",
@@ -4146,14 +4146,14 @@
 "ko_all": [
 "원익QnC"
 ],
-"en": "WONIK QnC"
+"en": "WONIK QnC CORPORATION"
 },
 "075130": {
 "ko": "플랜티넷",
 "ko_all": [
 "플랜티넷"
 ],
-"en": "PLANTYNETCo"
+"en": "PLANTYNET"
 },
 "075180": {
 "ko": "새론오토모티브",
@@ -4174,7 +4174,7 @@
 "ko_all": [
 "덕산하이메탈"
 ],
-"en": "DUKSANHIMETALCO"
+"en": "DUKSANHIMETAL"
 },
 "077500": {
 "ko": "유니퀘스트",
@@ -4188,7 +4188,7 @@
 "ko_all": [
 "STX엔진"
 ],
-"en": "STX Engine Co"
+"en": "STX Engine"
 },
 "078000": {
 "ko": "텔코웨어",
@@ -4202,7 +4202,7 @@
 "ko_all": [
 "대봉엘에스"
 ],
-"en": "Daebonglsco"
+"en": "Daebongls"
 },
 "078150": {
 "ko": "HB테크놀러지",
@@ -4216,14 +4216,14 @@
 "ko_all": [
 "메디포스트"
 ],
-"en": "MEDIPOSTCO"
+"en": "MEDIPOST"
 },
 "078340": {
 "ko": "컴투스",
 "ko_all": [
 "컴투스"
 ],
-"en": "Com2us"
+"en": "Com2us Corporation"
 },
 "078350": {
 "ko": "한양디지텍",
@@ -4258,7 +4258,7 @@
 "ko_all": [
 "제우스"
 ],
-"en": "ZEUSCO"
+"en": "ZEUS"
 },
 "079430": {
 "ko": "현대리바트",
@@ -4272,7 +4272,7 @@
 "ko_all": [
 "서산"
 ],
-"en": "SeoSanCo"
+"en": "SeoSan"
 },
 "079810": {
 "ko": "APS이노베이션",
@@ -4307,14 +4307,14 @@
 "ko_all": [
 "휴비스"
 ],
-"en": "HUVIS"
+"en": "HUVIS CORPORATION"
 },
 "080010": {
 "ko": "이상네트웍스",
 "ko_all": [
 "이상네트웍스"
 ],
-"en": "eSANGNetworksCo"
+"en": "eSANGNetworks"
 },
 "080420": {
 "ko": "모다이노칩",
@@ -4377,7 +4377,7 @@
 "ko_all": [
 "GST"
 ],
-"en": "GlobalStandardTechnologyCo"
+"en": "GlobalStandardTechnology"
 },
 "083500": {
 "ko": "에프엔에스테크",
@@ -4391,7 +4391,7 @@
 "ko_all": [
 "케이엠"
 ],
-"en": "KM"
+"en": "KM CORPORATION"
 },
 "083650": {
 "ko": "비에이치아이",
@@ -4405,7 +4405,7 @@
 "ko_all": [
 "아바코"
 ],
-"en": "AVACOCO"
+"en": "AVACO"
 },
 "084010": {
 "ko": "대한제강",
@@ -4419,14 +4419,14 @@
 "ko_all": [
 "유진테크"
 ],
-"en": "EugeneTechnologyCo"
+"en": "EugeneTechnology"
 },
 "084670": {
 "ko": "동양고속",
 "ko_all": [
 "동양고속"
 ],
-"en": "DONGYANG EXPRESS"
+"en": "DONGYANG EXPRESS CORP."
 },
 "084730": {
 "ko": "팅크웨어",
@@ -4455,21 +4455,21 @@
 "ko_all": [
 "뉴프렉스"
 ],
-"en": "NEWFLEXTECHNOLGYCo"
+"en": "NEWFLEXTECHNOLGY"
 },
 "085910": {
 "ko": "네오티스",
 "ko_all": [
 "네오티스"
 ],
-"en": "NEOTECHNICALSYSTEMCO"
+"en": "NEOTECHNICALSYSTEM"
 },
 "086060": {
 "ko": "진바이오텍",
 "ko_all": [
 "진바이오텍"
 ],
-"en": "GeneBioTechCo"
+"en": "GeneBioTech"
 },
 "086280": {
 "ko": "현대글로비스",
@@ -4483,21 +4483,21 @@
 "ko_all": [
 "유니테스트"
 ],
-"en": "UniTestInc"
+"en": "UniTestInc."
 },
 "086450": {
 "ko": "동국제약",
 "ko_all": [
 "동국제약"
 ],
-"en": "DongKookPharmaceuticalCo"
+"en": "DongKookPharmaceutical"
 },
 "086670": {
 "ko": "비엠티",
 "ko_all": [
 "비엠티"
 ],
-"en": "BMTCo"
+"en": "BMT"
 },
 "086710": {
 "ko": "선진뷰티사이언스",
@@ -4532,7 +4532,7 @@
 "ko_all": [
 "쇼박스"
 ],
-"en": "SHOWBOX"
+"en": "SHOWBOX Corp."
 },
 "087010": {
 "ko": "펩트론",
@@ -4546,7 +4546,7 @@
 "ko_all": [
 "동아엘텍"
 ],
-"en": "DONGAELTEKCo"
+"en": "DONGAELTEK"
 },
 "088340": {
 "ko": "유라클",
@@ -4602,7 +4602,7 @@
 "ko_all": [
 "제이티"
 ],
-"en": "JT"
+"en": "JT Corporation."
 },
 "089850": {
 "ko": "유비벨록스",
@@ -4630,7 +4630,7 @@
 "ko_all": [
 "브이엠"
 ],
-"en": "VM"
+"en": "VM Inc."
 },
 "089980": {
 "ko": "상아프론테크",
@@ -4665,7 +4665,7 @@
 "ko_all": [
 "비에이치"
 ],
-"en": "BHCo"
+"en": "BHCo.,Ltd."
 },
 "090470": {
 "ko": "제이스로보틱스",
@@ -4707,7 +4707,7 @@
 "ko_all": [
 "상신이디피"
 ],
-"en": "SANGSINENERGYDISPLAYPRECISIONCO"
+"en": "SANGSINENERGYDISPLAYPRECISION"
 },
 "091590": {
 "ko": "남화토건",
@@ -4721,7 +4721,7 @@
 "ko_all": [
 "파트론"
 ],
-"en": "PARTRONCO"
+"en": "PARTRON"
 },
 "092040": {
 "ko": "아미코젠",
@@ -4749,7 +4749,7 @@
 "ko_all": [
 "디아이씨"
 ],
-"en": "DAE-IL"
+"en": "DAE-IL Corporation"
 },
 "092230": {
 "ko": "KPX홀딩스",
@@ -4763,14 +4763,14 @@
 "ko_all": [
 "현우산업"
 ],
-"en": "HYUNWOOINDUSTRIALCO"
+"en": "HYUNWOOINDUSTRIAL"
 },
 "092440": {
 "ko": "기신정기",
 "ko_all": [
 "기신정기"
 ],
-"en": "KISHIN"
+"en": "KISHIN CORPORATION"
 },
 "092460": {
 "ko": "한라IMS",
@@ -4798,14 +4798,14 @@
 "ko_all": [
 "LF"
 ],
-"en": "LF"
+"en": "LF Corp."
 },
 "093190": {
 "ko": "빅솔론",
 "ko_all": [
 "빅솔론"
 ],
-"en": "BIXOLONCo"
+"en": "BIXOLON"
 },
 "093320": {
 "ko": "케이아이엔엑스",
@@ -4875,7 +4875,7 @@
 "ko_all": [
 "웨이브일렉트로"
 ],
-"en": "WaveElectronicsCo"
+"en": "WaveElectronics"
 },
 "095340": {
 "ko": "ISC",
@@ -4889,7 +4889,7 @@
 "ko_all": [
 "미래나노텍"
 ],
-"en": "MNTECHCo"
+"en": "MNTECH"
 },
 "095570": {
 "ko": "AJ네트웍스",
@@ -4903,7 +4903,7 @@
 "ko_all": [
 "테스"
 ],
-"en": "TESCO"
+"en": "TES"
 },
 "095660": {
 "ko": "네오위즈",
@@ -4945,7 +4945,7 @@
 "ko_all": [
 "CJ제일제당"
 ],
-"en": "CJ CHEILJEDANG"
+"en": "CJ CHEILJEDANG CORP."
 },
 "098070": {
 "ko": "(주)한텍",
@@ -4973,7 +4973,7 @@
 "ko_all": [
 "쎄트렉아이"
 ],
-"en": "SatrecInitiativeCo"
+"en": "SatrecInitiative"
 },
 "099390": {
 "ko": "브레인즈컴퍼니",
@@ -5050,14 +5050,14 @@
 "ko_all": [
 "진양홀딩스"
 ],
-"en": "CHINYANG HOLDINGS"
+"en": "CHINYANG HOLDINGS CORPORATION"
 },
 "100590": {
 "ko": "머큐리",
 "ko_all": [
 "머큐리"
 ],
-"en": "MERCURY"
+"en": "MERCURY CORPORATION"
 },
 "100660": {
 "ko": "서암기계공업",
@@ -5071,14 +5071,14 @@
 "ko_all": [
 "세운메디칼"
 ],
-"en": "SEWOONMEDICAL CO"
+"en": "SEWOONMEDICAL"
 },
 "101160": {
 "ko": "월덱스",
 "ko_all": [
 "월덱스"
 ],
-"en": "WORLDEXINDUSTRY&TRADINGCO"
+"en": "WORLDEXINDUSTRY&TRADING"
 },
 "101170": {
 "ko": "우림피티에스",
@@ -5106,7 +5106,7 @@
 "ko_all": [
 "에스앤에스텍"
 ],
-"en": "S&S TECH"
+"en": "S&S TECH CORPORATION"
 },
 "101730": {
 "ko": "위메이드맥스",
@@ -5141,7 +5141,7 @@
 "ko_all": [
 "NHN벅스"
 ],
-"en": "NHN BUGS"
+"en": "NHN BUGS Corporation"
 },
 "104460": {
 "ko": "디와이피엔에프",
@@ -5155,7 +5155,7 @@
 "ko_all": [
 "티케이케미칼"
 ],
-"en": "TK CHEMICAL"
+"en": "TK CHEMICAL CORPORATION"
 },
 "104540": {
 "ko": "코렌텍",
@@ -5169,7 +5169,7 @@
 "ko_all": [
 "한국철강"
 ],
-"en": "KISCO"
+"en": "KISCO Corp."
 },
 "104830": {
 "ko": "원익머트리얼즈",
@@ -5197,7 +5197,7 @@
 "ko_all": [
 "디케이락"
 ],
-"en": "DK-Lok"
+"en": "DK-Lok Corporation"
 },
 "105760": {
 "ko": "포스뱅크",
@@ -5288,7 +5288,7 @@
 "ko_all": [
 "에스와이"
 ],
-"en": "SY"
+"en": "SY CO., LTD."
 },
 "109670": {
 "ko": "씨싸이트",
@@ -5316,14 +5316,14 @@
 "ko_all": [
 "디아이티"
 ],
-"en": "DIT"
+"en": "DIT Corp."
 },
 "111770": {
 "ko": "영원무역",
 "ko_all": [
 "영원무역"
 ],
-"en": "Youngone"
+"en": "Youngone Corporation"
 },
 "112040": {
 "ko": "위메이드",
@@ -5337,7 +5337,7 @@
 "ko_all": [
 "씨에스윈드"
 ],
-"en": "CS Wind"
+"en": "CS Wind Corporation"
 },
 "114450": {
 "ko": "그린생명과학",
@@ -5449,7 +5449,7 @@
 "ko_all": [
 "삼기"
 ],
-"en": "SAMKEE"
+"en": "SAMKEE CORP."
 },
 "122450": {
 "ko": "KX",
@@ -5506,7 +5506,7 @@
 "ko_all": [
 "코리아에프티"
 ],
-"en": "KOREA FUEL-TECH"
+"en": "KOREA FUEL-TECH CORPORATION"
 },
 "123420": {
 "ko": "위메이드플레이",
@@ -5737,7 +5737,7 @@
 "ko_all": [
 "나래나노텍"
 ],
-"en": "NARAE NANOTECH"
+"en": "NARAE NANOTECH CORPORATION"
 },
 "137400": {
 "ko": "피엔티",
@@ -5751,7 +5751,7 @@
 "ko_all": [
 "제이씨케미칼"
 ],
-"en": "JC Chemical"
+"en": "JC Chemical Corporation"
 },
 "138080": {
 "ko": "오이솔루션",
@@ -5773,7 +5773,7 @@
 "키네마스터(주)",
 "키네마스터"
 ],
-"en": "KineMaster"
+"en": "KineMaster Corporation"
 },
 "140070": {
 "ko": "서플러스글로벌",
@@ -5822,7 +5822,7 @@
 "ko_all": [
 "녹십자엠에스"
 ],
-"en": "GC Medical Science"
+"en": "GC Medical Science Corporation"
 },
 "143240": {
 "ko": "사람인",
@@ -5843,7 +5843,7 @@
 "ko_all": [
 "지씨셀"
 ],
-"en": "GC CELL"
+"en": "GC CELL CORPORATION"
 },
 "144960": {
 "ko": "뉴파워프라즈마",
@@ -5871,7 +5871,7 @@
 "ko_all": [
 "삼양사"
 ],
-"en": "Samyang"
+"en": "Samyang Corporation"
 },
 "147760": {
 "ko": "피엠티",
@@ -5928,7 +5928,7 @@
 "ko_all": [
 "DSR"
 ],
-"en": "DSR"
+"en": "DSR CORP"
 },
 "156100": {
 "ko": "엘앤케이바이오",
@@ -6013,7 +6013,7 @@
 "ko_all": [
 "펨트론"
 ],
-"en": "PEMTRON"
+"en": "PEMTRON Corporation"
 },
 "170030": {
 "ko": "현대공업",
@@ -6112,7 +6112,7 @@
 "ko_all": [
 "NHN"
 ],
-"en": "NHN"
+"en": "NHN Corporation"
 },
 "182360": {
 "ko": "큐브엔터",
@@ -6239,7 +6239,7 @@
 "ko_all": [
 "데브시스터즈"
 ],
-"en": "Devsisters"
+"en": "Devsisters corporation"
 },
 "194700": {
 "ko": "노바렉스",
@@ -6263,7 +6263,7 @@
 "에이치케이이노엔(주)",
 "에이치케이이노엔㈜"
 ],
-"en": "HK inno.N"
+"en": "HK inno.N Corporation"
 },
 "196170": {
 "ko": "알테오젠",
@@ -6433,7 +6433,7 @@
 "ko_all": [
 "디와이파워"
 ],
-"en": "DY POWER"
+"en": "DY POWER Corporation"
 },
 "210980": {
 "ko": "SK디앤디",
@@ -6447,7 +6447,7 @@
 "ko_all": [
 "AP위성"
 ],
-"en": "Asia Pacific Satellite lnc"
+"en": "Asia Pacific Satellite lnc."
 },
 "212560": {
 "ko": "네오오토",
@@ -6594,7 +6594,7 @@
 "ko_all": [
 "폴라리스AI핸디"
 ],
-"en": "Polaris AI Handy"
+"en": "Polaris AI Handy Corp."
 },
 "220260": {
 "ko": "켐트로스",
@@ -6716,7 +6716,7 @@
 "ko_all": [
 "와이씨"
 ],
-"en": "YC"
+"en": "YC Corporation"
 },
 "232680": {
 "ko": "라온로보틱스",
@@ -6737,7 +6737,7 @@
 "ko_all": [
 "JW생명과학"
 ],
-"en": "JW LIFESCIENCE"
+"en": "JW LIFESCIENCE CORPORATION"
 },
 "234300": {
 "ko": "에스트래픽",
@@ -6751,7 +6751,7 @@
 "ko_all": [
 "녹십자웰빙"
 ],
-"en": "GC WellBeing"
+"en": "GC WellBeing Corporation"
 },
 "236200": {
 "ko": "슈프리마",
@@ -6821,7 +6821,7 @@
 "ko_all": [
 "나무AX"
 ],
-"en": "NAMU AX"
+"en": "NAMU AX Corp."
 },
 "243070": {
 "ko": "휴온스",
@@ -6885,7 +6885,7 @@
 "ko_all": [
 "넷마블"
 ],
-"en": "Netmarble"
+"en": "Netmarble Corporation"
 },
 "251370": {
 "ko": "와이엠티",
@@ -6913,7 +6913,7 @@
 "ko_all": [
 "스튜디오드래곤"
 ],
-"en": "Studio Dragon"
+"en": "Studio Dragon Corporation"
 },
 "253590": {
 "ko": "네오셈",
@@ -6941,7 +6941,7 @@
 "ko_all": [
 "SG"
 ],
-"en": "SG"
+"en": "SG CO., LTD."
 },
 "255440": {
 "ko": "야스",
@@ -6990,7 +6990,7 @@
 "ko_all": [
 "엠플러스"
 ],
-"en": "mPlus"
+"en": "mPlus Corp"
 },
 "259960": {
 "ko": "크래프톤",
@@ -7039,7 +7039,7 @@
 "ko_all": [
 "디알젬"
 ],
-"en": "DRGEM"
+"en": "DRGEM CORPORATION"
 },
 "263700": {
 "ko": "케어랩스",
@@ -7060,7 +7060,7 @@
 "ko_all": [
 "펄어비스"
 ],
-"en": "PearlAbyss"
+"en": "PearlAbyss Corp."
 },
 "263800": {
 "ko": "데이타솔루션",
@@ -7117,7 +7117,7 @@
 "ko_all": [
 "AP시스템"
 ],
-"en": "Advanced Process Systems"
+"en": "Advanced Process Systems Corporation"
 },
 "265560": {
 "ko": "영화테크",
@@ -7159,7 +7159,7 @@
 "ko_all": [
 "오리온"
 ],
-"en": "ORION"
+"en": "ORION CORP."
 },
 "271980": {
 "ko": "제일약품",
@@ -7187,14 +7187,14 @@
 "ko_all": [
 "진에어"
 ],
-"en": "JIN AIR CO"
+"en": "JIN AIR"
 },
 "272550": {
 "ko": "삼양패키징",
 "ko_all": [
 "삼양패키징"
 ],
-"en": "SAMYANG PACKAGING"
+"en": "SAMYANG PACKAGING CORPORATION"
 },
 "273640": {
 "ko": "와이엠텍",
@@ -7208,7 +7208,7 @@
 "ko_all": [
 "켄코아에어로스페이스"
 ],
-"en": "Kencoa Aerospace"
+"en": "Kencoa Aerospace Corporation"
 },
 "277810": {
 "ko": "레인보우로보틱스",
@@ -7278,7 +7278,7 @@
 "ko_all": [
 "트윔"
 ],
-"en": "TWIM"
+"en": "TWIM Corp"
 },
 "290120": {
 "ko": "DH오토리드",
@@ -7335,7 +7335,7 @@
 "㈜카카오게임즈",
 "카카오게임즈"
 ],
-"en": "Kakao Games"
+"en": "Kakao Games Corp."
 },
 "294140": {
 "ko": "레몬",
@@ -7349,7 +7349,7 @@
 "ko_all": [
 "쿠콘"
 ],
-"en": "coocon"
+"en": "coocon Corporation"
 },
 "294630": {
 "ko": "서남",
@@ -7419,7 +7419,7 @@
 "ko_all": [
 "한일시멘트"
 ],
-"en": "HANILCEMENTCO"
+"en": "HANILCEMENT"
 },
 "301300": {
 "ko": "㈜바이브컴퍼니",
@@ -7468,7 +7468,7 @@
 "ko_all": [
 "세아제강"
 ],
-"en": "SeAH Steel"
+"en": "SeAH Steel Corporation"
 },
 "306620": {
 "ko": "지아이에스",
@@ -7482,7 +7482,7 @@
 "ko_all": [
 "아이엘"
 ],
-"en": "IL"
+"en": "IL CO.,LTD."
 },
 "307750": {
 "ko": "국전",
@@ -7679,7 +7679,7 @@
 "ko_all": [
 "㈜카카오뱅크"
 ],
-"en": "KakaoBank"
+"en": "KakaoBank Corp."
 },
 "326030": {
 "ko": "SK바이오팜",
@@ -7707,7 +7707,7 @@
 "ko_all": [
 "네패스아크"
 ],
-"en": "Nepes Ark"
+"en": "Nepes Ark Corporation"
 },
 "331920": {
 "ko": "셀레믹스",
@@ -7770,7 +7770,7 @@
 "ko_all": [
 "젝시믹스"
 ],
-"en": "XEXYMIX"
+"en": "XEXYMIX Corporation"
 },
 "339770": {
 "ko": "교촌에프앤비",
@@ -7820,7 +7820,7 @@
 "ko_all": [
 "스피어"
 ],
-"en": "Sphere"
+"en": "Sphere Corp."
 },
 "347850": {
 "ko": "디앤디파마텍",
@@ -7841,14 +7841,14 @@
 "ko_all": [
 "엠엑스온"
 ],
-"en": "MX On"
+"en": "MX On CORPORATION"
 },
 "348030": {
 "ko": "모비릭스",
 "ko_all": [
 "모비릭스"
 ],
-"en": "MOBIRIX"
+"en": "MOBIRIX Corporation"
 },
 "348210": {
 "ko": "넥스틴",
@@ -8066,7 +8066,7 @@
 "ko_all": [
 "브이씨"
 ],
-"en": "VC"
+"en": "VC Inc."
 },
 "367000": {
 "ko": "플래티어",
@@ -8143,7 +8143,7 @@
 "ko_all": [
 "씨유테크"
 ],
-"en": "CU TECH"
+"en": "CU TECH CORPORATION"
 },
 "376300": {
 "ko": "㈜디어유",
@@ -8540,7 +8540,7 @@
 "ko_all": [
 "와이랩"
 ],
-"en": "YLAB"
+"en": "YLAB Corporation"
 },
 "432470": {
 "ko": "케이엔에스",
@@ -8673,14 +8673,14 @@
 "ko_all": [
 "한빛레이저"
 ],
-"en": "HBL"
+"en": "HBL Corporation"
 },
 "452260": {
 "ko": "한화갤러리아",
 "ko_all": [
 "한화갤러리아"
 ],
-"en": "HANWHA GALLERIA"
+"en": "HANWHA GALLERIA CORPORATION"
 },
 "452280": {
 "ko": "한선엔지니어링",
@@ -8694,7 +8694,7 @@
 "ko_all": [
 "이닉스"
 ],
-"en": "INICS"
+"en": "INICS Corporation"
 },
 "452430": {
 "ko": "사피엔반도체",
@@ -8827,7 +8827,7 @@
 "ko_all": [
 "시프트업"
 ],
-"en": "SHIFT UP"
+"en": "SHIFT UP Corporation."
 },
 "464080": {
 "ko": "에스오에스랩",

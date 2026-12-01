@@ -23,6 +23,13 @@ KO: dict[str, str] = {
     # KVI2 R6-0F: the assumption table's one-step Δ messages (the Korean words as before)
     "at.d.no_auto": "자동값 없음",
     "at.d.oor": "범위 밖",
+    "input.go_dcf": "DCF 탭에서 보기 →",  # KVI2 R6-0G (item 7)
+    "home.check_full": "{name} · 확인할 것: {x}",  # KVI2 R6-0G (item 6): a click on the cell shows the whole sentence
+    # KVI2 R6-0G: the signal light's name in the peer tooltip (the Korean words as the engine writes them)
+    "sig.light.green": "초록",
+    "sig.light.yellow": "노랑",
+    "sig.light.red": "빨강",
+    "sig.light.grey": "회색",
 }
 
 EN: dict[str, str] = {
@@ -42,4 +49,10 @@ EN: dict[str, str] = {
     "input.comp_none": "Data check needed (value not shown) — the breakdown and pre-hold values are on the DCF tab (they may be wrong).",
     "at.d.no_auto": "no automatic value",
     "at.d.oor": "out of range",
+    "input.go_dcf": "See the DCF tab →",
+    "home.check_full": "{name} · To check: {x}",
+    "sig.light.green": "green",
+    "sig.light.yellow": "yellow",
+    "sig.light.red": "red",
+    "sig.light.grey": "grey",
 }

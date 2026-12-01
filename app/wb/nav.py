@@ -92,7 +92,7 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
         st.session_state["_to_limits"] = True
     page = LEGACY.get(page, page)
     new = {"p": page, "m": "public" if M.public_deploy() else (mode or qp.get("m", "pc"))}
-    if qp.get("lang") in ("en",):  # KVI2 R2: the language stays (?lang=en)
+    if qp.get("lang") in ("en", "ko"):  # KVI2 R2: the language stays (?lang=en; R6-0G: also a chosen ?lang=ko)
         new["lang"] = qp["lang"]
     s_ = sid if sid is not None else (cur_sid if keep_sid else None)
     if s_:
@@ -108,7 +108,7 @@ def go(page: str, sid: str | None = None, mode: str | None = None, keep_sid: boo
 
 def link(page: str, label: str, c: Ctx, anchor: str = "") -> str:
     """HTML link to another page of the app (full reload keeps the address state)."""
-    q = f"?p={page}&m={c.mode}" + (f"&sid={c.sid}" if c.sid else "") + ("&lang=en" if st.query_params.get("lang") == "en" else "")
+    q = f"?p={page}&m={c.mode}" + (f"&sid={c.sid}" if c.sid else "") + (f"&lang={st.query_params['lang']}" if st.query_params.get("lang") in ("en", "ko") else "")
     return f'<a href="{q}{anchor}" target="_self">{ui.esc(label)}</a>'
 
 

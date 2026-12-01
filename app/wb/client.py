@@ -21,7 +21,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r6-0f"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r6-0g"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -181,6 +181,13 @@ _JS = r"""
     if (W.__kviPop && Date.now() - W.__kviPop < 4000) return;
     var want; try { want = new W.URLSearchParams(e.dataset.qs || ''); } catch (x) { return; }
     var have = qp(); if (!have) return;
+    // KVI2 R6-0G (item 4): on the hosted app this document is a frame - the address bar the visitor sees belongs to the
+    // host page, which follows Streamlit's SET_QUERY_PARAM message (lost with the run's message): send it too
+    var qsNow = e.dataset.qs || '';
+    if (W.parent !== W && W.__kviHostQs !== qsNow) {
+      try { W.parent.postMessage({ stCommVersion: 1, type: 'SET_QUERY_PARAM', queryParams: qsNow ? '?' + qsNow : '' }, '*'); } catch (x) { /* ignore */ }
+      W.__kviHostQs = qsNow;
+    }
     var keys = ['p', 'sid', 'm', 'lang'], diff = false, page = false;
     keys.forEach(function (k) { if ((want.get(k) || '') !== (have.get(k) || '')) { diff = true; if (k === 'p' || k === 'sid') page = true; } });
     if (!diff) return;

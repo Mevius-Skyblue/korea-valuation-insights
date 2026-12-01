@@ -549,8 +549,32 @@ def _r60f_css() -> str:
 """
 
 
+def _r60g_css() -> str:
+    """KVI2 R6-0G (preview corrections): the work head stays on one line with a long English name (the company before 「›」
+    gets a maximum width, 「…」 and its full name in the tooltip, item 2); the direct input and its 「Apply」 button share
+    one row (item 3). A block of its own after the old stylesheet (that one stays byte for byte, R2)."""
+    return """
+@media (min-width: 1200px) {  /* 1440 · 1280: 「company › page · example price · version」 on one line (narrow keeps its wrap) */
+  .kv-wstitle { flex-wrap: nowrap !important; min-width: 0; }
+  .kv-wstitle > * { flex: 0 0 auto; }
+  .kv-wstitle h1 { white-space: nowrap; }
+  /* the title column takes the room the controls leave (it had a fixed share, so even 「UNISEM」 was cut at 1280) */
+  .st-key-wstop > div > div > div[data-testid="stColumn"]:first-child { flex: 1 1 0 !important; min-width: 0 !important; }
+  .st-key-wstop > div > div > div[data-testid="stColumn"]:not(:first-child) { flex: 0 0 auto !important; width: auto !important;
+    min-width: max-content !important; }
+}
+.kv-crumb { display: inline-flex; align-items: baseline; flex: 0 1 auto !important; min-width: 3em; max-width: min(24vw, 280px);
+  white-space: nowrap; overflow: hidden; }
+.kv-crumb .kv-crumb-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kv-crumb i { flex: 0 0 auto; margin-left: 4px; }
+[class*="st-key-kvjdin_"] { flex-wrap: nowrap !important; align-items: flex-end; }
+[class*="st-key-kvjdin_"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+[class*="st-key-kvjdin_"] > div:last-child { flex: 0 0 auto !important; width: auto !important; }
+"""
+
+
 def inject(kind: str = "work") -> None:
-    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}{_r310_css()}{_r60f_css()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_css(kind)}{_brand_css()}{_r35_css()}{_r39_css()}{_r310_css()}{_r60f_css()}{_r60g_css()}</style>", unsafe_allow_html=True)
 
 
 def _lum(hexcol: str) -> float:

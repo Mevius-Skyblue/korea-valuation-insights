@@ -590,8 +590,10 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             if len(fields) > 1:  # KVI2 R3-10F (item 4): the choice gets the whole row (「정상화 영업이…」 was cut in a third)
                 fld = st.selectbox(t("judge.direct_field"), fields, format_func=AT.lab, key=f"jf_f_{jid}")
                 wide = wide or fld == "peers"
-            # KVI2 R6-0F (item 3): the row has its own key so the button column alone takes the label's width (style._r60f_css)
-            p, q, d = st.container(key=f"kvjdrow_{jid}").columns([1, 4, 1] if wide else [2, 2, 1], vertical_alignment="bottom")
+            # KVI2 R6-0G (item 3): the input and its 「Apply」 button in one row of their own (the button sat in a third column
+            # that wrapped under the input at 1440 px); the row keeps the input stretching and the button as wide as its label
+            p, q = st.container(key=f"kvjdrow_{jid}").columns([1, 5] if wide else [2, 3], vertical_alignment="bottom")
+            d = q = q.container(horizontal=True, vertical_alignment="bottom", gap="small", key=f"kvjdin_{jid}")
             if len(fields) == 1:
                 fld = fields[0]
                 st.session_state[f"jf_f_{jid}"] = fld
@@ -617,7 +619,7 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
                 on_click=AT._do,  # noqa: SLF001 - immediate, as before
                 args=(c.sid, jid, "direct"),
                 kwargs={"fkey": f"jf_f_{jid}", "vkey": f"jv_f_{jid}", "rkey": f"jr_f_{jid}"},
-                width="stretch",
+                width="content",
                 help=t("judge.apply_tip"),
             )
 

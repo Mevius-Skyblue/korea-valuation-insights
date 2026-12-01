@@ -276,7 +276,9 @@ def signals(c: nav.Ctx, d: dict) -> None:
     inval = "; ".join(HD.peer_invalid_text(str(x)) for x in sig.get("peer_invalid") or [])  # KVI2 R3-10: plain words
     peer_tip = (
         t("sum.sig.peer_tip1", basis=basis, lo=F.won0(q25), hi=F.won0(q75)),
-        t("sum.sig.peer_tip2", conv=conv, light=tx.plain_words(str(sig.get("light_peer", "—")))),
+        # KVI2 R6-0G (item 5 sweep): the light's name by key (the engine writes 초록 / 노랑 / 빨강 / 회색)
+        t("sum.sig.peer_tip2", conv=conv, light=t(LIGHT_KEY[str(sig.get("light_peer"))]) if str(sig.get("light_peer")) in LIGHT_KEY
+          else tx.plain_words(str(sig.get("light_peer", "—")))),
         t("sum.sig.peer_invalid", why=inval) if inval else "",
     )
     peer_v = t("sum.v.peer_na") if pos == "na" else t(f"sum.sig.pos_{pos}")
@@ -514,6 +516,7 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
 # ---------------------------------------------------------------- checklist
 
 
+LIGHT_KEY = {"초록": "sig.light.green", "노랑": "sig.light.yellow", "빨강": "sig.light.red", "회색": "sig.light.grey"}  # R6-0G
 ANOM_LABEL = {
     "loss_year_in_margin": "sum.ck.loss_year",
     "margin_volatility": "sum.ck.margin_vol",

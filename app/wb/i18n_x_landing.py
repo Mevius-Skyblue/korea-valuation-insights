@@ -119,7 +119,7 @@ EN: dict[str, str] = {
     "landing.search": "Company name (Korean or English) or stock code",
     "landing.find": "Search",
     "landing.try_label": "Take a look first",
-    "landing.ex1": "Unisem",
+    "landing.ex1": "UNISEM",  # KVI2 R6-0G: the same name as the screen it opens
     "landing.all_list": "See all companies",
     "landing.meta1": "190 public companies",
     "landing.meta2": "As of 2026-09-30 (financials 2026 H1)",
@@ -176,7 +176,7 @@ EN: dict[str, str] = {
     "landing.foot3": "Illustrative intrinsic-value estimates, not investment advice",
     "landing.fb_link": "Send feedback",
     "landing.fb_gh": "Open a GitHub issue",
-    "landing.alt.hero": "Unisem summary screen: automatic result passed, per-share value KRW 7,361, per-share value by method and the judgements to review first",
+    "landing.alt.hero": "UNISEM summary screen: automatic result passed, per-share value KRW 7,361, per-share value by method and the judgements to review first",
     "landing.alt.r1": "Key financials table (FY2021 to LTM) and the eight peers",
     "landing.alt.r2": "Options for a judgement and the preview before saving: per share from KRW 7,361 to KRW 9,609",
     "ex.pdf_make": "Make the one-page summary (.pdf)",

@@ -118,6 +118,12 @@ def ps_cell(r: dict, lang: str | None = None) -> tuple[str, str]:
     return fmt.won_l(x, lang, unit=False), ""
 
 
+def _cur_lang() -> str:
+    from app.wb.i18n import lang as _cur
+
+    return _cur()
+
+
 def _shown(m) -> str:
     from app.wb import names
 
@@ -138,9 +144,9 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
             {
                 # KVI2 R6-0F (prompt section 2): English screens - the DART English name in the company column and the
                 # Korean name in the next one (search still finds both)
-                lab["company"]: (
+                lab["company"]: fit_px((  # KVI2 R6-0G: a long English name ends with 「…」 (the canvas cuts it without one)
                     (suggest.english(r.get("code", "")) or str(r.get("name", ""))) if "en" in lab else str(r.get("name", ""))
-                ) + (f"  {mk}" if mk else ""),
+                ) + (f"  {mk}" if mk else ""), COL_W.get(lang or _cur_lang(), {}).get("company")),
                 lab["open"]: t("home.open_out" if st_ == "out" else "home.open", lang),
                 **({lab["en"]: str(r.get("name", ""))} if "en" in lab else {}),
                 lab["code"]: r.get("code", ""),
@@ -148,7 +154,7 @@ def frame(rows: list[dict], lang: str | None = None) -> tuple[pd.DataFrame, pd.D
                 lab["path"]: t(f"path.{r['path']}", lang) if r.get("path") else "",
                 lab["status"]: t(f"status.{st_}", lang),
                 lab["ps"]: txt,
-                lab["check"]: r.get("check", "") or "",
+                lab["check"]: fit_px(r.get("check", "") or "", COL_W.get(lang or _cur_lang(), {}).get("check")),
             }
         )
         det.append(
@@ -206,8 +212,37 @@ COL_W = {
     "ko": {"open": 64, "code": 86, "market": 75, "path": 94, "status": 75, "ps": 130},
     # KVI2 R6-0F: the third English column holds the Korean name now (126 px needed); the pinned company column keeps 226 px
     # for the 390 px screen - 9 of the 190 English names end with the grid's 「…」 (their Korean name stands beside them)
-    "en": {"company": 226, "open": 74, "en": 150, "code": 75, "market": 84, "path": 126, "status": 78, "ps": 168},
+    # KVI2 R6-0G (item 6): every English column at its measured need so 「To check」 keeps 176 px inside the table (1440 minus the menu and margins) of
+    # a 1440 px window (it ran off the table's right edge); its text is cut to the width with 「…」 (fit_px) and a click on
+    # the cell shows the whole sentence above the table
+    "en": {"company": 226, "open": 72, "en": 128, "code": 72, "market": 82, "path": 122, "status": 76, "ps": 164, "check": 176},
 }
+FONT = None  # the grid font (Pretendard 13 px) for fit_px, loaded once
+
+
+def fit_px(s: str, px: int | None) -> str:
+    """A text cut to `px` pixels of the grid font (13 px, cell padding left out) with 「…」 - the canvas table clips a long
+    cell without an ellipsis. No width (a 'large' column) -> the text as it is."""
+    global FONT
+    if not px or not s:
+        return s
+    avail = px - 16
+    try:
+        if FONT is None:
+            from pathlib import Path
+
+            from PIL import ImageFont
+
+            FONT = ImageFont.truetype(str(Path(__file__).resolve().parents[1] / "static" / "Pretendard-Regular.subset.ttf"), 13)
+        width = FONT.getlength
+    except Exception:  # noqa: BLE001 - no font: about 7 px a character
+        def width(x):
+            return 7.0 * len(x)
+    if width(s) <= avail:
+        return s
+    while s and width(s.rstrip() + "…") > avail:
+        s = s[:-1]
+    return s.rstrip() + "…"
 
 
 def column_config(lang: str | None = None) -> dict:
@@ -227,7 +262,7 @@ def column_config(lang: str | None = None) -> dict:
         c["path"]: st.column_config.TextColumn(c["path"], help=t("home.col.path_tip", lang), width=w["path"]),
         c["status"]: st.column_config.TextColumn(c["status"], help=t("home.col.status_tip", lang), width=w["status"]),
         c["ps"]: st.column_config.TextColumn(c["ps"], help=t("home.col.ps_tip", lang), width=w["ps"], alignment="right"),
-        c["check"]: st.column_config.TextColumn(c["check"], help=t("home.col.check_tip", lang), width="large"),
+        c["check"]: st.column_config.TextColumn(c["check"], help=t("home.col.check_tip", lang), width=w.get("check", "large")),
     }
 
 
@@ -262,6 +297,14 @@ def render(
         st.rerun()
     st.markdown(f'<div class="kv-check-h">{t("home.count", lang, n=len(df), total=total)}</div>', unsafe_allow_html=True)
     row = clicked_row(ev, {t(f"home.col.{k}", lang) for k in OPEN_COLS})
+    ck = clicked_row(ev, {t("home.col.check", lang)})
+    if row is None and ck is not None and meta.iloc[ck]["check"]:  # KVI2 R6-0G (item 6): the whole 「확인할 것」 sentence
+        m = meta.iloc[ck]
+        st.markdown(
+            f'<div class="kv-check-h">{html.escape(t("home.check_full", lang, name=_shown(m), x=m["check"]))}</div>',
+            unsafe_allow_html=True,
+        )
+        return None
     if row is None:
         return None
     m = meta.iloc[row]

@@ -738,6 +738,9 @@ F("시가총액 대상의 {a:n}배", "market cap {a}x the target")
 F("사업 유사성 사람 검토", "business similarity to be reviewed by a person")
 F("(사업의 개요 추출 못 함)", "(business overview not extracted)")
 F("{a:t} | 사업 개요: (사업의 개요 추출 못 함)", "{a} | Business overview: (not extracted)")
+# KVI2 R6-0G (item 5): the app's pointer to the step-2 peer card is the app's own sentence, not quoted filing text
+F("{a:t} | 사업 개요: {n:n}단계 Peer 카드의 공시 인용 참고",
+  "{a} | Business overview: see the filing quote on the step-{n} Peer card")
 F("{a:t} | 사업 개요: {b:r}", lambda v: f"{v['a']} | Business overview — {ORIGINAL_MARK}: {v['b']}")
 F("상장 지분 할인 {a:n}%", "Listed stake discount {a}%")
 F("비례법 {a:r}", lambda v: f"Proportional method {units(v['a'])}" if not HANGUL.search(v["a"]) else None)

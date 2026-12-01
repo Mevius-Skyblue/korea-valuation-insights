@@ -115,7 +115,8 @@ def crumb(c: nav.Ctx) -> str:
     if not c.s:
         return ""
     nm = names.co(c.s["name"], c.s.get("code"))  # KVI2 R6-0F: English screens - the DART English name (full in the tooltip)
-    return f'<span class="kv-crumb" title="{kit.attr(nm)}">{kit.esc(nm)} <i aria-hidden="true">›</i></span>'
+    # KVI2 R6-0G (item 2): the name shrinks with 「…」 (style._r60g_css), 「›」 stays
+    return f'<span class="kv-crumb" title="{kit.attr(nm)}"><span class="kv-crumb-n">{kit.esc(nm)}</span> <i aria-hidden="true">›</i></span>'
 
 
 def unsaved(c: nav.Ctx) -> str:
