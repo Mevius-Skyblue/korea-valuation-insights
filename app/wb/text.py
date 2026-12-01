@@ -246,9 +246,12 @@ def plain_words(s):
     English (app/wb/engine_en.py, KVI2 R3-10 section 2) - the Korean form when no English is known (the English-screen
     check, tests/test_r3_10.py, finds such a line). The public-price note is added in the page's language."""
     k = plain_ko(s)
-    if not isinstance(k, str) or not HANGUL.search(k) or not _en_page():
+    if not isinstance(k, str) or not _en_page():
         return k
     from app.wb import engine_en
+
+    if not HANGUL.search(k):  # KVI2 R3-10F (item 13): units in a text without Korean too (「±1%p」 -> 「±1pp」)
+        return engine_en.units(k)
     from app.wb.i18n import t
 
     extra = ""

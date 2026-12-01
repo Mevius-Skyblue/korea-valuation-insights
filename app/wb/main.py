@@ -50,6 +50,14 @@ def _pages() -> dict:
 
 
 def run(public: bool = False) -> None:
+    """One run of the app; at the end the address mark is written again (KVI2 R3-10F item 1: client.url_mark)."""
+    from app.wb import client
+
+    _run(public)
+    client.url_mark()
+
+
+def _run(public: bool = False) -> None:
     if public:
         from app.wb import public_ui
 

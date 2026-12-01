@@ -21,16 +21,22 @@ import re
 
 # ---------------------------------------------------------------- P7-C3 polish plain_words: no internal codes on screen
 PLAIN = [
+    # KVI2 R3-10F (item 3): the default path's basis line read 「기본 경로 기본 방식((개발 단계) 사전 고정, (자동 진단 규칙): …」
+    # - the same words as the products (src/report/wording): 「기본 경로(사전 고정)」
+    (re.compile(r"기본 경로 v2\s*\([^()]*사전 고정[^()]*\)"), "기본 경로(사전 고정)"),
+    (re.compile(r"기본 경로 v2"), "기본 경로"),
     # KVI2 R3-9 (item 22): the public mask of the peer size ratio read 「시가총액 대상의 (공개 비표시)배」
     (re.compile(r"시가총액 대상의 \(공개 비표시\)배"), "시가총액 범위 안(배수는 공개판에서 숨김)"),
     # KVI2 R3-9: 「자동 진단(config/… ranking)」 said 「자동 진단(자동 진단 규칙)」 - the same word twice
     (re.compile(r"자동 진단\s*\(config/[\w/.\-]+\.yaml(?:\s+[\w.\-]+)*\)"), "자동 진단"),
     (re.compile(r"\(?config/[\w/.\-]+\.yaml(?:\s+[\w.\-]+)*\)?"), "(자동 진단 규칙)"),
-    # KVI2 R3-10 (1-C 13): inside sentences the alternative path is 「3년 평균 방식」 (the item itself is renamed by NAMES)
-    (re.compile(r"기본 경로 v1\s*\(대안\)"), "3년 평균 방식"),
-    (re.compile(r"기본 경로 v1"), "3년 평균 방식"),
-    (re.compile(r"\bv1:\s*"), "3년 평균 방식: "),
-    (re.compile(r"\bv1\b"), "3년 평균 방식"),
+    # KVI2 R3-10 (1-C 13) / R3-10F (item 3): inside sentences the alternative path is 「3년 평균 기준」 (the old
+    # 「3년 평균 방식」 was the R3-9 interim word; the item itself is renamed by NAMES)
+    (re.compile(r"기본 경로 v1\s*\(대안\)"), "3년 평균 기준"),
+    (re.compile(r"기본 경로 v1"), "3년 평균 기준"),
+    (re.compile(r"\bv1:\s*"), "3년 평균 기준: "),
+    (re.compile(r"\bv1\b"), "3년 평균 기준"),
+    (re.compile(r"3년 평균 방식(?!\(이전 기본값\))"), "3년 평균 기준"),
     (re.compile(r"mechanical_v2|\bv2\b"), "기본 방식"),
     (re.compile(r"D6\s*적용\s*규칙|D6\s*규칙|\(D6\)|\bD6\b"), "비슷한 거래 이웃 방식 규칙"),
     (re.compile(r"\bN/M\b"), "계산 불가(대상 지표 ≤ 0)"),
@@ -62,6 +68,11 @@ REWRITE = [
     (re.compile(r"DSO (\d+)일·DIO (\d+)일·DPO (\d+)일"), r"매출채권 \1일 · 재고자산 \2일 · 매입채무 \3일"),  # spec.fmt days3
     # field labels inside joined change texts (src/workbench/spec.LABEL stored in the audit) -> the table names
     (re.compile(r"Peer 쪽 이익률 수렴 비율"), "이익률의 Peer 수렴 비율"),
+    # KVI2 R3-10F (item 3): 「Peer 쪽 수렴 / 이동」 in sentences -> the R3-9 word 「Peer 수렴」
+    (re.compile(r"(?:Peer|피어) 쪽 수렴 비율"), "이익률의 Peer 수렴 비율"),
+    (re.compile(r"(?:Peer|피어) 쪽 수렴"), "Peer 수렴"),
+    (re.compile(r"(?:Peer|피어) 쪽 이동 폭|(?:Peer|피어) 쪽 이동"), "Peer 수렴 폭"),
+    (re.compile(r"(?:Peer|피어) 쪽으로"), "Peer 수렴으로"),
     (re.compile(r"정상 영업이익률\(출발\)"), "정상화 영업이익률"),
     (re.compile(r"Rf 만기\(년\)"), "무위험이자율(Rf) 만기"),
     # hold reasons (src/pipeline/diagnose.py guard texts) -> the list's words
@@ -105,6 +116,7 @@ NAMES = {
     "SRP 열": "규모위험프리미엄(SRP) 수준",
     "3년 평균 방식(이전 기본값)": "출발 이익률·성장률(3년 평균과 비교)",
     "3년 평균 방식": "출발 이익률·성장률(3년 평균과 비교)",  # KVI2 R3-10: PLAIN no longer adds 「(이전 기본값)」
+    "3년 평균 기준": "출발 이익률·성장률(3년 평균과 비교)",  # KVI2 R3-10F: PLAIN's word for v1 now
     # KVI2 R3-10 (1-C 13): field labels stored in the audit / compare texts (src/workbench/spec.LABEL) -> the table names
     "Peer 쪽 이익률 수렴 비율": "이익률의 Peer 수렴 비율",
     "정상 영업이익률(출발)": "정상화 영업이익률",
@@ -121,6 +133,8 @@ NAMES = {
     # candidates of 출발 이익률·성장률
     "3년 평균 방식: 3년 평균 이익률": "3년 평균 이익률",
     "3년 평균 방식: 매출 CAGR 출발 성장률": "매출 CAGR로 출발 성장률",
+    "3년 평균 기준: 3년 평균 이익률": "3년 평균 이익률",
+    "3년 평균 기준: 매출 CAGR 출발 성장률": "매출 CAGR로 출발 성장률",
 }
 
 

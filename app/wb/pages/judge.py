@@ -583,6 +583,9 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             # KVI2 R3-10 (1-C 11 · 72): one field -> its name as text (no one-choice select box); the Peer pick gets the
             # whole row (its chips were cut to 「S…」 in a third of it)
             wide = fields == ["peers"]
+            if len(fields) > 1:  # KVI2 R3-10F (item 4): the choice gets the whole row (「정상화 영업이…」 was cut in a third)
+                fld = st.selectbox(t("judge.direct_field"), fields, format_func=AT.lab, key=f"jf_f_{jid}")
+                wide = wide or fld == "peers"
             p, q, d = st.columns([1, 4, 1] if wide else [2, 2, 1], vertical_alignment="bottom")
             if len(fields) == 1:
                 fld = fields[0]
@@ -591,8 +594,6 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
                     f'<div class="kv-jfield kv-root"><span>{kit.esc(t("judge.direct_field"))}</span><b>{kit.esc(AT.lab(fld))}</b></div>',
                     unsafe_allow_html=True,
                 )
-            else:
-                fld = p.selectbox(t("judge.direct_field"), fields, format_func=AT.lab, key=f"jf_f_{jid}")
             if fld == "peers":
                 q.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}")
             elif fld == "premium":

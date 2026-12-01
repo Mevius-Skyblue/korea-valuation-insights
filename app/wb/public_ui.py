@@ -502,7 +502,12 @@ def _calc_body(back: str | None = None) -> None:
                     out.iat[bi, bj] = f"background-color: {K.V4['accent_bg']}; color: {K.V4['accent_bg_text']}; font-weight: 700"
                 return out
 
-            st.dataframe(gr.style.format("{:,.1f}", na_rep="WACC ≤ g").apply(_base, axis=None), width="stretch")
+            st.dataframe(
+                gr.style.format("{:,.1f}", na_rep="WACC ≤ g").apply(_base, axis=None),
+                width="stretch",
+                # KVI2 R3-10F (item 17): the heads (0.0% · 0.5% …) on the same right edge as the numbers (1-C 65)
+                column_config={c: st.column_config.Column(alignment="right") for c in gr.columns},
+            )
         with ui.card("calc_fcff", kit.esc(t("calc.fcff")) + kit.tip(t("calc.formula"))):
             names = {
                 "label": t("calc.fcff.year"),

@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/036200_20260930_001/v1_public/valuation_036200_036200_20260930_001v1p.yaml",
- "started": "2026-12-01T06:28:20",
+ "started": "2026-12-01T11:04:52",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 1.3
+   "sec": 1.6
   },
   "first_draft": {
    "ok": true,
@@ -12,7 +12,7 @@
   },
   "excel": {
    "ok": true,
-   "sec": 67.8
+   "sec": 73.2
   },
   "report": {
    "ok": true,
@@ -20,18 +20,18 @@
   },
   "report_check": {
    "ok": true,
-   "sec": 0.8
+   "sec": 0.6
   }
  },
  "errors": [],
  "timing": {
-  "engine": 1.28,
-  "first_draft": 0.01,
-  "excel": 67.79,
-  "excel_build": 16.81,
-  "excel_reconcile": 50.98,
-  "report": 1.67,
-  "report_check": 0.82
+  "engine": 1.6,
+  "first_draft": 0.02,
+  "excel": 73.18,
+  "excel_build": 16.58,
+  "excel_reconcile": 56.6,
+  "report": 1.69,
+  "report_check": 0.57
  },
  "fast": false,
  "code": "036200",
@@ -1030,14 +1030,14 @@
   "status": "일치",
   "max_per_share_diff": 4.547473508864641e-11
  },
- "first_draft_seconds": 1.4,
+ "first_draft_seconds": 1.7,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_report_draft.docx"
  },
- "excel_ready_seconds": 18.3,
+ "excel_ready_seconds": 18.4,
  "result": "완료",
- "seconds": 72.5,
+ "seconds": 78.1,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

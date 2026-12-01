@@ -518,7 +518,8 @@ F("g {a:n}%(사람 값 기본)", "Terminal growth (draft default {a}%)")
 F("지분 구간 {a:n}~{b:n}%, 인수자 전략적, {c:n}~{d:n}", "Stake band {a}–{b}%, strategic acquirer, {c}–{d}")
 F("{d:r}~기준일 공시 {a:n}건(제목만, 주요 단어 {b:n}건)",
   lambda v: f"{_pl(v['a'], 'filing')} from {v['d']} to the valuation date (titles only; {v['b']} with key words)")
-F("{a:n}년 평균 방식", "{a}-year average method")
+F("{a:n}년 평균 방식", "{a}-year average basis")
+F("{a:n}년 평균 기준", "{a}-year average basis")  # KVI2 R3-10F (item 3): the display word for the alternative path
 F("CAPEX ÷ 매출({a:n}년 평균)", "CAPEX ÷ revenue ({a}-year average)")
 F("D&A ÷ 매출({a:n}년 평균)", "D&A ÷ revenue ({a}-year average)")
 F("운전자본 회전일수({a:n}년 평균)", "Working capital turnover days ({a}-year average)")
@@ -581,7 +582,12 @@ F("RONIC 과거 {n:n}년 ROIC {a:n}%", "RONIC = past {n}-year ROIC {a}%")
 F("상장 관계기업 지분 할인 {a:n}%", "Listed associate stake discount {a}%")
 F("상장 종속회사 지분 할인 {a:n}%", "Listed subsidiary stake discount {a}%")
 F("{n:n}년 평균 방식({m:n}년 평균 이익률 {a:n}%, 매출 CAGR {b:n}%)",
-  "{n}-year average method ({m}-year average margin {a}%, revenue CAGR {b}%)")
+  "{n}-year average basis ({m}-year average margin {a}%, revenue CAGR {b}%)")
+F("{n:n}년 평균 기준({m:n}년 평균 이익률 {a:n}%, 매출 CAGR {b:n}%)",
+  "{n}-year average basis ({m}-year average margin {a}%, revenue CAGR {b}%)")
+F("{n:n}년 평균 기준: {a:t}", "{n}-year average basis: {a}")
+F("Peer 수렴 폭", "move toward peers")
+F("Peer 수렴", "convergence to peers")
 F("Rf 국고채 {a:n}년", "Rf: {a}-year KTB")
 F("MRP {a:n}%(기본 {b:n}%, 한공회 가이던스 {c:n}~{d:n}%)", "MRP {a}% (default {b}%, KICPA guidance {c}–{d}%)")
 F("낙관({a:n}%p)", "Optimistic ({a}pp)")

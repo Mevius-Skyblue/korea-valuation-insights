@@ -192,7 +192,9 @@ JS = r"""
   }
   function sgPlace() {
     if (!SG.box || !SG.inp) return;
-    var r = SG.inp.closest('[data-baseweb="input"]') ? SG.inp.closest('[data-baseweb="input"]').getBoundingClientRect() : SG.inp.getBoundingClientRect();
+    // KVI2 R3-10F (item 16): under the box the visitor sees - the landing's search frame (input + button) - same start line
+    var fr = SG.inp.closest('.st-key-lp_sbox') || SG.inp.closest('[data-baseweb="input"]') || SG.inp;
+    var r = fr.getBoundingClientRect();
     var w = Math.min(Math.max(r.width, 280), W.innerWidth - 8), left = Math.max(4, Math.min(r.left, W.innerWidth - w - 4));
     SG.box.style.left = left + 'px'; SG.box.style.top = (r.bottom + 4) + 'px'; SG.box.style.width = w + 'px';
   }

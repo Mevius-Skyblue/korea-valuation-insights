@@ -399,7 +399,7 @@ html, section.stMain, [data-testid="stMain"] {{ scrollbar-gutter: stable; }}
 /* 1-B 25: a long right-hand text of a card line wraps inside the card (the dilution line ran 218 px out of it) */
 .stApp :is(.st-key-wtab, .st-key-wpage) .wb-lines > div > span {{ white-space: normal !important; overflow-wrap: anywhere; min-width: 0; }}
 /* 1-B 11 (+ decision 3, 1-C 65): a table wider than its card scrolls inside it with a visible bar and an edge shadow */
-.stApp .wb-tw {{ overflow-x: auto; scrollbar-width: thin; scrollbar-color: {v["card_line"]} transparent;
+.stApp .wb-tw, .stApp .st-key-wstop5, .stApp .st-key-wjtable {{ overflow-x: auto; scrollbar-width: thin; scrollbar-color: {v["card_line"]} transparent;
   background: linear-gradient(to right, {v["card"]} 30%, #FFFFFF00), linear-gradient(to left, {v["card"]} 30%, #FFFFFF00) 100% 0,
   linear-gradient(to right, #1C1B1A1F, #1C1B1A00), linear-gradient(to left, #1C1B1A1F, #1C1B1A00) 100% 0;
   background-repeat: no-repeat; background-size: 24px 100%, 24px 100%, 10px 100%, 10px 100%; background-attachment: local, local, scroll, scroll; }}
@@ -466,6 +466,35 @@ html, section.stMain, [data-testid="stMain"] {{ scrollbar-gutter: stable; }}
 /* 1-B 34: every page title at the same height as the work tabs' title (57 px at 1440): the reference / document /
    session pages' title 8 px lower, the company list's (centred beside the search box) 7 px higher */
 .kv-ptitle {{ padding-top: 8px; }}
+/* KVI2 R3-10F (text_fit, opened rows): the 가정·판단 table's minimum (700 px) was wider than its column at 1440 (~670 px),
+   so it scrolled even on a desktop and cut 「Apply」; 640 px fits there, narrower screens scroll with the edge shadow */
+.stApp .st-key-wjtable > div {{ min-width: 640px !important; }}
+/* the row's own buttons wrap instead of 「Undo sel…」 · 「Ap…」 */
+[class*="st-key-ju_f_"] button, [class*="st-key-jd_f_"] button, [class*="st-key-jk_f_"] button {{ height: auto !important; min-height: 38px; }}
+[class*="st-key-ju_f_"] button p, [class*="st-key-jd_f_"] button p, [class*="st-key-jk_f_"] button p {{
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }}
+/* KVI2 R3-10F: a menu item with a badge (EN 「Assumptions 33」) lost its last letter to a sub-pixel clip - no clip there */
+section[data-testid="stSidebar"] [class*="st-key-rail_tab_"] button p, .st-key-drawer_panel [class*="st-key-drawer_tab_"] button p,
+section[data-testid="stSidebar"] [class*="st-key-rail_tab_"] button > div, .st-key-drawer_panel [class*="st-key-drawer_tab_"] button > div {{
+  overflow: visible !important; text-overflow: clip !important; }}
+/* KVI2 R3-10F (item 11): the session list's 「삭제」 in the danger colour (the tertiary button rule painted it grey) */
+.stApp [class*="st-key-del_"] [data-testid="stBaseButton-tertiary"], .stApp [class*="st-key-del_"] [data-testid="stBaseButton-tertiary"] p,
+.stApp [class*="st-key-del_"] [data-testid="stBaseButton-tertiary"] [data-testid="stMarkdownContainer"] p {{
+  color: {v["fail"]} !important; }}
+/* KVI2 R3-10F (item 18): a card title and its ⓘ with a visible gap (3 px read as one word) */
+.wb-h2 .kv-tip, .kv-ht .kv-tip, .kv-h .kv-tip {{ margin-left: 6px !important; }}
+/* KVI2 R3-10F (item 17): an input's ⓘ next to its label (Streamlit's label row spread it to the box's right end) */
+label[data-testid="stWidgetLabel"] {{ justify-content: flex-start !important; gap: 4px; }}
+label[data-testid="stWidgetLabel"] > div {{ flex: 0 1 auto !important; width: auto !important; }}
+/* KVI2 R3-10F (item 15): the signal band's date part stays whole and on the first line at 1440 (English fell to a second
+   line by ~40 px): a smaller gap between the signals, the date part never breaks inside */
+.kv-verdict {{ column-gap: 12px !important; }}
+.kv-verdict .r {{ white-space: nowrap; }}
+.stApp .st-key-kvverdict {{ gap: 4px 6px !important; }}  /* the summary band (workhead.verdict): 6 items, 16 -> 6 px */
+/* KVI2 R3-10F (item 5): a disabled button looks disabled (「모두 되돌리기」 with nothing chosen looked like 「저장」's live twin) */
+[data-testid="stBaseButton-secondary"]:disabled, [data-testid="stBaseButton-tertiary"]:disabled {{
+  color: {v["text_3"]} !important; background: {v["bg"]} !important; border-color: {v["card_line"]} !important; cursor: not-allowed !important; }}
+[data-testid="stBaseButton-secondary"]:disabled p, [data-testid="stBaseButton-tertiary"]:disabled p {{ color: {v["text_3"]} !important; }}
 /* text_fit final KO: the calculator's checkbox label (「기간 중간 할인(mid-year)」) wraps instead of an ellipsis */
 .st-key-calc_mid label p, .st-key-calc_mid [data-testid="stWidgetLabel"] p {{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }}
 /* text_fit EN round c: arrow links in a narrow column and the one-page summary button wrap instead of being cut */

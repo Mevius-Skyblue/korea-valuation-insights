@@ -230,14 +230,15 @@ def overview(c: nav.Ctx) -> None:
     # KVI2 R3-10 (1-C 75): the same selection reason once above the list (it repeated on every row), the receipt number of
     # the source filing as a link (it was text and the ellipsis cut it), the summary marked as filing text in English
     same = len(set(reasons)) == 1 and len(rows) > 1
-    rcp = re.compile(r"(?:FY\d{4}\s*)?사업보고서\s*(\d{14})\s*")
+    # KVI2 R3-10F (item 2): the receipt number goes with its brackets (「(FY2025 사업보고서 2026…)」 left 「()」)
+    rcp = re.compile(r"\(?\s*(?:FY\d{4}\s*)?사업보고서\s*(\d{14})\s*\)?")
     orig = f"<span class='kv-orig'>{ui.esc(t('rel.ov.orig'))}</span> " if lang() == "en" else ""
 
     def body(r: dict) -> str:
         ov = str(r.get("overview") or "")
         m = rcp.search(ov)
         link = tx.dart_link(m.group(1), t("rel.ov.report")) + " " if m else ""
-        ov = rcp.sub("", ov).strip(" ·|")
+        ov = re.sub(r"\(\s*\)", "", rcp.sub("", ov)).strip(" ·|")
         if ov.startswith("(") and ov.endswith(")"):  # KVI2 R3-10: the engine's own note (「(사업의 개요 추출 못 함)」), not filing text
             return f"<span class='wb-quote-w'>{link}{ui.esc(tx.plain_words(ov))}</span>"
         return (f"<span class='wb-quote-w'>{link}{orig}{tx.quote(ov, 220)}</span>" if ov else link)
@@ -247,7 +248,7 @@ def overview(c: nav.Ctx) -> None:
         head
         + '<div class="kv-rpeers kv-root">'
         + "".join(
-            f"<div><b>{ui.esc(r['name'])}</b>" + ("" if same else f" — {ui.esc(reasons[i])}") + body(r) + "</div>"
+            f"<div><b>{ui.esc(r['name'])}</b>" + ("" if same else f" — {ui.esc(reasons[i])}") + " · " + body(r) + "</div>"
             for i, r in enumerate(rows)
         )
         + "</div>",

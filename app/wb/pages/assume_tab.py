@@ -147,7 +147,8 @@ def short_name(label: str) -> str:
     t = re.sub(r"\s*\([^()]{4,}\)", "", t)
     if " = " in t:
         t = t.split(" = ", 1)[1]
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    return t[:1].upper() + t[1:] if t[:1].isascii() and t[:1].islower() else t  # R3-10F (item 13): 「Convergence rule (A)…」
 
 
 def applied(r: dict, cd: dict) -> bool:

@@ -769,6 +769,7 @@ def build_report(
 
     # 6 ---------------------------------------------------------------- sensitivity
     D.h(L("6. 민감도 (엑셀 데이터 표, 기본 시나리오)"))
+    nonpos = False
     for key, title, tf, lf, rl, cl in (
         ("C", "WACC × 영구성장률", "pct2", "pct1", "영구성장률", "WACC"),
         (
@@ -790,6 +791,9 @@ def build_report(
             [""] + [c_(cell, tf) for cell in top],
             [[c_(left[i], lf)] + [c_(cell, "num0") for cell in body[i]] for i in range(len(left))],
         )
+        nonpos = nonpos or any(isinstance(cell[0], (int, float)) and cell[0] <= 0 for row in body for cell in row)
+    if nonpos:  # KVI2 R3-10F (item 7): the screen and the 1-page summary write 「0 이하」; the report keeps the checked value
+        D.p(L("음(−)이거나 0인 주당값은 주식가치 ≤ 0인 계산값입니다. 화면과 1쪽 요약은 「0 이하」로 표시합니다."), size=9)
     D.p(
         L(
             "데이터 표는 엑셀 What-If 표({=TABLE()})로 살아 있습니다. 보고서 값은 생성 시 저장된 값이며 실제 Excel 재계산 값과 1원 안에서 같습니다(엑셀 재계산으로 검증)."

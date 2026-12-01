@@ -37,10 +37,23 @@ def _fonts():
     )
 
 
-def pick_version(s: dict) -> int:
+def confirmed_v(s: dict, mode: str | None = None) -> int | None:
+    """The confirmed version: the session's record, or - KVI2 R3-10F (item 6) - the last confirmation of this mode that made
+    its files (the PC entry in public mode records a public confirmation without setting the session's 「confirmed」, so
+    the 1-page summary said 「확정 전」 next to a report draft made by the same confirmation)."""
+    conf = (s.get("confirmed") or {}).get("v")
+    if conf is not None:
+        return conf
+    for rec in reversed(s.get("confirmations") or []):
+        if (mode is None or rec.get("mode") == mode) and not rec.get("failure") and (rec.get("outputs") or {}).get("xlsx"):
+            return rec.get("v")
+    return None
+
+
+def pick_version(s: dict, mode: str | None = None) -> int:
     """KVI2 R3-10 (1-C 57): the version the 1-page summary is made for - the confirmed version when there is one (the
     same version as the files made at confirmation), else the current version."""
-    conf = (s.get("confirmed") or {}).get("v")
+    conf = confirmed_v(s, mode)
     if conf is not None and any(x["v"] == conf for x in s["versions"]):
         return conf
     return s["versions"][-1]["v"]
@@ -59,8 +72,8 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
     from app.wb import values as V
 
     cur = s["versions"][-1]["v"]
-    v = pick_version(s) if v is None else v
-    conf = (s.get("confirmed") or {}).get("v")
+    v = pick_version(s, mode) if v is None else v
+    conf = confirmed_v(s, mode)
     s = _at(s, v)
     k = V.kpi(o, s, mode, "base")
     r, mk = k["r"], k["mk"]
@@ -101,13 +114,14 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         "bs_date": cfg["meta"]["bs_date"],
         "version": ver["v"],
         "version_note": (  # KVI2 R3-10 (1-C 57)
-            "확정본" if conf is not None and ver["v"] == conf else (f"확정본(v{conf})과 다름" if conf is not None else "확정 전")
+            f"v{conf} 확정" if conf is not None and ver["v"] == conf else (f"확정본(v{conf})과 다름" if conf is not None else "확정 전")
         )
         + (f" · 지금 버전 v{cur}" if ver["v"] != cur else ""),
         "status": st_["label"],
         "hold": hold,
         "kpi": [
-            ("주당가치 (DCF · Base)", "보류" if hold else F.won0(r.get("per_share")) + "원"),
+            ("주당가치 (DCF · Base)", "보류" if hold else ("0 이하" if F.ok(r.get("per_share")) and r["per_share"] <= 0
+                                                          else F.won0(r.get("per_share")) + "원")),  # R3-10F (7): 1-C 42
             ("기업가치 (EV)", "—" if hold else F.amt(r.get("ev")) + "억원"),
             ("주주가치 (Equity)", "—" if hold else F.amt(r.get("equity")) + "억원"),
             (
@@ -117,7 +131,9 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
                 else "—",  # P7-U5 U5-2
             ),
             ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}"),
-            ("영구가치 비중 (TV / EV)", F.p1(r.get("tv_share"), 0)),
+            # KVI2 R3-10F (item 7): a share of a value at or below zero is not a share (「−79%」) - as the screen
+            ("영구가치 비중 (TV / EV)", F.p1(r.get("tv_share"), 0) if F.ok(r.get("ev")) and r["ev"] > 0 and F.ok(r.get("tv_share"))
+             and r["tv_share"] >= 0 else "계산 불가(EV ≤ 0)"),
         ],
         "net_cash": (br.get("cash_like") or 0) - (br.get("total_debt") or 0) if br else None,
         "football": ff,
@@ -192,7 +208,9 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         L,
         0.921,
         f"평가기준일 {c['as_of']} · {basis.label(o.cfg, 'ko')} · 재무상태표 {c['bs_date']} · {c['market']} · "
-        f"세션 v{c['version']}({c['version_note']}) · {c['status']}",
+        # KVI2 R3-10F (item 6): 「세션 v0 확정」 for the confirmed version, else 「세션 v1(확정본(v0)과 다름)」 / 「(확정 전)」
+        + (f"세션 {c['version_note']} · {c['status']}" if c["version_note"].startswith("v")
+         else f"세션 v{c['version']}({c['version_note']}) · {c['status']}"),
         8.5,
         color=V["text_2"],
     )
@@ -274,7 +292,11 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         rule(y - 0.017, color=V["card_line_in"])
         y -= 0.023
     # sensitivity (3 x 3 around the base, base cell in the accent background)
-    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)", "보류 전 계산값 · 대표값 아님" if c["hold"] else "")
+    gr_ = c["grid"] or {}
+    nonpos = any(F.ok(v) and v <= 0 for rv in gr_.get("vals") or [] for v in rv)
+    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)",
+            " · ".join(x for x in ("보류 전 계산값 · 대표값 아님" if c["hold"] else "",
+                                   "0 이하 = 주식가치 ≤ 0(계산값은 엑셀 민감도 표)" if nonpos else "") if x))
     gr = c["grid"]
     if gr:
         tx(L, 0.34, "g \\ WACC", 8, color=V["text_2"])
@@ -288,7 +310,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
                 if center:
                     box(0.32 + j * 0.16 - 0.115, yy - 0.017, 0.125, 0.0195, face=V["accent_bg"], edge=V["accent_bg"], r=0.003)
                 tx(
-                    0.32 + j * 0.16, yy, F.won0(v) if F.ok(v) else "계산 불가", 8, center,
+                    0.32 + j * 0.16, yy, ("0 이하" if v <= 0 else F.won0(v)) if F.ok(v) else "계산 불가", 8, center,  # 1-C 42
                     V["accent_bg_text"] if center else (V["text_3"] if c["hold"] else V["text"]), "right",
                 )  # fmt: skip
     else:
@@ -330,7 +352,7 @@ def button(c, where: str, labels: tuple[str, str] | None = None, width: str = "s
     if c.mode == "public" and M.public_missing(c.o, c.s):
         st.info(t("pdf.need_input"))  # R3-6 F5: by key (EN screens)
         return
-    v = pick_version(c.s) if v is None else v
+    v = pick_version(c.s, c.mode) if v is None else v
     o, s, mode = c.o, c.s, c.mode
 
     def _data() -> bytes:  # runs on the click (a Streamlit command inside it would be ignored)

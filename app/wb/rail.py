@@ -659,7 +659,7 @@ def rail_css() -> str:
 .kv-rail-co b {{ display: block; font-size: {K.V4_TYPE["rail_company"][0]}px; font-weight: 700; color: {v["rail_text"]}; }}
 .kv-rail-co > span {{ display: block; font-size: 11px; color: {v["rail_text_2"]}; margin: 2px 0 6px; }}
 .kv-rail-co .kv-rail-en {{ display: block; font-style: normal; font-size: 11px; line-height: 1.3; color: {v["rail_text_2"]}; margin-top: 1px;
-  padding-right: 26px; white-space: normal; overflow-wrap: anywhere; }}
+  padding-right: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}  /* R3-10F (14): one line + tooltip */
 /* the bottom 「? 단축키」 is not a menu item of the page list: no icon-column padding (it cut 「? Shortcuts」) */
 .st-key-rail_keys button p, .st-key-drawer_keys button p {{ padding-left: 0 !important; overflow: visible !important; text-overflow: clip !important; }}
 [class*="st-key-rail_rsm"] button p, [class*="st-key-drawer_rsm"] button p {{ overflow: visible !important; text-overflow: clip !important; padding: 0 !important; }}

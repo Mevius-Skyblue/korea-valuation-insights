@@ -182,7 +182,28 @@ def plain(text):
     if t != text:
         t = GAP.sub(" ", t)
     t = PEER.sub("Peer", t)
+    for rx, rep in SIDE:  # KVI2 R3-10F (item 3): the R3-9 words after 피어 -> Peer
+        t = rx.sub(rep, t)
     return t if t.strip() or not text.strip() else text
+
+
+# KVI2 R3-10F (item 3): 「Peer 쪽 수렴 / 이동」 and 「3년 평균 방식」 were left in the Excel and report texts - the screen's
+# words (src/workbench/display.py REWRITE): 「Peer 수렴」, 「Peer 수렴 폭」, 「3년 평균 기준」
+SIDE = [
+    (re.compile(r"Peer 쪽 이익률 수렴 비율|Peer 쪽 수렴 비율"), "이익률의 Peer 수렴 비율"),
+    (re.compile(r"Peer 쪽 수렴"), "Peer 수렴"),
+    (re.compile(r"Peer 쪽 이동 폭|Peer 쪽 이동"), "Peer 수렴 폭"),
+    (re.compile(r"Peer 쪽으로"), "Peer 수렴으로"),
+    (re.compile(r"3년 평균 방식(?:\(이전 기본값\))?"), "3년 평균 기준"),
+    # KVI2 R3-10F (item 8): project words a reader does not know -> plain words
+    (re.compile(r"수식이 살아 있는 모델"), "수식이 그대로 살아 있는 엑셀"),
+    (re.compile(r"살아 있는 모델"), "엑셀 재계산"),
+    (re.compile(r"사전 고정 기준"), "미리 정한 기준"),
+    (re.compile(r"사전 고정"), "미리 정한 기준"),
+    # a receipt number written as a word in a sentence (the sources line lists it with 「접수번호」)
+    (re.compile(r"((?:반기|사업|분기)보고서) 주식의 총수 (?:19|20)\d{12}"), r"\1 「주식의 총수」 기준"),
+    (re.compile(r"((?:반기|사업|분기)보고서) (?:19|20)\d{12} 주식의 총수"), r"\1 「주식의 총수」 기준"),
+]
 
 
 def plain_formula(formula: str) -> str:
@@ -195,7 +216,8 @@ def plain_formula(formula: str) -> str:
 
 # ---------------------------------------------------------------- report-only words (1-C 55)
 REPORT_PHRASES = [
-    ("3년 평균 방식(이전 기본값)", "3년 평균 방식"),
+    ("3년 평균 방식(이전 기본값)", "3년 평균 기준"),
+    ("3년 평균 방식", "3년 평균 기준"),  # KVI2 R3-10F (item 3)
     ("(엑셀 Diagnostics A)", "(엑셀 Diagnostics 시트 A)"),
 ]
 

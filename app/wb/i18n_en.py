@@ -299,8 +299,8 @@ EN = {
     "sum.v.market_tip": "DCF ÷ price. On the public version only the price you typed is used. Without a price yet, clicking opens the price window; with one, it goes to the relative valuation tab.",
     "sum.v.anom": "Anomaly flags",
     "sum.v.anom_tip": "Flags on (of 7: margin / growth volatility, ROIC vs WACC, …) → checklist",
-    "sum.v.judge": "Judgements to check",
-    "sum.v.judge_tip": "Pending judgements (same count as the menu badge) → Assumptions tab",
+    "sum.v.judge": "To check",  # KVI2 R3-10F (item 15): the band fits one line at 1440 (the tooltip says the rest)
+    "sum.v.judge_tip": "Judgements to check: pending (same count as the menu badge) → Assumptions tab",
     "sum.kpi.ps": "Value per share",
     "sum.kpi.ps_hold": "DCF per share ({sc})",
     "sum.kpi.ps_tip1": "Equity value ÷ shares outstanding (Excel bridge and scenario sheets)",

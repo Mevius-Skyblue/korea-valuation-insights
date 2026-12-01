@@ -292,6 +292,8 @@ def verdict(c: nav.Ctx, d: dict) -> None:
         "sum.v.peer_tip", basis=sig.get("peer_basis") or "EV/EBITDA", lo=F.won_l(sig.get("q25")), hi=F.won_l(sig.get("q75"))
     )
     m_lab, m_dot = market_signal(d)
+    if m_dot == "empty":  # KVI2 R3-10F (item 15): the band's short form (EN 「Market · price needed」), the card keeps the long one
+        m_lab = t("sum.v.m_wait")
     with st.container(key="kvverdict", horizontal=True, vertical_alignment="center", gap="small"):
         st.markdown(f'<span class="kv-v-res">{kit.tip_wrap(res, gate_tip)}</span>', unsafe_allow_html=True)
         st.button(f"{peer_lab} →", key="kvv_peer", type="tertiary", on_click=nav.go, args=("rel",), help=peer_tip)

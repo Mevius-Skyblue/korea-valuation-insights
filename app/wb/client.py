@@ -21,7 +21,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r3-10c"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r3-10f"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -91,6 +91,7 @@ _JS = r"""
     events: 'tab_events', history: 'history', sessions: 'sessions', start: 'home', ref_rates: 'ref_rates', ref_accuracy: 'ref_accuracy',
     ref_premium: 'ref_premium', calc: 'calc', ref_method: 'ref_method', ref_valid: 'ref_valid', ref_guide: 'ref_guide', changelog: 'changelog' };
   W.addEventListener('popstate', function () {
+    W.__kviPop = Date.now();  // KVI2 R3-10F: the address sync below waits while Back / Forward move the screen
     var q = qp(); if (!q) return;
     var p = q.get('p') || '', b = BTN[p];
     if (p === 'landing' || (!p && !q.get('sid'))) { press('.st-key-rail_brand button') || press('.st-key-drawer_brand button'); return; }
@@ -145,6 +146,39 @@ _JS = r"""
       }
     }
   }
+  // KVI2 R3-10F (item 1): the address follows the page that was drawn. Streamlit writes ?p= from a message of the run
+  // that moved the page; when the next run starts at once (a confirm window cancelled, a popup closed with Esc, a quick
+  // click) that message can be dropped and the address stays on the old page. Every run writes the server's address
+  // into #kvi-url; once no run is going, a different p / sid is pushed (as Streamlit would have), other keys replaced.
+  function syncUrl() {
+    var e = D.getElementById('kvi-url'); if (!e) return;
+    var app = D.querySelector('.stApp'); if (app && app.getAttribute('data-test-script-state') === 'running') return;
+    if (W.__kviPop && Date.now() - W.__kviPop < 4000) return;
+    var want; try { want = new W.URLSearchParams(e.dataset.qs || ''); } catch (x) { return; }
+    var have = qp(); if (!have) return;
+    var keys = ['p', 'sid', 'm', 'lang'], diff = false, page = false;
+    keys.forEach(function (k) { if ((want.get(k) || '') !== (have.get(k) || '')) { diff = true; if (k === 'p' || k === 'sid') page = true; } });
+    if (!diff) return;
+    var url = W.location.pathname + (e.dataset.qs ? '?' + e.dataset.qs : '');
+    try { page ? W.history.pushState(W.history.state, '', url) : W.history.replaceState(W.history.state, '', url); } catch (x) { /* ignore */ }
+  }
+  W.setInterval(syncUrl, 700);
+  // KVI2 R3-10F (item 12): a menu item's tooltip (「확인할 판단 33건」) opens to the right of the menu, not over the item
+  // above (Streamlit places its tooltips above the target; 1-C 67 rule: never over what you are about to click)
+  function sideTip(tgt) {
+    var box = D.querySelector('[data-testid="stTooltipContent"]'); if (!box) return;
+    var pop = box.closest('[data-baseweb="popover"]') || box.parentElement; if (!pop) return;
+    var r = tgt.getBoundingClientRect(), sb = D.querySelector('section[data-testid="stSidebar"]');
+    var x = (sb ? sb.getBoundingClientRect().right : r.right) + 8, h = pop.getBoundingClientRect().height;
+    var y = Math.max(4, Math.min(r.top + r.height / 2 - h / 2, W.innerHeight - h - 4));
+    // the tooltip layer is placed by its transform (inset 0 auto auto 0): move it there
+    pop.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0px)';
+  }
+  D.addEventListener('mouseover', function (e) {
+    var tgt = e.target.closest ? e.target.closest('section[data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"]') : null;
+    if (!tgt) return;
+    [120, 300, 600].forEach(function (ms) { W.setTimeout(function () { sideTip(tgt); }, ms); });
+  });
   var pending = false;
   new W.MutationObserver(function () {
     if (pending) return; pending = true;
@@ -263,6 +297,22 @@ def inject() -> None:
     html = "<script>" + boot.replace("</", "<\\/") + "</script>"
     with st.container(key="kviclient"):
         st.iframe(html, height=1)
+        # KVI2 R3-10F (item 1): the address of the page this run draws (the script's syncUrl keeps the browser's in step);
+        # a slot filled now and again at the end of the run (main.run), so a later change in the run is the one written
+        slot = st.empty()
+        st.session_state["_kvi_url_slot"] = (st.session_state.get("_run_no"), slot)
+        url_mark()
+
+
+def url_mark() -> None:
+    """Write the run's address into #kvi-url (the slot made by inject in this run; nothing when the page has none)."""
+    from urllib.parse import urlencode
+
+    run_no, slot = st.session_state.get("_kvi_url_slot") or (None, None)
+    if slot is None or run_no != st.session_state.get("_run_no"):
+        return
+    qs = urlencode({k: v for k, v in st.query_params.to_dict().items() if k in ("p", "m", "sid", "lang") and v})
+    slot.markdown(f"<div id='kvi-url' style='display:none' data-qs='{ui.esc(qs)}'></div>", unsafe_allow_html=True)
 
 
 def keys_text() -> str:
