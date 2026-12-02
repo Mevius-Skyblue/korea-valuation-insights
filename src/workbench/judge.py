@@ -47,6 +47,8 @@ DIRECT = {
     "목표 D/E": ["de"],
     "재투자 비율": ["dna_ratio", "capex_ratio", "nwc_days", "fade_reinvest"],
     "희석증권": [],  # P7-U1F D-3: a check item (no field changes the value)
+    "D&A 급감": [],  # KVI2 R6-1a: check items - the other years' median is shown as the candidate, the value stays
+    "D&A 급증": [],
     "이익률 수렴": ["conv_share", "conv_end"],
     "상장 관계기업": ["assoc_discount"],
     "RONIC": ["ronic"],

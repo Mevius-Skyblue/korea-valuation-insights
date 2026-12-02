@@ -21,6 +21,7 @@ from src.excel.sheets_layout import (
     tax_of,
 )
 from src.excel.writer import a1, col
+from src.report.wording import basis_word  # KVI2 R6-1a ⑦: the statement-basis word from meta.fs_div
 
 
 def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
@@ -145,7 +146,7 @@ def forecast(c: Ctx):
         0,
         0,
         "Forecast — "
-        + ("모회사 사업 예측" if d["type"] == "scenario_capex" else "연결 예측(기계적 경로)")
+        + ("모회사 사업 예측" if d["type"] == "scenario_capex" else f"{basis_word(d['meta'].get('fs_div'))} 예측(기계적 경로)")
         + " (선택한 시나리오, 백만원)",
         "title",
     )
@@ -232,8 +233,9 @@ def _plan_check(c: Ctx, s, r):
     else:
         mc = d["mech"]
         hist_cagr, hist_m, rev_last = "=CAGR", "=HistMargin", "RevFY_Last"
-        lab_h = f"과거 매출 CAGR(연결 FY{mc['cagr_years'][0]} → FY{mc['cagr_years'][1]})"
-        lab_m = f"과거 영업이익률 평균(연결 FY{mc['avg_years'][0]}~FY{mc['avg_years'][-1]})"
+        bw = basis_word(d["meta"].get("fs_div"))
+        lab_h = f"과거 매출 CAGR({bw} FY{mc['cagr_years'][0]} → FY{mc['cagr_years'][1]})"
+        lab_m = f"과거 영업이익률 평균({bw} FY{mc['avg_years'][0]}~FY{mc['avg_years'][-1]})"
     fr = lambda k: _row_range("Forecast", F[k], n)  # noqa: E731
     s.text(r, 0, "사업계획 검증 — 예측(선택 시나리오) vs 과거 (표시만, 괴리 경고 기준은 사람 판단)", "subtitle")
     rows = [
@@ -429,7 +431,7 @@ def _base_mech(c: Ctx, s, r):
     mc = d["mech"]
     y0, y1 = mc["cagr_years"]
     av = mc["avg_years"]
-    s.text(r, 0, "기초 비율 — 연결 과거 값(FS_Hist), 과거 3년 평균", "subtitle")
+    s.text(r, 0, f"기초 비율 — {basis_word(d['meta'].get('fs_div'))} 과거 값(FS_Hist), 과거 3년 평균", "subtitle")
     r += 1
     for j, y in enumerate(av):
         s.text(r, 2 + j, f"FY{y}", "header")
@@ -521,9 +523,10 @@ def _base_mech(c: Ctx, s, r):
         "NWC_Open",
         "매출채권 + 재고 − 매입채무",
     )
-    _vlist(s, r + 2, f"{L} 상반기 매출(연결)", f"={o('revenue', h1)}", "mn", "백만원", "H1Rev")
-    _vlist(s, r + 3, f"{L} 상반기 영업이익(연결)", f"={o('operating_income', h1)}", "mn", "백만원", "H1Op")
-    _vlist(s, r + 4, f"FY{L - 1} 매출(연결)", f"={o('revenue', fy)}", "mn", "백만원", "RevFY_Last")
+    bw = basis_word(d["meta"].get("fs_div"))  # KVI2 R6-1a ⑦
+    _vlist(s, r + 2, f"{L} 상반기 매출({bw})", f"={o('revenue', h1)}", "mn", "백만원", "H1Rev")
+    _vlist(s, r + 3, f"{L} 상반기 영업이익({bw})", f"={o('operating_income', h1)}", "mn", "백만원", "H1Op")
+    _vlist(s, r + 4, f"FY{L - 1} 매출({bw})", f"={o('revenue', fy)}", "mn", "백만원", "RevFY_Last")
     _vlist(
         s,
         r + 5,

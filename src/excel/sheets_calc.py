@@ -150,7 +150,10 @@ def wacc_sheet(c: Ctx):
     R, n = c.layout["fc_rows"], c.layout["n"]
     ebit_rng, year_rng = _row_range("Forecast", R["ebit"], n), _row_range("Forecast", R["year"], n)
     if d["kd_tax_base"] == "ltm_pretax":
-        _vlist(s, r, "한계세율 기준: 연결 LTM 세전이익", "=PretaxLTM", "mn", "백만원", "EbitEnd", "company_dcf.discount_rate")
+        from src.report.wording import basis_word  # KVI2 R6-1a ⑦: the basis word from meta.fs_div
+
+        bw = "연결" if d["type"] == "scenario_capex" else basis_word(d["meta"].get("fs_div"))
+        _vlist(s, r, f"한계세율 기준: {bw} LTM 세전이익", "=PretaxLTM", "mn", "백만원", "EbitEnd", "company_dcf.discount_rate")
     else:
         _vlist(
             s,
@@ -748,7 +751,10 @@ def bridge_cons(c: Ctx):
     h1 = f"H1{L}"
     k = lambda a: fs[("CFS", h1, a)]  # noqa: E731
     s.widths({0: 50, 1: 9, 2: 15, 3: 56})
-    s.text(0, 0, f"Bridge — EV → 주식가치 → 주당 · {d.get('structure_words') or '연결 DCF − 비지배지분'}", "title")
+    from src.report.wording import basis_word, path_words  # KVI2 R6-1a ⑦: one source (meta.fs_div)
+
+    bw = basis_word(d["meta"].get("fs_div"))
+    s.text(0, 0, f"Bridge — EV → 주식가치 → 주당 · {d.get('structure_words') or path_words(False, False, False, d['meta'].get('fs_div'))}", "title")
     s.text(
         1,
         0,
@@ -759,7 +765,7 @@ def bridge_cons(c: Ctx):
     aff = bool(d.get("affiliate"))
     rows = [
         ("ev", "EV(평가기준일)", "=EV_930", "mn", None, "DCF 시트"),
-        ("debt", "총차입금(차입금·사채)", f"={k('total_debt')}", "mn", None, f"{d['meta']['bs_date']} 연결"),
+        ("debt", "총차입금(차입금·사채)", f"={k('total_debt')}", "mn", None, f"{d['meta']['bs_date']} {bw}"),
         ("lease", "리스부채(IFRS 16)", f"={k('lease_liabilities')}", "mn", None, "WACC D/E와 같은 정의"),
         (
             "cash",

@@ -24,7 +24,7 @@ from src import yamlio
 from src.collect.core import ROOT
 from src.db.build import DB_PATH
 from src.pathtext import label
-from src.report.wording import structure_words
+from src.report.wording import basis_word, structure_words
 from src.valuation.assumptions import load_ledger
 from src.workbench.snapdata import seam
 
@@ -735,7 +735,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "fs": fs,
         "segments": None,
         "bs_lines": lines,
-        "bs_lines_src": f"{bs_rcept} 연결 재무상태표 줄(공통 분류 규칙)",  # KVI2 R3-10: was the code name
+        "bs_lines_src": f"{bs_rcept} {basis_word(fsd)} 재무상태표 줄(공통 분류 규칙)",  # R3-10 (code name); R6-1a ⑦ basis
         "borrowings": [{"label": b["kind"], "rate": b["rate"], "amount": b["amount"] / MN} for b in cfg["kd"]["actual"]],
         "borrowings_src": cfg["kd"]["source"],
         "de": {

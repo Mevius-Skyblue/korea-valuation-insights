@@ -465,8 +465,9 @@ def mechanical_reference(cfg_path: str) -> dict:
     ]
     forced = diag.get("forced", []) + forced  # P7-B3b: funding / turnaround / SOTP guard / stake discount first, then D&A
     dil = (diag.get("dilution") or {}).get("item")  # P7-U1F D-3 check item (no impact)
+    extra = ([dil] if dil else []) + list(diag.get("dna_alarm") or [])  # KVI2 R6-1a: D&A drop / spike check items
     ranked = rank_review(
-        cfg.get("human_review"), diag["impacts"], diag["base_per_share"], forced, diag.get("out_of_range"), [dil] if dil else None
+        cfg.get("human_review"), diag["impacts"], diag["base_per_share"], forced, diag.get("out_of_range"), extra or None
     )
     return {
         "diagnostics": diag,

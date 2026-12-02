@@ -350,7 +350,7 @@ def _dilution_row(dl: dict | None, mn: bool, u: str) -> tuple:
     val = t("dcf.br.dil_bal", v=f"{_p()}{_a(dl['balance_eok'], mn)}{u}") + (
         t("dcf.br.dil_share", p=F.p1(dl["share_of_equity"])) if F.ok(dl.get("share_of_equity")) and dl["balance_eok"] else ""
     )
-    val += t("dcf.br.dil_count", y=dl["years"], so=dl["stock_option_n"], cv=dl["convertible_n"])
+    val += t("dcf.br.dil_count", y=dl["years"], so=dl["stock_option_n"], cv=dl["convertible_n"], ir=int(dl.get("issue_result_n") or 0))
     tip = base + t("dcf.br.dil_tip_tail") + (t("dcf.br.dil_tip_item") if dl.get("item") else "")
     return (t("dcf.br.dil_off"), val, False, tip)
 

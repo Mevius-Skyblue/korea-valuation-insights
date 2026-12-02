@@ -253,6 +253,12 @@ EXACT = {
     "구조(추가)": "Structure (added)",
     "이력 짧음": "Short history",
     "희석증권": "Dilutive securities",
+    # KVI2 R6-1a (config/r6_1.yaml r6_1a.dna_alarm): D&A drop / spike check items
+    "D&A 급감": "D&A drop",
+    "D&A 급증": "D&A spike",
+    "D&A 급감 — 원문 확인": "D&A drop — check the filing",
+    "D&A 급증 — 단위 확인": "D&A spike — check the unit",
+    "값은 사람이 원문을 확인하고 고르기 전까지 바뀌지 않습니다": "The value stays as it is until a person checks the filing and decides",
     "D&A 추정": "D&A estimate",
     "실적 전환": "Shift in results",
     "계정 오표기": "Mislabelled account",
@@ -569,6 +575,10 @@ F("{a:w} 0(과거 {n:n}년 평균 {d:n}일)",
   lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} 0 ({v['n']}-year average {v['d']} days)")
 F("{a:w} {b:n}일(과거 {c:n}~{d:n}일)",
   lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} {v['b']} days (history {v['c']}–{v['d']} days)")
+F("{y:y} D&A 합계 {a:amt}", "{y} D&A total {a}")  # KVI2 R6-1a: D&A drop / spike details
+F("다른 해 중앙값 {a:amt}의 {b:n}%", "{b}% of the other years' median ({a})")
+F("다른 해 중앙값 {a:amt}의 {b:n}배", "{b}x the other years' median ({a})")
+F("후보: 다른 해 중앙값 {a:amt}", "Candidate: the other years' median ({a})")
 F("CB·BW·EB 잔액 {a:amt}(주식가치의 {b:n}%)", "CB · BW · EB balance {a} ({b}% of equity value)")
 F("CB·BW·EB 잔액 {a:amt}", "CB · BW · EB balance {a}")
 F("전환·신주인수권·교환 공시 {a:n}건", lambda v: f"{_pl(v['a'], 'conversion · warrant · exchange filing')}")
@@ -692,6 +702,12 @@ F("직접 보유 없음 → 보유 종속회사 가치 안에 있다고 보고 �
 F("지금 모델: CB·BW·EB 장부 금액은 총차입금(부채), 주식 수는 발행 − 자기주식(희석 미반영)",
   "Current model: CB · BW · EB book amounts are in total debt (liabilities); share count = issued − treasury "
   "(no dilution)")
+F("공시 건수는 평가기준일 전 {a:n}년 거래소공시(조정·행사·취득 · 증권발행결과 공시 기준, 발행결정은 대부분 빠짐)",
+  lambda v: f"Filing count = exchange filings in the {_pl(v['a'], 'year')} before the valuation date (adjustment · "
+            "exercise · acquisition · securities issue result filings; most issue decisions are not included)")  # R6-1a
+F("증권발행결과 공시 {a:n}건(재무상태표 기준일 뒤 {b:n}건)",
+  lambda v: f"{_pl(v['a'], 'securities issue result filing')} ({v['b']} after the balance-sheet date)")
+F("증권발행결과 공시 {a:n}건", lambda v: f"{_pl(v['a'], 'securities issue result filing')}")
 F("공시 건수는 평가기준일 전 {a:n}년 거래소공시(조정·행사·취득 공시 기준, 발행결정은 대부분 빠짐)",
   lambda v: f"Filing count = exchange filings in the {_pl(v['a'], 'year')} before the valuation date (adjustment · "
             "exercise · acquisition filings; most issue decisions are not included)")

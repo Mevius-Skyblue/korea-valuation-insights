@@ -267,6 +267,8 @@ def _dilution_filings(stock_code: str, as_of: str) -> list[dict]:
                 kind = "stock_option"
             elif re.search(r"전환사채|전환가액|전환청구권|신주인수권|교환사채|교환가액|교환청구권", nm):
                 kind = "convertible"
+            elif "증권발행결과" in nm:  # KVI2 R6-1a ⑥: the issue result of a CB / BW / new-share issue (자율공시)
+                kind = "issue_result"
             else:
                 continue
             out.append({"rcept_no": r.rcept_no, "date": r.dt, "name": re.sub(r"\s+", " ", nm).strip(), "kind": kind})
@@ -294,8 +296,12 @@ def dilution(c, eq: float | None) -> dict | None:
         return None
     so = [x for x in fl if x["kind"] == "stock_option"]
     cv = [x for x in fl if x["kind"] == "convertible"]
+    ir = [x for x in fl if x["kind"] == "issue_result"]
+    # KVI2 R6-1a ⑥: a security issued after the balance-sheet date (up to the valuation date) is not in the balances above
+    bs_date = str(c.cfg["meta"].get("bs_date") or "")
+    ir_after = [x for x in ir if bs_date and str(x["date"])[:10] > bs_date]
     share = total / eq if eq and eq > 0 else None
-    flag = (share is not None and share >= float(P["d3_balance_share"])) or (share is None and total > 0) or bool(so)
+    flag = (share is not None and share >= float(P["d3_balance_share"])) or (share is None and total > 0) or bool(so) or bool(ir_after)
     out = {
         "balance_eok": total,
         "balance": bal,
@@ -303,6 +309,8 @@ def dilution(c, eq: float | None) -> dict | None:
         "years": int(P["d3_years"]),
         "stock_option_n": len(so),
         "convertible_n": len(cv),
+        "issue_result_n": len(ir),
+        "issue_after_bs_n": len(ir_after),
         "recent": fl[: int(P["d3_links"])],
         "item": None,
     }
@@ -314,16 +322,63 @@ def dilution(c, eq: float | None) -> dict | None:
             parts.append(f"주식매수선택권 공시 {len(so)}건")
         if cv:
             parts.append(f"전환·신주인수권·교환 공시 {len(cv)}건")
+        if ir:
+            parts.append(f"증권발행결과 공시 {len(ir)}건" + (f"(재무상태표 기준일 뒤 {len(ir_after)}건)" if ir_after else ""))
         out["item"] = {
             "category": "희석증권",
             "item": " · ".join(parts),
             "detail": (
                 f"지금 모델: CB·BW·EB 장부 금액은 총차입금(부채), 주식 수는 발행 − 자기주식(희석 미반영). "
-                f"공시 건수는 평가기준일 전 {int(P['d3_years'])}년 거래소공시(조정·행사·취득 공시 기준, 발행결정은 대부분 빠짐)"
+                f"공시 건수는 평가기준일 전 {int(P['d3_years'])}년 거래소공시(조정·행사·취득"
+                + (" · 증권발행결과" if ir else "")  # R6-1a: the old wording stays where no issue result is counted
+                + " 공시 기준, 발행결정은 대부분 빠짐)"
             ),
             "impact": None,
             "alternative": "부채 처리(지금) 또는 원문 확인 후 판단",
         }
+    return out
+
+
+def dna_alarm_params() -> dict:
+    """KVI2 R6-1a (config/r6_1.yaml dna_alarm_params = the numbers of r6_1a.dna_alarm): D&A drop / spike thresholds."""
+    p = yamlio.load((ROOT / "config" / "r6_1.yaml").read_text(encoding="utf-8"))["dna_alarm_params"]
+    return {"drop": float(p["drop"]), "spike": float(p["spike"]), "min_other_years": int(p["min_other_years"])}
+
+
+def dna_alarm(rows: list[dict], p: dict) -> list[dict]:
+    """KVI2 R6-1a item 4 (D7 a): judgement items for a year whose D&A total is far from the company's other years.
+    rows: diagnostics 'dna' rows ({year, period, total (백만원), estimated}); estimated years are not filings and are left
+    out. A year (FY against FY, H1 against H1) with at least min_other_years other years > 0: total < drop x their median
+    -> 「D&A 급감 — 원문 확인」, total > spike x median -> 「D&A 급증 — 단위 확인」; the median is the candidate.
+    Values do not change here (a person checks the filing and decides)."""
+    out = []
+    by: dict = {}
+    for x in rows:
+        if not x.get("estimated") and x.get("total") is not None and np.isfinite(float(x["total"])):
+            by.setdefault(x["period"], {})[int(x["year"])] = float(x["total"])
+    for per, yrs in sorted(by.items()):
+        for y, v in sorted(yrs.items()):
+            others = [w for yy, w in yrs.items() if yy != y and w > 0]
+            if len(others) < p["min_other_years"]:
+                continue
+            m = float(np.median(others))
+            kind = "drop" if v < p["drop"] * m else ("spike" if v > p["spike"] * m else None)
+            if kind is None:
+                continue
+            label = f"FY{y}" if per == "FY" else f"{y} {per}"
+            ratio = v / m
+            out.append(
+                {
+                    "category": "D&A 급감" if kind == "drop" else "D&A 급증",
+                    "item": "D&A 급감 — 원문 확인" if kind == "drop" else "D&A 급증 — 단위 확인",
+                    "detail": f"{label} D&A 합계 {v:,.0f}백만원 — 다른 해 중앙값 {m:,.0f}백만원의 "
+                    + (f"{ratio:.0%}" if kind == "drop" else f"{ratio:.1f}배")
+                    + ". 값은 사람이 원문을 확인하고 고르기 전까지 바뀌지 않습니다",
+                    "impact": None,
+                    "alternative": f"후보: 다른 해 중앙값 {m:,.0f}백만원",
+                    "dna_alarm": {"kind": kind, "year": y, "period": per, "total": v, "median": m, "ratio": ratio},
+                }
+            )
     return out
 
 
@@ -812,8 +867,10 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
     forced = ([ig["item"]] if ig and ig["item"] else []) + struct_forced + forced  # R6-0: the input check first
     to_mn = 100.0
     dil = dilution(c, eq)  # P7-U1F D-3: shown and listed as a check item; the value does not change
+    alarm = dna_alarm(dna_rows, dna_alarm_params()) if is_draft(c.cfg) else []  # KVI2 R6-1a: check items, values unchanged
     return {
         "dilution": dil,
+        "dna_alarm": alarm,
         "v2": None if not v2 else {k: v for k, v in v2.items() if k != "peers"},
         "v1": v1,
         "guard": guard,

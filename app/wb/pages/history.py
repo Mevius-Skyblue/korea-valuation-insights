@@ -268,7 +268,7 @@ def checks(c: nav.Ctx) -> None:
             + "</p>",
             unsafe_allow_html=True,
         )
-    gv = M.gate_view(o.summ)
+    gv = M.gate_view(o.summ, o.cfg)
     with st.expander(
         t("hist.gate", r=t("hist.gate.pass") if gv["passed"] else t("hist.gate.out"), path=tx.plain_words(gv["path"]))
     ):

@@ -232,6 +232,24 @@ def report_plain(text):
 
 
 # ---------------------------------------------------------------- valuation structure (1-C 53): one wording
+def basis_word(fs_div: str | None) -> str:
+    """KVI2 R6-1a ⑦: the one word for the statement basis - 「별도」 for OFS, 「연결」 otherwise (CFS, the engine default
+    company_dcf.fs_div). Every screen / Excel / report text that names the basis of the company's own statements reads
+    meta.fs_div through this function."""
+    return "별도" if fs_div == "OFS" else "연결"
+
+
+def path_words(sotp: bool, loss: bool, nci: bool, fs_div: str | None) -> str:
+    """The valuation structure words from the four facts (shared by structure_words and the screen's gate_view)."""
+    if sotp:
+        return "SOTP(모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부)"
+    if loss:
+        return "적자 경로(Peer EV/Sales 범위 + 전환 DCF)"
+    if nci:
+        return "연결 DCF − 비지배지분(장부)"
+    return "일반(" + ("별도 DCF" if fs_div == "OFS" else "연결 DCF − 비지배지분") + ")"
+
+
 def structure_words(cfg: dict) -> str:
     """The valuation structure in the screen's words (app/wb/model.gate_view): SOTP, loss path, consolidated DCF − NCI
     (book) path, else 「일반(별도 DCF)」 / 「일반(연결 DCF − 비지배지분)」 by the financial statements the engine uses
@@ -240,10 +258,9 @@ def structure_words(cfg: dict) -> str:
     cfg = cfg or {}
     st = cfg.get("structure") or {}
     meta = cfg.get("meta") or {}
-    if st.get("method") == "sotp_general" or (meta.get("structure") == "sotp"):
-        return "SOTP(모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부)"
-    if (cfg.get("forecast") or {}).get("v2_start") == "ltm":
-        return "적자 경로(Peer EV/Sales 범위 + 전환 DCF)"
-    if st.get("nci_path"):
-        return "연결 DCF − 비지배지분(장부)"
-    return "일반(" + ("별도 DCF" if meta.get("fs_div") == "OFS" else "연결 DCF − 비지배지분") + ")"
+    return path_words(
+        st.get("method") == "sotp_general" or meta.get("structure") == "sotp",
+        (cfg.get("forecast") or {}).get("v2_start") == "ltm",
+        bool(st.get("nci_path")),
+        meta.get("fs_div"),
+    )

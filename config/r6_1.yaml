@@ -1,0 +1,5 @@
+# 공개 축약본(P7-C3): 비공개 저장소 config/r6_1.yaml에서 공개 앱이 읽는 최상위 키만 (dna_alarm_params)
+dna_alarm_params:
+  drop: 0.2
+  spike: 5.0
+  min_other_years: 2

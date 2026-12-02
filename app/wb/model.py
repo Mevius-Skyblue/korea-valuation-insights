@@ -224,8 +224,11 @@ OUT_WHY = {
 }
 
 
-def gate_view(summ: dict | None) -> dict:
-    """Rows G1~G8 with ✓ / ✗ / → (path note) / '확인 전' and the path label. No numbers for an out-of-scope company."""
+def gate_view(summ: dict | None, cfg: dict | None = None) -> dict:
+    """Rows G1~G8 with ✓ / ✗ / → (path note) / '확인 전' and the path label. No numbers for an out-of-scope company.
+    KVI2 R6-1a ⑦: the path words come from src/report/wording.path_words (the products' function); the basis is the
+    config's meta.fs_div when the caller has the config (a work session), else the draft facts (the company list reads
+    summaries only; there the two differ only on the SOTP path, whose words do not name the basis)."""
     if not summ:
         return {"rows": [], "path": "초안 없음", "passed": None, "fails": []}
     g = summ.get("gate") or {}
@@ -256,14 +259,16 @@ def gate_view(summ: dict | None) -> dict:
     passed = bool(g.get("passed"))
     if not passed:
         path = "범위 밖"
-    elif any(n.get("rule") == "G6_sotp_path" for n in notes):
-        path = "SOTP(모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부)"
-    elif any(n.get("rule") == "G23_loss_path" for n in notes):
-        path = "적자 경로(Peer EV/Sales 범위 + 전환 DCF)"
-    elif facts.get("nci_path"):
-        path = "연결 DCF − 비지배지분(장부)"
     else:
-        path = "일반(" + ("별도 DCF" if facts.get("fs_div") == "OFS" else "연결 DCF − 비지배지분") + ")"
+        from src.report.wording import path_words
+
+        fsd = ((cfg or {}).get("meta") or {}).get("fs_div") or facts.get("fs_div")
+        path = path_words(
+            any(n.get("rule") == "G6_sotp_path" for n in notes),
+            any(n.get("rule") == "G23_loss_path" for n in notes),
+            bool(facts.get("nci_path")),
+            fsd,
+        )
     why = [
         {"id": r["id"], "label": r["label"], "value": r["value"], "why": OUT_WHY.get(r["id"], "")}
         for r in rows

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from src.excel.context import Ctx
 from src.excel.writer import a1, col
+from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 
 
 def num_match(pairs, tol) -> str:
@@ -50,7 +51,8 @@ def peers(c: Ctx):
     cap = d["type"] == "scenario_capex"
     pre = any("ebitda_pre" in p for p in d["peers"])
     s.widths({0: 16, 1: 9, 2: 6, **{j: 11 for j in range(3, 28)}})
-    s.text(0, 0, "Peers — 피어 배수 (LTM, " + ("SOTP 구조로" if cap else "연결 브리지로") + " 주당 환산)", "title")
+    bw = basis_word(d["meta"].get("fs_div"))  # KVI2 R6-1a ⑦: the basis word of the auto draft from meta.fs_div
+    s.text(0, 0, "Peers — 피어 배수 (LTM, " + ("SOTP 구조로" if cap else f"{bw} 브리지로") + " 주당 환산)", "title")
     s.text(
         1,
         0,
@@ -289,7 +291,8 @@ def _peer_metrics(c: Ctx, s, r) -> dict:
             "equity": ("모회사 자본 − 종속기업투자(별도 6/30)", f"={o('total_equity', h1)}-InvSubsBook"),
         }
     else:
-        s.text(r, 0, "대상 LTM 지표 (연결, D&A는 점검 규칙 적용)", "subtitle")
+        bw = basis_word(d["meta"].get("fs_div"))
+        s.text(r, 0, f"대상 LTM 지표 ({bw}, D&A는 점검 규칙 적용)", "subtitle")
         o = lambda a, k: fs[("CFS", k, a)]  # noqa: E731
         lt = lambda a: f"{o(a, fy)}+{o(a, h1)}-{o(a, h0)}"  # noqa: E731
         ok_h1 = (
@@ -297,8 +300,8 @@ def _peer_metrics(c: Ctx, s, r) -> dict:
             f"{o('dna', h0)}/{o('dna', fy)}>=DnaH1Lo,{o('dna', h0)}/{o('dna', fy)}<=DnaH1Hi)"
         )
         met = {
-            "revenue": ("매출(연결 LTM)", f"={lt('revenue')}"),
-            "op": ("영업이익(연결 LTM)", f"={lt('operating_income')}"),
+            "revenue": (f"매출({bw} LTM)", f"={lt('revenue')}"),
+            "op": (f"영업이익({bw} LTM)", f"={lt('operating_income')}"),
             "dna": (
                 "D&A LTM(반기 값이 3개월로 보이면 FY 값, D&A/매출 1~20% 밖이면 N/M)",
                 f'=IF(OR({o("dna_dep", fy)}=0,{o("dna", fy)}/{o("revenue", fy)}<DnaRatioLo,{o("dna", fy)}/{o("revenue", fy)}>DnaRatioHi),"N/M",'

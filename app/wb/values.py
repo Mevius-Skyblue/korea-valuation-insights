@@ -592,7 +592,9 @@ def fin_table(o, s, mode: str) -> dict:
             "net_cash": br["cash_like"] - br["total_debt"],
             "debt": br["total_debt"],
         }
-        fs = "연결" if c.cfg["meta"]["fs_div"] == "CFS" else "별도"
+        from src.report.wording import basis_word
+
+        fs = basis_word(c.cfg["meta"]["fs_div"])  # KVI2 R6-1a ⑦: one word source
     zero_rec = all(cols[y]["rec"] == 0 for y in yrs)
     zero_pay = all(cols[y]["pay"] == 0 for y in yrs)
     out = {

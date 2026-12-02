@@ -12,6 +12,7 @@ from datetime import date
 
 from src.excel.context import Ctx
 from src.excel.writer import a1
+from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 from src.workbench import pubcut
 
 STATUS_NOTE = "상태: ✅ 1차 출처·독립 확인 / 🔸 단일 출처·직접 계산 / ⚠️ 미확인·프로젝트 가정"
@@ -162,7 +163,12 @@ def guide(c: Ctx):
     rows = [
         ("시트 지도", ""),
         ("Inputs", "모든 입력값(파란 글씨·노란 바탕). 출처·기준일·상태(✅/🔸/⚠️) 열. 시나리오·SRP·RONIC 규칙 선택 칸이 맨 위"),
-        ("FS_Hist", "엔진이 쓴 과거 재무(모회사 별도, 연결 2026-06-30)와 부문 주석, 열마다 DART 접수번호"),
+        (
+            "FS_Hist",
+            "엔진이 쓴 과거 재무(모회사 별도, 연결 2026-06-30)와 부문 주석, 열마다 DART 접수번호"
+            if c.d["type"] == "scenario_capex"  # RF's hand-built model keeps its own wording
+            else f"엔진이 쓴 과거 재무({basis_word(c.d['meta'].get('fs_div'))} {c.d['meta']['bs_date']}까지), 열마다 DART 접수번호",
+        ),  # KVI2 R6-1a ⑦: the auto draft's basis from meta.fs_div
         (
             "Forecast",
             "선택한 시나리오의 2H26~2040 예측: 매출·EBIT·D&A·CAPEX·ΔNWC·누진 세금·NOPAT·FCFF. 2032까지 명시, 2033~2040 체감",
@@ -1862,7 +1868,8 @@ def fs_hist(c: Ctx):
     c.layout["fs_refs"] = refs
     r = 7 + len(accts) + 2
     if d.get("bs_lines"):
-        s.text(r, 0, f"연결 재무상태표 금융자산 줄 분류 ({d['meta']['bs_date']}, 백만원) — {d['bs_lines_src']}", "subtitle")
+        bw = "연결" if d["type"] == "scenario_capex" else basis_word(d["meta"].get("fs_div"))  # KVI2 R6-1a ⑦
+        s.text(r, 0, f"{bw} 재무상태표 금융자산 줄 분류 ({d['meta']['bs_date']}, 백만원) — {d['bs_lines_src']}", "subtitle")
         for j, h in enumerate(["계정", "구간", "분류", "금액"]):
             s.text(r + 1, j, h, "header")
         for i, ln in enumerate(d["bs_lines"]):

@@ -29,7 +29,7 @@
 "market": "KOSPI",
 "name": "천일고속",
 "path": "loss",
-"sha256": "a5b433bf7499381d94c9dc7c511bf38c85163f93e1bef60ec04547fa66388f45"
+"sha256": "2d6aa74c012de4168724dc059f7840a5e2fb219b384fa609ac9bdfa748fa71cd"
 },
 {
 "check_prem": {
@@ -54,14 +54,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 56012.18135910737,
+"check_ps": 58133.324053531804,
 "code": "001060",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "JW중외제약",
 "path": "general",
-"sha256": "bce144c17e443c0dc69909880465a6a704f02077abe0ecd127d8dd3a4e7da822"
+"sha256": "a90af3b081a920543e35ad784d342fb71c7b0af6776d5d7cdb20e6f7fe5faac7"
 },
 {
 "check_prem": {
@@ -86,14 +86,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 286538.8457389424,
+"check_ps": 270241.3942753362,
 "code": "001120",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "LX인터내셔널",
 "path": "nci",
-"sha256": "c17e0f8b6f067d7372b00ff2095184f3cd04783075a6bcceae60ddd52fdb5ca7",
+"sha256": "786c589776fef38afa9a97b4ac3dd7c832b96574ad4cf6ea4749a691e9b03100",
 "why": [
 "far_from_market",
 "holding_no_listed_sub"
@@ -122,17 +122,14 @@
 "q75": 0.807657633383903
 }
 },
-"check_ps": 5894.358329575299,
+"check_ps": 5820.881917509249,
 "code": "001390",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "KG케미칼",
 "path": "sotp",
-"sha256": "5945069acaf909fc75a977667538070cddc04def571f266d25929b7d7750b0af",
-"why": [
-"bs_item_zero"
-]
+"sha256": "af7361bf12ab65871e4ea4d28d0934b147e1a80a3a9b97cf961333e99627d4bd"
 },
 {
 "check_prem": {
@@ -164,7 +161,7 @@
 "market": "KOSPI",
 "name": "BYC",
 "path": "general",
-"sha256": "95f4e151286591d2b08b996d4b3a79f9f799404acfcb82741d8b60124a10c4f2"
+"sha256": "edc73c22ee03f185e229c8842eb0360b1f0cc80808f3888b7df79802f6ae38d5"
 },
 {
 "check_prem": {
@@ -189,14 +186,14 @@
 "q75": 1.0050676985368532
 }
 },
-"check_ps": 58415.808779144376,
+"check_ps": 58842.76162150298,
 "code": "002460",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "HS화성",
 "path": "general",
-"sha256": "539146da99b9cfbc518ffb1cf038e6a619306e7bede3d58bd4a2df2c478eaaea"
+"sha256": "a7dce02b76a17421bcb930ab06f27d374bdac6f8446128cc4a23810bc2dd962e"
 },
 {
 "check_prem": {
@@ -228,7 +225,7 @@
 "market": "KOSPI",
 "name": "아모레퍼시픽홀딩스",
 "path": "sotp",
-"sha256": "82ade420a28836d015d34484bb0f8a855fe9e00a69c18ed7ebe6c7169ddedd54"
+"sha256": "3083457c7f2f6d4e79a95a3588e7aafd8286ae7cd52ecbc2a1a0ad68282f7dd7"
 },
 {
 "check_prem": {
@@ -253,17 +250,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 27355.12783650418,
+"check_ps": 25266.324390558886,
 "code": "002990",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "금호건설",
 "path": "loss",
-"sha256": "75443f420ff43e0e2520f4a222872c6408653d1858377869129929aee7e8efe2",
-"why": [
-"bs_item_zero"
-]
+"sha256": "9bfd231c6147efb419c1f2f898bea72f6ff561a4dd49fe8072ad7546e1a390e1"
 },
 {
 "check_prem": {
@@ -288,14 +282,14 @@
 "q75": 0.7688086466694185
 }
 },
-"check_ps": 28159.49573006955,
+"check_ps": 28808.15067750601,
 "code": "003070",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "코오롱글로벌",
 "path": "loss",
-"sha256": "34a52b4b9e8e65c17cf16bb3ee62990048f173f47dfb75d9bc3f3952a658ba12",
+"sha256": "10ff24f1550dfa1c1a36fa17bfba960e2ac80ba8ec1423d042c38b54f889b7c3",
 "why": [
 "far_from_market"
 ]
@@ -323,14 +317,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 12697.601771190979,
+"check_ps": 12697.601809536465,
 "code": "003090",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "대웅",
 "path": "sotp",
-"sha256": "050951aa0aea3bf52568797f4d4f1805408e59558ffe146a92b35cb26ede3cf6"
+"sha256": "e7fb9f17f0837b9202c29854057dd5c73f2d44bf21c424c95413d269a8d58ec6"
 },
 {
 "check_prem": {
@@ -355,14 +349,14 @@
 "q75": 0.36540326158854286
 }
 },
-"check_ps": 16259.079269205145,
+"check_ps": 18980.415979312475,
 "code": "003100",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "선광",
 "path": "general",
-"sha256": "5d5b04a66b805b2d463be85972386e55f2601db4750eec7db2b6a3990d697e86"
+"sha256": "117d5b916ab4a931518ea5ccb954cf95c29e480d91f044604c294a981315196b"
 },
 {
 "check_prem": {
@@ -387,14 +381,14 @@
 "q75": 0.807657633383903
 }
 },
-"check_ps": 40147.347216956296,
+"check_ps": 38679.59727496828,
 "code": "003200",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "일신방직",
 "path": "nci",
-"sha256": "398b42e05d4ddf8b823d47cd37cea9e5c2a9226877a9f06a1feed1145fe5edbf"
+"sha256": "556ce43dd2077318612c3327b1518fd2f9078940926e27c5d7bf6a4f5aa0e8a0"
 },
 {
 "check_prem": {
@@ -426,7 +420,7 @@
 "market": "KOSPI",
 "name": "대원제약",
 "path": "sotp",
-"sha256": "727e83f1c178887b7549240e5abd586847651b0976a6b1044fd6107c46e99780"
+"sha256": "8ef96798117028b3ab80007a536e4eefbc01f73ae209df7231f2ce1ee019ac04"
 },
 {
 "check_prem": {
@@ -451,16 +445,15 @@
 "q75": 0.9793043164940216
 }
 },
-"check_ps": 7035.801378271278,
+"check_ps": 6549.394259172239,
 "code": "003480",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "한진중공업홀딩스",
 "path": "nci",
-"sha256": "8c4c6da74aba27e7d4f0302b25614ec5e173590d699e6cdd1b76d567660ac57a",
+"sha256": "bf99fb175047ca32dc18f099dadfbd954da8f7dbcb9efdc76bfb563bfb4ce28e",
 "why": [
-"bs_item_zero",
 "far_from_both",
 "holding_no_listed_sub"
 ]
@@ -488,16 +481,15 @@
 "q75": 1.031993679801472
 }
 },
-"check_ps": 9680.961684139678,
+"check_ps": 9255.247537486603,
 "code": "004250",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "NPC",
 "path": "general",
-"sha256": "568034e4027fa1fd48654c91fa74e4afa6b2b4f540011224e6ecd0fcb3a3019f",
+"sha256": "e5e52e5b3bd05b7995cfa2fde4fa4536ef4c8c4f2299a79a7b04963522ceda2e",
 "why": [
-"bs_item_zero",
 "far_from_market"
 ]
 },
@@ -524,16 +516,15 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 215782.7352226335,
+"check_ps": 207809.88036399952,
 "code": "004490",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "세방전지",
 "path": "general",
-"sha256": "1439eb89ef7cb8829c5bb4bfab2b6946793cc56024bca26a97c7c9aa3f466de9",
+"sha256": "29d98955d65af34fecbfa92ac31b69d0f44a731653fca57745d8f07dd2fb5de4",
 "why": [
-"bs_item_zero",
 "far_from_market"
 ]
 },
@@ -567,7 +558,7 @@
 "market": "KOSPI",
 "name": "동원산업",
 "path": "sotp",
-"sha256": "f9fa3a97ef9ad2e58ee0fcda86dcf4312d3e04959bfb5750ecefc806ad6f0aa2"
+"sha256": "66447e164511193d6b8804c8333871c7ca392c82866a37db011391347889511b"
 },
 {
 "check_prem": {
@@ -599,7 +590,7 @@
 "market": "KOSPI",
 "name": "국도화학",
 "path": "general",
-"sha256": "39044b24c7e33a8bc8d2e9fbb2c2d40582c46c45c82762599324304d5dc03195"
+"sha256": "09bf6da9c8544132e639d1f36ac0fe3ce32a7fbd188a24ec23e14cfe10488aed"
 },
 {
 "check_prem": {
@@ -624,17 +615,14 @@
 "q75": 0.9793043164940216
 }
 },
-"check_ps": 2510.7254389486666,
+"check_ps": 2374.292869955398,
 "code": "008350",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "남선알미늄",
 "path": "general",
-"sha256": "1f9f9cae6d5fea3e3ed11f36bdedd031f075b925f9f18634636fa5817c4deb37",
-"why": [
-"bs_item_zero"
-]
+"sha256": "58e0484e0dde01264451ce060ba6c13e19aac4cb11ef030ba18f238ec3587038"
 },
 {
 "check_prem": {
@@ -659,14 +647,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 75549.24318727183,
+"check_ps": 75749.13544170195,
 "code": "010780",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "아이에스동서",
 "path": "sotp",
-"sha256": "d3a7e8ea66f1f94ae5b107104a2c0a8dc612d871eccdc09fb1fd5f6170d7ae02",
+"sha256": "52bd373779ac9e832de73d493fe39770e1e9bec68bbdec0821d7aca16e29e4b6",
 "why": [
 "sotp_market_high"
 ]
@@ -701,7 +689,7 @@
 "market": "KOSDAQ",
 "name": "경동제약",
 "path": "loss",
-"sha256": "32e6b25af80b75fd220cac86200f6f20f683be873619d98a04583361393a53a9"
+"sha256": "e8467752e2dd340728aa60499dda9f4e70ae3b54c5422f11777f7e2233e1faa5"
 },
 {
 "check_prem": {
@@ -726,18 +714,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 830450.2960800247,
+"check_ps": 734840.5713559897,
 "code": "011070",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "LG이노텍",
 "path": "general",
-"sha256": "4a043f212ddd0dd1ac8811987ca6e0f7e24e9eb59542b84edfcc49220c487fc0",
-"why": [
-"bs_item_zero",
-"bs_off_history"
-]
+"sha256": "51dae805b81225fc2d15de2082e0ae3503f65c8bfda6d8533faf75e2af127d6b"
 },
 {
 "check_prem": {
@@ -762,14 +746,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 169524.9701008467,
+"check_ps": 167802.01077283878,
 "code": "011210",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "현대위아",
 "path": "nci",
-"sha256": "9d8d4617e17bc29f9d49412f360f309f9f5218ac130127ae439e9cdb443efd4b"
+"sha256": "434d540e6f2f74460264fb0f7db6ce0dc3a303886770c4aaf6bda01883fb31e4"
 },
 {
 "check_prem": {
@@ -794,14 +778,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 329804.95181395125,
+"check_ps": 312956.9996421342,
 "code": "011760",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "현대코퍼레이션",
 "path": "general",
-"sha256": "cbba1894028f22bf235b1be5ad8b209a26522122351222c22bf4442de5319bde",
+"sha256": "7ead85e0a3c6ae6b79832c5f8c977a8828295ee8d2b736b2b74df25bfad281c8",
 "why": [
 "far_from_market"
 ]
@@ -836,7 +820,7 @@
 "market": "KOSPI",
 "name": "에스원",
 "path": "general",
-"sha256": "77333a97c518ab4c564606b3f44440d8fe7f285a4dd298e71b3a0d76f979fdf8"
+"sha256": "ceaa24d7d1cb3f0301a923684e4c29df1a676fa71b55872cf22b133103f69ed7"
 },
 {
 "check_prem": {
@@ -861,14 +845,14 @@
 "q75": 1.031993679801472
 }
 },
-"check_ps": 7554.199777614787,
+"check_ps": 7371.127921030451,
 "code": "012800",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "대창",
 "path": "sotp",
-"sha256": "0fcf98a0f1b6ea1dde01df64c821fdfb35b02d8ba0513fe94e62ad2a586a3247",
+"sha256": "f7cb7377143afb77ca5f74cd219e8a7a604f92b527c01c32d063fdcd6136d2f2",
 "why": [
 "sotp_market_high"
 ]
@@ -903,7 +887,7 @@
 "market": "KOSPI",
 "name": "화승코퍼레이션",
 "path": "sotp",
-"sha256": "b812ae8462883bc48ce0930387f56212f41b59f834c64da8882fde72fceb9e43",
+"sha256": "c41bf364eae05b0ea75f5be1d8f111b81a1730eac849ab9390ca0c1e10678812",
 "why": [
 "sotp_market_high"
 ]
@@ -931,14 +915,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 234134.4708439987,
+"check_ps": 237181.34916723333,
 "code": "014830",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "유니드",
 "path": "general",
-"sha256": "77f36aa145f79806760b0c42ebfe4a77571af4ee0b4fb12408f01b2f00a3a7c7"
+"sha256": "c06d993c3ba7ac1d66be1cf082aa68987d894782ba392533f37c991f85c04ce2"
 },
 {
 "check_prem": {
@@ -963,17 +947,14 @@
 "q75": 0.9793043164940216
 }
 },
-"check_ps": 6838.063578354756,
+"check_ps": 6737.299032602684,
 "code": "015890",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "태경산업",
 "path": "sotp",
-"sha256": "2231ad76303bfbdb649f04df49665d73180e9ee16f5a487fefbde3c3a3cf2487",
-"why": [
-"bs_item_zero"
-]
+"sha256": "0430db8a4372190228bcc98823633d690376e690ad6040b9fe34f6f4fd14de0d"
 },
 {
 "check_prem": {
@@ -998,17 +979,14 @@
 "q75": 1.0050676985368532
 }
 },
-"check_ps": 441807.4445702554,
+"check_ps": 21816.749422672587,
 "code": "016740",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "두올",
 "path": "general",
-"sha256": "df989b43fee76e0d7bccf2e207c9ba3eeee15c3fb971429dac3bd06e9e0ebcea",
-"why": [
-"far_from_both"
-]
+"sha256": "b6d9a2b80d405335ef262fd08cd5915f70a974d304dc70f9cb141b72f0074fd9"
 },
 {
 "check_prem": {
@@ -1033,16 +1011,15 @@
 "q75": 0.9793043164940216
 }
 },
-"check_ps": 10056.245875238517,
+"check_ps": 9986.680226573006,
 "code": "016880",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "웅진",
 "path": "sotp",
-"sha256": "96983e27b85aebadfdf9a9b06e629c3c7116555f3c89bf7aa7c9bbe97f7ce7f2",
+"sha256": "f25a4611efd471a6222338ff8c07cb574426cb9dcb368c9c8eff1b827e99a4e9",
 "why": [
-"bs_item_zero",
 "sotp_market_high"
 ]
 },
@@ -1076,7 +1053,7 @@
 "market": "KOSDAQ",
 "name": "세명전기",
 "path": "general",
-"sha256": "db909c2cbde1a22715e2b5a6dc4fd9f8a786882189af36edceca19970234763d"
+"sha256": "0f574aa24c1eae990fc1d6eb1883dd2458b052ad1dbbdae0d94391789c443874"
 },
 {
 "check_prem": {
@@ -1101,14 +1078,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 63481.119770041565,
+"check_ps": 65726.89521983617,
 "code": "017800",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "현대엘리베이터",
 "path": "sotp",
-"sha256": "6fd9eb6d1a49e35cbd04f611bdbf0e5d61875ee7891b30c1fcc784aa81106bb1"
+"sha256": "cf5f55c2bbffdbc95f56caae6d0a7f3d525d6e82d81c696b5adaf6969a184cdf"
 },
 {
 "check_prem": {
@@ -1133,14 +1110,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 9586.193982198121,
+"check_ps": 9765.343113376108,
 "code": "017960",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "한국카본",
 "path": "general",
-"sha256": "4e88b38e0202dafe1264273c980499ff0f5237a3955e5c468d776f016bd9a61c"
+"sha256": "f934dcd6938cbeeb3737b196d2e91d37707dd6b1b35abf3870e8fb4c2b8d158e"
 },
 {
 "check_prem": {
@@ -1165,18 +1142,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 35176.410711121025,
+"check_ps": 33534.79665595147,
 "code": "018250",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "애경산업",
 "path": "general",
-"sha256": "719067a1e77d073287d13ffefa070b62c2a4ead592babbed6aad96cb1fdd1ae4",
-"why": [
-"bs_item_zero",
-"far_from_both"
-]
+"sha256": "c1eacf53be30da3619cb2f6818d18cde29572c0ec0ccf5f24534f92538fcfa0b"
 },
 {
 "check_prem": {
@@ -1201,14 +1174,14 @@
 "q75": 0.6039854248032701
 }
 },
-"check_ps": 87023.90199297493,
+"check_ps": 86576.04647423555,
 "code": "018310",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "삼목에스폼",
 "path": "general",
-"sha256": "41556d0d5e5271937c29650ff5d182ab572e6b2f647024feaaea9b3b0913fc09"
+"sha256": "f751c2793302a209a3e310f58b0a1ab7bb32fb798d14f901e83ac42f429ac019"
 },
 {
 "check_prem": {
@@ -1233,16 +1206,15 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 6395.678649715727,
+"check_ps": 6322.105477724607,
 "code": "022100",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "포스코DX",
 "path": "general",
-"sha256": "11fd9c54179f7c933f1e64b80b9f8e968908a61135bf3f5ae5c584aa2c7237d5",
+"sha256": "597d883077a92abe66e3a5eeec2f36b4669ce095f224c0869b6ea45be80f44c5",
 "why": [
-"bs_item_zero",
 "far_from_market"
 ]
 },
@@ -1269,17 +1241,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 48961.63081012853,
+"check_ps": 48472.72856240517,
 "code": "030000",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "제일기획",
 "path": "general",
-"sha256": "52bfb3a575e719c17acda990fcefadeff03ed32531d93c5b5d32a6ee44912073",
-"why": [
-"bs_item_zero"
-]
+"sha256": "52fa6461e989c2477b3c541518c36fa1156d6d18a656ac5abbca4baef464af56"
 },
 {
 "check_prem": {
@@ -1304,17 +1273,14 @@
 "q75": 0.8881931538903816
 }
 },
-"check_ps": 36926.72615287055,
+"check_ps": 35935.602870423834,
 "code": "033530",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "SJG세종",
 "path": "general",
-"sha256": "431cadf21b0376a4900127b3c20eb582eafd4a2a81496757673d452ffecf3c79",
-"why": [
-"bs_item_zero"
-]
+"sha256": "40cad536b39f48cc045436d159b378c59ae4cc8717eed057bf8fac9891f6d597"
 },
 {
 "check_prem": {
@@ -1346,7 +1312,7 @@
 "market": "KOSPI",
 "name": "SBS",
 "path": "general",
-"sha256": "a26108a70cc0cf4c8802a650ff7d3c46240e253efefc847c8b6fb9aa56cf415a",
+"sha256": "bfe384a2540ebd0e7af4cc4d1a2e5790d40c94263303dc4252b7b0d12944e0c6",
 "why": [
 "far_from_market"
 ]
@@ -1381,7 +1347,7 @@
 "market": "KOSDAQ",
 "name": "해성산업",
 "path": "sotp",
-"sha256": "8bb26896a3affb5e883cd331dffabd7a9edd341079c8807fa585ecdc89fd5da6",
+"sha256": "db8f4af3825251f4bea62e8afa52dc4ebd21f5fabfa5a55478440d9dc22af0ee",
 "why": [
 "sotp_share_mismatch"
 ]
@@ -1409,14 +1375,14 @@
 "q75": 0.3840849056402854
 }
 },
-"check_ps": 34450.437319642006,
+"check_ps": 34468.93961593382,
 "code": "035080",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "그래디언트",
 "path": "sotp",
-"sha256": "250dcccf1a2f5cb5f07512450cdce02876f7cac6e3c03fac836ced52c715b18a"
+"sha256": "cf10a0e8f296cd5b74a6f6c61f8fa138e1dcbfc6f301a315dbb11b255a89dc89"
 },
 {
 "check_prem": {
@@ -1441,14 +1407,14 @@
 "q75": 0.5858494584332685
 }
 },
-"check_ps": 52810.29748239273,
+"check_ps": 52969.500125948754,
 "code": "035600",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "KG이니시스",
 "path": "sotp",
-"sha256": "a91cff3a0d3fa5cec46a090eced3127f5b0dfc39e416252123525f74af37f17d",
+"sha256": "928f06be9b60604464d75ecf03d6b492b3b32ad97a87d00f402364e59f447af4",
 "why": [
 "sotp_market_high"
 ]
@@ -1483,7 +1449,7 @@
 "market": "KOSDAQ",
 "name": "솔본",
 "path": "sotp",
-"sha256": "4252242871d008c440cd25f47882c531eb545a394221ce306d081bf603117f48"
+"sha256": "e00b9923564122e71efbb2bdc8c16cbe8b28c8dbb4a66b17c0cab5fa0ffe8d75"
 },
 {
 "check_prem": {
@@ -1508,14 +1474,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 24385.60066433413,
+"check_ps": 25046.015440364696,
 "code": "035720",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "카카오",
 "path": "sotp",
-"sha256": "4434a4ab7f605c1ba74416c84b32013e5b51a0bcb46fd5e7e0538a6014a0ee28"
+"sha256": "b45c8c125dd35d3a9cfb8bcaf5335a80847ce72fa1e74b16d9dcabb1aded8f50"
 },
 {
 "check_prem": {
@@ -1540,14 +1506,14 @@
 "q75": 0.7126778164567518
 }
 },
-"check_ps": 12797.148100265402,
+"check_ps": 12900.597079277499,
 "code": "036030",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "케이티알파",
 "path": "general",
-"sha256": "e67b53c8558ea2f7a9bb22c1332f3468788f609bb5fc0c60efe2e128f6d27764"
+"sha256": "43434df4fd7db9ad8c980e2cfb7db4542438c51d1e215e4a6faf57ea434c7635"
 },
 {
 "check_prem": {
@@ -1572,14 +1538,14 @@
 "q75": 0.5134027907750078
 }
 },
-"check_ps": 7360.616136861531,
+"check_ps": 7426.1806808721985,
 "code": "036200",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "유니셈",
 "path": "general",
-"sha256": "fcef392796b87360f63d22f14ad73229e0b49557d1458fa25953be48d7982edf"
+"sha256": "ceeb2a84eb1af63bc81cb2be8694a0cf8916c69590c5143272936eaaefbf37c0"
 },
 {
 "check_prem": {
@@ -1611,7 +1577,7 @@
 "market": "KOSPI",
 "name": "NC",
 "path": "general",
-"sha256": "817a3cab6f29223bcee62030fbf736a39341a18ad81069b942abdfb550af7d8b"
+"sha256": "d6c4a071ac08fa6348aa5e21963d7052312a5e5d23c88b1ab920dec6b477cb9f"
 },
 {
 "check_prem": {
@@ -1636,14 +1602,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 21802.68297441061,
+"check_ps": 21883.811820188665,
 "code": "036930",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "주성엔지니어링",
 "path": "general",
-"sha256": "f7728a0a3f7db9c9c181036244e3aa6314844160d50a3f7d392a980b872cd2ce",
+"sha256": "7fa493e4bc46308b9cfd929006fd67de0c74bdaa0ae2505128680efc9459b220",
 "why": [
 "far_from_market"
 ]
@@ -1671,14 +1637,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 28603.856412621444,
+"check_ps": 28603.856291433964,
 "code": "037460",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "삼지전자",
 "path": "sotp",
-"sha256": "53d75983daf7fbfa4fb76b74517dcaececc4e9e9a995053d5922af7e0ae6a7a0"
+"sha256": "e64e8b1b617dc99afb0c5b24d563f3c6543515295469023995f09f5d245a5ca8"
 },
 {
 "check_prem": {
@@ -1710,7 +1676,7 @@
 "market": "KOSPI",
 "name": "광주신세계",
 "path": "general",
-"sha256": "eb3e3ab8c945d72e353f605b1cb7fa99303538cc2270b53c6dfdb1a6d312a997",
+"sha256": "a8f838df0618c5854b829f0b1f969f12ab0433e1f799994de15840549f6d2de4",
 "why": [
 "equity_nonpositive"
 ]
@@ -1738,17 +1704,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 91397.57594110954,
+"check_ps": 88182.40896091833,
 "code": "041510",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "에스엠",
 "path": "sotp",
-"sha256": "b454015ce33d7fbd3c083982fa6738eb8dbe2da07dcd21cbcf508997b76a3587",
-"why": [
-"bs_item_zero"
-]
+"sha256": "1e2dfd52cf478399ba8281901efeb9aa3ae54aec3e649ef6d68afea6cde68bb2"
 },
 {
 "check_prem": {
@@ -1780,7 +1743,7 @@
 "market": "KOSDAQ",
 "name": "이엘씨",
 "path": "loss",
-"sha256": "7d4a97c7376662b1a9879c82fbb70db75d9f09acac2c4ca298b099af098711d3"
+"sha256": "1f3f64f8e750ffd3cb2c828c7f8e120f3bc0c78265e5ff257f9bc4bf64225085"
 },
 {
 "check_prem": {
@@ -1805,16 +1768,15 @@
 "q75": 0.7688086466694185
 }
 },
-"check_ps": 65688.42454216597,
+"check_ps": 62912.496580241874,
 "code": "044820",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "코스맥스비티아이",
 "path": "sotp",
-"sha256": "6eb4e1967a945955a7b202441d03216a0cbd3927361d2b8c0a25de5fadd6ba65",
+"sha256": "a790fde0ae941e01a40c1dbc435e5f326e33384f692417029436afec41d2a791",
 "why": [
-"bs_item_zero",
 "sotp_market_high"
 ]
 },
@@ -1848,7 +1810,7 @@
 "market": "KOSDAQ",
 "name": "파워로직스",
 "path": "general",
-"sha256": "353c98e94c967a7c005ba82ed72f9f3b2f8293d89cdf5a861ad5d1211e04ce00"
+"sha256": "208fa65f7299b43b739ed489096ca65644195d4eeb658500b8dc35c3c5935145"
 },
 {
 "check_prem": {
@@ -1873,14 +1835,14 @@
 "q75": 0.3181496913400177
 }
 },
-"check_ps": 12843.32017548958,
+"check_ps": 12694.429106758573,
 "code": "051370",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "인터플렉스",
 "path": "general",
-"sha256": "1e6dcaee3822af51378846a37a0656cf6584abad6b50303e7fb09aaf9963b319"
+"sha256": "9a766f9c9c21b5359a144aea407a2ece91f1d571f1c31205743160567f233b2f"
 },
 {
 "check_prem": {
@@ -1905,14 +1867,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 91117.09398110973,
+"check_ps": 88002.80839900966,
 "code": "051910",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "LG화학",
 "path": "sotp",
-"sha256": "f87ae7c9ededf338557608214710c737d8fd3e3cad35d5fd28ea84e3f73598fd"
+"sha256": "6c9fb4d62b014506e95923dbdd378ca04f97f86436018539c8c1a2e7d4eada32"
 },
 {
 "check_prem": {
@@ -1937,16 +1899,15 @@
 "q75": 0.5134027907750078
 }
 },
-"check_ps": 3293.917526422614,
+"check_ps": 2317.638881648851,
 "code": "052710",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "아모텍",
 "path": "loss",
-"sha256": "74f56532e8e1410184871a4840a675a9e98a5ac65aff1101798dba82eb87e38b",
+"sha256": "453dfa49ee37dc3c3864138ab9540f5bb37898e3ee16176f689016146e70a95f",
 "why": [
-"bs_item_zero",
 "far_from_market"
 ]
 },
@@ -1973,16 +1934,15 @@
 "q75": 0.8881931538903816
 }
 },
-"check_ps": 12221.869420723788,
+"check_ps": 30278.012929913893,
 "code": "053210",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "스카이라이프",
 "path": "nci",
-"sha256": "1e3b9e89a0f131e5b583e86b1aa266ab94192a14771173749d310e5c7ee4b2d3",
+"sha256": "76d920cb43495fad0dea2c5ed9f8d6ca05432296be913a27a29b7d8ce3118b9c",
 "why": [
-"terminal_heavy",
 "far_from_market"
 ]
 },
@@ -2009,14 +1969,14 @@
 "q75": 0.5858494584332685
 }
 },
-"check_ps": 41138.36159391719,
+"check_ps": 41185.099170600544,
 "code": "054950",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "제이브이엠",
 "path": "general",
-"sha256": "2a453de309eae121c95970f95217db6f77c5f2c7ee64192b8fc0940d5c59037a"
+"sha256": "4f56128a923b3eae21422e1d2aaf4450f2bdd15b37cef3b84241865757dcdd69"
 },
 {
 "check_prem": {
@@ -2041,14 +2001,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": -2780.2996503615327,
+"check_ps": -2631.9615333757397,
 "code": "059090",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "미코",
 "path": "sotp",
-"sha256": "634abcc2fca822b68f6d39ab01264c16ec1447a01186966ca866378d27825816",
+"sha256": "868e13da83dc77f8b7a5e576cb5d0ffb8999bb6a5db02dbf4c739f407db657b7",
 "why": [
 "far_from_both",
 "sotp_share_mismatch",
@@ -2079,14 +2039,14 @@
 "q75": 0.36979894254189405
 }
 },
-"check_ps": 8361.209802987158,
+"check_ps": 8177.649126424046,
 "code": "060150",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "인선이엔티",
 "path": "general",
-"sha256": "664b4b8a162686610c22a8031505ca228f8be425d47819ad0c1bd47d18aec78d"
+"sha256": "ca24d56ae42537e0b2d2d968360f217e899ec651efa21587c4361d0d5f38c600"
 },
 {
 "check_prem": {
@@ -2111,14 +2071,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 6559.82517526425,
+"check_ps": 6660.605716606143,
 "code": "060370",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "LS마린솔루션",
 "path": "general",
-"sha256": "54784e65df6aea1a1a8dd9772cc1fce834bd9060460a3c8f9a2a9077dee6a9b5",
+"sha256": "57fed84329b1d72c043806d4353aed53ddc39efed7732f754e182ac9cb30334c",
 "why": [
 "bs_item_zero",
 "bs_off_history",
@@ -2155,7 +2115,7 @@
 "market": "KOSDAQ",
 "name": "인텍플러스",
 "path": "loss",
-"sha256": "f5ab8c736c04877679bac27111d368a3b10ae30689aeef4a1bd12107834e4790"
+"sha256": "ffef37e200be9d7125daf5cfd1920ca1ba2fdf091a7bdd16af6880682c7a4233"
 },
 {
 "check_prem": {
@@ -2187,7 +2147,7 @@
 "market": "KOSDAQ",
 "name": "바이오니아",
 "path": "general",
-"sha256": "0b0e0d4cef085a049cdc04be0b15393947d525cc865bb63b9633257eff574577",
+"sha256": "7d338e64ff0cea0bdfba611c0bbdc8ee5e0f3141277b8196c3f86f4bdf3c41dd",
 "why": [
 "holding_no_listed_sub"
 ]
@@ -2215,14 +2175,14 @@
 "q75": 0.2741928818065058
 }
 },
-"check_ps": 137444.5146249352,
+"check_ps": 137453.5628863903,
 "code": "066620",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "국보디자인",
 "path": "general",
-"sha256": "7df11e98fbd0725199118dc196056009c0c5ddefc246a6046960fc7ab210c72b"
+"sha256": "ca758693e6313279421930ebc56489a9941ed924c0342fd8cf79a6750d50d689"
 },
 {
 "check_prem": {
@@ -2247,14 +2207,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 129915.18905570071,
+"check_ps": 129741.57338959095,
 "code": "069620",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "대웅제약",
 "path": "sotp",
-"sha256": "b0f1a98873bd4629952c3412ee841e6a7b8babdab1581f1757bc3bb555ee09ff"
+"sha256": "9e308583eb32250671b56178e22ca138311dc698ee71553408826c3a1e68d644"
 },
 {
 "check_prem": {
@@ -2286,7 +2246,7 @@
 "market": "KOSPI",
 "name": "지역난방공사",
 "path": "general",
-"sha256": "d60f19692aec51809bdd4656f3ebcea186520b5613a1d1ec1efb338f5db4c4f3",
+"sha256": "289bdcfc985c2e694c627519a7f0f0ac46fe3e9b601cce9ea03740df7718e6cf",
 "why": [
 "terminal_heavy",
 "far_from_both"
@@ -2315,17 +2275,14 @@
 "q75": 0.32694105324671996
 }
 },
-"check_ps": 32992.314099795556,
+"check_ps": 32750.9128798728,
 "code": "072870",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "메가스터디",
 "path": "sotp",
-"sha256": "6add748d3c8f9beb70ce2a1a8b8604c920dd025136c4c943936c5fe9f4de4bb4",
-"why": [
-"bs_item_zero"
-]
+"sha256": "2fc9dc8babc6c7c82a121cfd04e4bda188db433cdc7a0524f3508ce7884c6b32"
 },
 {
 "check_prem": {
@@ -2357,7 +2314,7 @@
 "market": "KOSDAQ",
 "name": "유비쿼스홀딩스",
 "path": "sotp",
-"sha256": "f790cbb5917eb9e49d958f291861eb4b73f887b569a5d3a0af2d27945b89d8ae"
+"sha256": "e5cb1e33ea7cc98d9064f4fe6d17d54ade6e76ba71b1e3ff06fccdc2d0fb0f4d"
 },
 {
 "check_prem": {
@@ -2382,14 +2339,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": -16341.909200475417,
+"check_ps": -16827.394948599976,
 "code": "078600",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "대주전자재료",
 "path": "general",
-"sha256": "732ee2a6fd9df7cfd87220ac6fe1c0a5e5a7299e653b82987bcfc56416170ea4",
+"sha256": "08824445d6e917cb32d7d90b675d9ff95c45e1fd9675f5c23b6dfdeedd073f4e",
 "why": [
 "equity_nonpositive"
 ]
@@ -2424,7 +2381,7 @@
 "market": "KOSDAQ",
 "name": "오킨스전자",
 "path": "general",
-"sha256": "a4d401c5b5f75b702f4c900e0894446f3043112119f42d09c895ad3c90efe6d7",
+"sha256": "1be48ebb9fcc3c4268dc660cc2e677cf0b052c612ceb3111d34cdca8d2d174c8",
 "why": [
 "far_from_both"
 ]
@@ -2459,7 +2416,7 @@
 "market": "KOSPI",
 "name": "미스토홀딩스",
 "path": "nci",
-"sha256": "f9fabe754fb45e304f5b425cf6199e80ca73bd091887b798b88914afadaf5dd3",
+"sha256": "68824a30874648f65bc53cfa10bd79c49413438d3e7fc61af3d1ce9e98c2c634",
 "why": [
 "holding_no_listed_sub"
 ]
@@ -2494,7 +2451,7 @@
 "market": "KOSDAQ",
 "name": "젬백스",
 "path": "loss",
-"sha256": "6ba0e90f2b66244600cc825b4772fdd38b4fbe855ee9bd71e7a66f3ea94b4b19"
+"sha256": "e5050cf66c7d4b9bda95fddca535fdeb77f2aebfdeb77bb69de779e7ab05e096"
 },
 {
 "check_prem": {
@@ -2519,14 +2476,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 14830.85775535756,
+"check_ps": 14830.857854877233,
 "code": "082920",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "비츠로셀",
 "path": "general",
-"sha256": "ab5e0aa0ed2e9521ba93258023dbfc02516d3de84fd419ba7d8865c31eb7a7f9"
+"sha256": "2409549a794937f73712009cf3bf12d8ed119d8a9ebd647f3a53c4799e26345c"
 },
 {
 "check_prem": {
@@ -2551,14 +2508,14 @@
 "q75": 0.5858494584332685
 }
 },
-"check_ps": 24231.29490428237,
+"check_ps": 24295.360981054095,
 "code": "084110",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "휴온스글로벌",
 "path": "sotp",
-"sha256": "d461f4b123b9ad264e1579fa7cb0260f852f4cb2664571ade1cc2a82b39f0e10"
+"sha256": "05df0b5232477e47debe84df98f055c33798a1c6e12bc9117f710af3ca1bb468"
 },
 {
 "check_prem": {
@@ -2583,14 +2540,14 @@
 "q75": 0.43409767467619037
 }
 },
-"check_ps": -21896.373306427133,
+"check_ps": -21620.47893680639,
 "code": "089010",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "켐트로닉스",
 "path": "sotp",
-"sha256": "3308e3464b3032c21108f89147928ba3fa00039746fc1bd19d9ab7450988935a",
+"sha256": "209ddf9b4ecb5f88ebe7e26fd3b50379bb4aa821f86ed07bff0e29a5678241e8",
 "why": [
 "equity_nonpositive",
 "sotp_parent_ev",
@@ -2627,7 +2584,7 @@
 "market": "KOSDAQ",
 "name": "KT나스미디어",
 "path": "general",
-"sha256": "550325e476dd6e2c5030f7fb2586ad89046b88a6a7c77a08770b9dc5d99d91f1",
+"sha256": "4940cfc9187427fbc46ec6bc6fe41a1c89eef7bb3ddc5180c0f0627fed249b03",
 "why": [
 "bs_off_history"
 ]
@@ -2655,14 +2612,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 75622.07525880913,
+"check_ps": 75889.95006259337,
 "code": "090430",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "아모레퍼시픽",
 "path": "general",
-"sha256": "6b622a2feb337cf1aa0cef224b16e8cf8fcf6477131122bc830b2a7e3483837d"
+"sha256": "9eba5557fe6f1ddaea3cc2b51cc08ecd7c261e032e7d0bfb6d2b8e6d11bc3d44"
 },
 {
 "check_prem": {
@@ -2694,7 +2651,7 @@
 "market": "KOSDAQ",
 "name": "디엔에프",
 "path": "loss",
-"sha256": "5fd7915b4c0b424f59027c2dc7d843bddbb3669219650de0784290d384f7e5f8",
+"sha256": "12d6e42f5193c6b1806397df88291d741f7a5a67a7300c975bb3e2bf9ba58a3a",
 "why": [
 "bs_item_zero",
 "bs_off_history"
@@ -2730,7 +2687,7 @@
 "market": "KOSDAQ",
 "name": "네오팜",
 "path": "general",
-"sha256": "43534f91d2719997995d31b30249c1a26676345c646a44654106052643b7fab8"
+"sha256": "a89da270ac48ce05a1207f96566b2cbc476d2d475814068115c607ba8498c86f"
 },
 {
 "check_prem": {
@@ -2755,14 +2712,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 34451.8926183051,
+"check_ps": 34527.89436321628,
 "code": "092790",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "넥스틸",
 "path": "general",
-"sha256": "120494b64555509ab5746d751181df82f425d08c4f019a2c872e73cd9f034d4c"
+"sha256": "636db979ba85b885a4c96063969db0864f1992de5b2bb0d169d0ec6b10e0764b"
 },
 {
 "check_prem": {
@@ -2787,14 +2744,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 1194.9671866734357,
+"check_ps": 1135.635810222427,
 "code": "093370",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "후성",
 "path": "sotp",
-"sha256": "b39b6be7d6ad9fb22d9afba66e023032be055fb2fff4b2e7570a49ef05fdaed3",
+"sha256": "578eb3145fb544a7118e19a72b4d2a93bf29e116488188234697b0777eb9df2c",
 "why": [
 "sotp_market_low"
 ]
@@ -2829,7 +2786,7 @@
 "market": "KOSDAQ",
 "name": "슈프리마에이치큐",
 "path": "general",
-"sha256": "2a14b0ae4b343714d4ef8cf5305a3455ee488c52d0a63f84d4e027d293c05ee5"
+"sha256": "69e8620a4eae10cc1795d1a0220fdd5c3df11f90559c106d28a6c0937e8bc896"
 },
 {
 "check_prem": {
@@ -2854,14 +2811,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 26708.45662269521,
+"check_ps": 26708.456663436566,
 "code": "096530",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "씨젠",
 "path": "loss",
-"sha256": "adbdcfb3eac5c84af0565f8f86f4a7a01d5cf2e5a07c4c0b5d7430541849511c"
+"sha256": "f72ca2105c5e531df2acb59741704daa0813525e5642ccfb750e97413273797c"
 },
 {
 "check_prem": {
@@ -2886,14 +2843,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 246071.3299392859,
+"check_ps": 247226.24901537038,
 "code": "096770",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "SK이노베이션",
 "path": "sotp",
-"sha256": "108dcd168bc86cda8246d6b29ceb6279bf717a1e92ad46e6710f5bae3ce430df"
+"sha256": "cd291599eada952f60e043b18eabb72ccae78607059fa1ea19f37f45872a73db"
 },
 {
 "check_prem": {
@@ -2925,7 +2882,7 @@
 "market": "KOSPI",
 "name": "SNT에너지",
 "path": "general",
-"sha256": "53ba896628b69fde2d0529c257db66b245307176f9ade5159bd2252e26fa4c64"
+"sha256": "fabfec2aa771f69c579bd7bd99c82f75827a40c1e3f0a1fc63dabf5e8cb085c8"
 },
 {
 "check_prem": {
@@ -2957,7 +2914,7 @@
 "market": "KOSPI",
 "name": "동성케미컬",
 "path": "sotp",
-"sha256": "cbd98cdc58d336f0591fdd5e86fbf74aa16c7d6f798555b3c84e9b203bc20c34",
+"sha256": "bcbfc6bf0a149be91aba9bbcc80670e01b38224ab03ca067ef34b6b76a3d8a4d",
 "why": [
 "sotp_market_high"
 ]
@@ -2985,16 +2942,15 @@
 "q75": 0.8881931538903816
 }
 },
-"check_ps": -8262.20426593481,
+"check_ps": -6954.3526372474,
 "code": "102460",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "이연제약",
 "path": "loss",
-"sha256": "60069b3bf8ebed63345fc9c8470d8a07e91af00cbf1d98eb6e79b04805c163bf",
+"sha256": "c5e4ddcc901b08064b1a680d9bc403722e776b3141a6c8ac7912683acbb04e65",
 "why": [
-"bs_item_zero",
 "equity_nonpositive"
 ]
 },
@@ -3028,7 +2984,7 @@
 "market": "KOSDAQ",
 "name": "강원에너지",
 "path": "nci",
-"sha256": "ed9ea34630764a4754a0414c19133d07259d8e88a027720893d0373c4a0a6ccd",
+"sha256": "7a3f33f092b1d79898c0c5f90363c0c3bd4d9f670b213346b5ee05267253fdae",
 "why": [
 "equity_nonpositive",
 "terminal_heavy"
@@ -3064,7 +3020,7 @@
 "market": "KOSDAQ",
 "name": "아이패밀리에스씨",
 "path": "general",
-"sha256": "51c9eb2e0fec27fb76c557115f9c8a2b525752a52ca8ed297ef9ee993e02463d"
+"sha256": "9eee2f599474f3524c7bfe5bf0c019df459e2feae51984068027494421ce4e9d"
 },
 {
 "check_prem": {
@@ -3089,14 +3045,14 @@
 "q75": 0.2829842437132082
 }
 },
-"check_ps": 6789.14062802013,
+"check_ps": 6856.223562206197,
 "code": "119830",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "아이텍",
 "path": "loss",
-"sha256": "6ba562f78083e02d224d77f392a3d92a5990f26f5f19e7c54cee6c417da36756"
+"sha256": "acbbb6a20410414f2663f91fc3851c66022bf7f21f45e897fb08856cf180a7b8"
 },
 {
 "check_prem": {
@@ -3128,7 +3084,7 @@
 "market": "KOSPI",
 "name": "코오롱인더",
 "path": "general",
-"sha256": "79802e80cdbbe8cf049ac416610ad1b4cccdec1c6e04bbff7c43d5a74b95474e"
+"sha256": "7769526bdcd6a410f0cef54c909f14c4d024aeed12a7592b87aea5f9ac8afcbc"
 },
 {
 "check_prem": {
@@ -3160,7 +3116,7 @@
 "market": "KOSDAQ",
 "name": "와이지엔터테인먼트",
 "path": "sotp",
-"sha256": "6a050751b4c318227f2fe76f1c95a3e5879509ba7472a521928359d5e75e02ac"
+"sha256": "50bbcecb9e98e7e62f0d0b8e93382c3b02055b0dd3013ddad7ad2351d391b4bf"
 },
 {
 "check_prem": {
@@ -3192,7 +3148,7 @@
 "market": "KOSDAQ",
 "name": "코칩",
 "path": "general",
-"sha256": "2696ed593b79c4cbfaa93123fea62a55c81123d7b72e0be450bb47dc49c63933",
+"sha256": "fb5baa1cc22dbc67a40390840f1b39dbf4caac14f50a0b5aa0d1aa4ad510b7dc",
 "why": [
 "terminal_heavy",
 "far_from_both",
@@ -3229,7 +3185,7 @@
 "market": "KOSDAQ",
 "name": "탑코미디어",
 "path": "loss",
-"sha256": "3b6a1db6551a8db2e4fca61a949bfa04e2f83808617df3426e6bf3a9ec3c52d1"
+"sha256": "840efb8144b2796125635eede7104823c89ab05e5e6d200fb842a18b8e5b1f75"
 },
 {
 "check_prem": {
@@ -3254,14 +3210,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 12087.617330281506,
+"check_ps": 13313.818298502289,
 "code": "137310",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "에스디바이오센서",
 "path": "loss",
-"sha256": "40e587ae8733854ac9741ffda157d668f19bab3f5f033bb5bc6d64ef80d393d2"
+"sha256": "5ba110f31ccd2717572933fe086a1d624b57a9a146ca557e21aa3104d89945c7"
 },
 {
 "check_prem": {
@@ -3293,7 +3249,7 @@
 "market": "KOSDAQ",
 "name": "앤로보틱스",
 "path": "loss",
-"sha256": "b29d647731e00189a410a5fd5fa89537b998118896cd8817fdc2a7ca323a2563"
+"sha256": "bd07127d59b2cc059a9fbc62d321a90b2e34cb196ba922fb32affa3158e58e2c"
 },
 {
 "check_prem": {
@@ -3318,14 +3274,14 @@
 "q75": 0.2862810044282217
 }
 },
-"check_ps": 1612.2241979693028,
+"check_ps": 2164.8036376940017,
 "code": "138610",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "나이벡",
 "path": "loss",
-"sha256": "702f25f5d3cc52758b6fba60f15cd753092f2ab370e4a3871d77f56981a9f668"
+"sha256": "dffa16eb7bb87515a570d8ff22696cc0728f0f93179ca0c237b12f661c72c33f"
 },
 {
 "check_prem": {
@@ -3357,7 +3313,7 @@
 "market": "KOSDAQ",
 "name": "아이디스",
 "path": "nci",
-"sha256": "a6f7a875c08951183cd371df941afc7e6c9d1aa4da87a4d2bb72d683b13767e0"
+"sha256": "8e89c22de58cad8be2498de6c18830892d3d0566d1b3dc32df8e3455e0bae474"
 },
 {
 "check_prem": {
@@ -3389,7 +3345,7 @@
 "market": "KOSDAQ",
 "name": "제룡산업",
 "path": "general",
-"sha256": "2073bd9e976d879b697df888e3aa60b6511c840ce49aaf8c4f1738e2564fd3ad"
+"sha256": "8cb901e93c9bc3461956d51219f0aed3a10324d62772fd8a7052364ba8b8ecef"
 },
 {
 "check_prem": {
@@ -3421,7 +3377,7 @@
 "market": "KOSDAQ",
 "name": "아바텍",
 "path": "general",
-"sha256": "48890939be5188ba36112daac00f09ef7a140b1a5be975280ac6246bb16f151d"
+"sha256": "187056a349c015353a37bcbbc6ed6027fc733dc7e222d0a0e50b213817ab5e97"
 },
 {
 "check_prem": {
@@ -3453,7 +3409,7 @@
 "market": "KOSDAQ",
 "name": "아스플로",
 "path": "loss",
-"sha256": "306ae64b31e28c2a068c1682657f72288d411c8826215c967408d5dfd5d7b74c"
+"sha256": "ee1673ffe8fe22d002f9e58cbe3846d44eae8dac57974ce016df973fc04f04b1"
 },
 {
 "check_prem": {
@@ -3478,14 +3434,14 @@
 "q75": 0.5134027907750078
 }
 },
-"check_ps": 30459.317379062257,
+"check_ps": 30459.368671840635,
 "code": "160980",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "싸이맥스",
 "path": "general",
-"sha256": "38e7b6c0728ba0f76b40e914fcd81a2a8566bbfa09c013e473344e83acffbcd0"
+"sha256": "59ddbcd6697e461c36375da0e65fff8adda15f3cb7a601dd44dd0e3ed0112d4d"
 },
 {
 "check_prem": {
@@ -3510,17 +3466,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 72586.13957724706,
+"check_ps": 70198.87551875383,
 "code": "161890",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "한국콜마",
 "path": "sotp",
-"sha256": "c0cc4213c1bd5627ddff1a7fb7fbd3a4e706e27d87705b2446944b3553ba47c6",
-"why": [
-"bs_item_zero"
-]
+"sha256": "e5e9f3d78f05c7b0a892563e12a466f0f2d3fa352003fb6d9e33c95007fd7f7e"
 },
 {
 "check_prem": {
@@ -3545,17 +3498,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 145134.7141919,
+"check_ps": 147758.1281131666,
 "code": "185750",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "종근당",
 "path": "general",
-"sha256": "5dd9aaa93969a545415a57447bbbcd540600f8e43cbf50e7b743f3cb48136400",
-"why": [
-"bs_item_zero"
-]
+"sha256": "d2ba9f4245cbed7d3ad4f43b59196559cb3fa655601d1859433abb72e057afcb"
 },
 {
 "check_prem": {
@@ -3580,17 +3530,15 @@
 "q75": 0.2774896425215192
 }
 },
-"check_ps": 78160.87435891444,
+"check_ps": 76638.70460424258,
 "code": "192440",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "슈피겐코리아",
 "path": "general",
-"sha256": "6736f5befac7f893d860f3dd078f30c911655965349c11c4ac74ca6dd99051bd",
+"sha256": "c60e82ddd3094dd79d521eecec2bbed44a6ba5fac5c8e312619a50bea4b35f56",
 "why": [
-"bs_item_zero",
-"bs_off_history",
 "terminal_heavy"
 ]
 },
@@ -3617,17 +3565,14 @@
 "q75": 0.6039854248032701
 }
 },
-"check_ps": 16941.750514305324,
+"check_ps": 16829.941173282765,
 "code": "200130",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "콜마비앤에이치",
 "path": "general",
-"sha256": "31dba97135da5b63ccf61a5271771a66148acea9d40932530655a4a5081814c7",
-"why": [
-"bs_item_zero"
-]
+"sha256": "d3f06aa042048712de66a1956241e37a09d668cb69dc1ef9111c7958bca9d879"
 },
 {
 "check_prem": {
@@ -3659,7 +3604,7 @@
 "market": "KOSDAQ",
 "name": "드림시큐리티",
 "path": "sotp",
-"sha256": "fe5aa03409be46103a7bf1d6256e9a8702b98808558afe97c09ea3d47415358e"
+"sha256": "652a7f4fcc7961d0baf79423da3d0ba7e14c0680fe740c017ec9bde1edc003c3"
 },
 {
 "check_prem": {
@@ -3691,7 +3636,7 @@
 "market": "KOSDAQ",
 "name": "제이앤티씨",
 "path": "loss",
-"sha256": "edcbce9301680c535cfb63306f20fcf7adf8d3a50e3d54a1e7db74204bf96550"
+"sha256": "8ffae731cc59355577ec10bd7fc3c1a60f36594f12ba7928e2d33a8881d42810"
 },
 {
 "check_prem": {
@@ -3723,7 +3668,7 @@
 "market": "KOSDAQ",
 "name": "덕산네오룩스",
 "path": "general",
-"sha256": "5b70b16b88bd5e9b4712f9b85ab6689ec4eaec2d8f283ba1c075ce43b832de2b"
+"sha256": "82b1df961fcd9f5f89415392797f33840705387e9619ed157bb532f4978bb3af"
 },
 {
 "check_prem": {
@@ -3748,17 +3693,14 @@
 "q75": 0.9343456709875422
 }
 },
-"check_ps": 18607.555021951226,
+"check_ps": 15223.740493253867,
 "code": "213500",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "한솔제지",
 "path": "general",
-"sha256": "53af5f3ee406bf0d35d20de1b5e153515541435ba043a92a3e6260a392873080",
-"why": [
-"bs_item_zero"
-]
+"sha256": "94d5ee16594dfcb3eeae8300cf01ff938f0f9aa9ee361350976d3fb40023d721"
 },
 {
 "check_prem": {
@@ -3783,17 +3725,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 3866.963576822696,
+"check_ps": 3833.8648350684743,
 "code": "214370",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "케어젠",
 "path": "general",
-"sha256": "371af7f808e1a0a0f362da194138b319df2804afdf48b9ad5e44d859325f6b2a",
-"why": [
-"bs_item_zero"
-]
+"sha256": "6525ace2deed604849f5b6cdda24e391fece782440d57904132f85c2e764b7c7"
 },
 {
 "check_prem": {
@@ -3825,7 +3764,7 @@
 "market": "KOSDAQ",
 "name": "아이쓰리시스템",
 "path": "general",
-"sha256": "a36fbad230b689035c6830dfe45bd58cc8013e4aaeba271bab166150ad47956c",
+"sha256": "4da6dfc54a8c07ddd3943d9a235625519d42f631e17b9c3c70f966623cf7c9b1",
 "why": [
 "far_from_both"
 ]
@@ -3860,7 +3799,7 @@
 "market": "KOSDAQ",
 "name": "메가스터디교육",
 "path": "sotp",
-"sha256": "dec87439e15f935229adcd6bba62cb50ca967e68e1fedd79284466481ed07a9c",
+"sha256": "9ecb2d119dcb197c6e0dde8866c2bee3ce444768afff7564fc76b9804bbe9dbc",
 "why": [
 "sotp_market_high"
 ]
@@ -3895,7 +3834,7 @@
 "market": "KOSDAQ",
 "name": "타이거일렉",
 "path": "general",
-"sha256": "54351f701b7ffcffce464c3fb681edff81283f6ae4f77be0fab64515506fe7ec"
+"sha256": "616cd6a600def276899fd066b5e3f013670814f2c47df4f96ef332d345b51209"
 },
 {
 "check_prem": {
@@ -3927,7 +3866,7 @@
 "market": "KOSDAQ",
 "name": "퓨쳐켐",
 "path": "loss",
-"sha256": "d33465df95c5f7b62a929b0e24b4a5164c97a8d8e817a79effd5743188ebbbf7"
+"sha256": "39a1b8d802ec9aab272f8fae2290ced922dfe0be80df6b74fa3fdfe6bc54c077"
 },
 {
 "check_prem": {
@@ -3952,18 +3891,14 @@
 "q75": 0.4271567149157336
 }
 },
-"check_ps": 5785.1926749747445,
+"check_ps": 5542.121109490371,
 "code": "222080",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "SFA넥셀",
 "path": "general",
-"sha256": "cfd886df13c6bf9afba92ee61d502566a861802b70c6d827bd21d80668054548",
-"why": [
-"bs_item_zero",
-"bs_off_history"
-]
+"sha256": "71d4de3d8cd7c7daf7120d17a28df22e0462ced244c25f3eb2dabfa35a61769d"
 },
 {
 "check_prem": {
@@ -3988,17 +3923,14 @@
 "q75": 1.0050676985368532
 }
 },
-"check_ps": 38211.95249264916,
+"check_ps": 36988.85200119947,
 "code": "227840",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "현대코퍼레이션홀딩스",
 "path": "general",
-"sha256": "e97f74580b056bced8d1da116e98b1dec6e0f3d6cc87db078de6721a607a2f2d",
-"why": [
-"bs_item_zero"
-]
+"sha256": "49fb95b21c2d36d55a64c8f8f99b7b33eab991f337360f1817a06151c9374c30"
 },
 {
 "check_prem": {
@@ -4023,17 +3955,14 @@
 "q75": 0.3610075806351918
 }
 },
-"check_ps": 19474.510199012155,
+"check_ps": 19165.72571467437,
 "code": "228850",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "레이언스",
 "path": "general",
-"sha256": "661d36e82713adc1cda65c13daf275f640c4172260d40a43ba5a47ddf79a5a2f",
-"why": [
-"bs_item_zero"
-]
+"sha256": "07bbec282fdd8cceeed0e8ab8f163b7dd334369428607ba4010b73610273dd50"
 },
 {
 "check_prem": {
@@ -4058,17 +3987,14 @@
 "q75": 0.5858494584332685
 }
 },
-"check_ps": 32659.760862586212,
+"check_ps": 31399.51968569414,
 "code": "237880",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "클리오",
 "path": "general",
-"sha256": "b332689bc0775f4180d9aa2775eecb307236f7d713cf04e2c5bc3a215aefbee5",
-"why": [
-"bs_item_zero"
-]
+"sha256": "bbc34e501fc9149b61a660cdb7aea9189c0c4ffe11161a5bfd140eee9c77fb6c"
 },
 {
 "check_prem": {
@@ -4100,7 +4026,7 @@
 "market": "KOSDAQ",
 "name": "코스메카코리아",
 "path": "sotp",
-"sha256": "365c7dba9c3e60b0cb8ceb7a8008c68936c84fed628ff1017f666201ee3aba98",
+"sha256": "e3267e40706331e590366c425e6f62a79cfe2922a3ce4ced5193e9e05744085b",
 "why": [
 "far_from_market",
 "sotp_market_low"
@@ -4136,7 +4062,7 @@
 "market": "KOSDAQ",
 "name": "티앤알바이오팹",
 "path": "loss",
-"sha256": "82ed147790200cc0cd0c8ef8233549b9d6b68e83b811d1f13a4ce72edda0eeb3"
+"sha256": "dd49674b2112fdb06c412b42912a0d6aec3afb610c7b3cb43ea942881a734184"
 },
 {
 "check_prem": {
@@ -4168,7 +4094,7 @@
 "market": "KOSPI",
 "name": "솔루엠",
 "path": "general",
-"sha256": "ebb540552fea73b86986fa1d47094e6aa76cbf5a21f914ea8e03a02d5c98925d"
+"sha256": "35dc6b428e702431193fb800c51db5a83bcda2615203c2fa3b243ca367e2b8f2"
 },
 {
 "check_prem": {
@@ -4200,7 +4126,7 @@
 "market": "KOSDAQ",
 "name": "엔에프씨",
 "path": "general",
-"sha256": "921b0411ad38c7fbbd122a2e6116eee64b9b6198538ff66c6d0b5b6f131c1f53"
+"sha256": "95b565e0d11348a9fe7ef49f57ce380eeac340c9eaa4ba70ba4ad60a0a35fa88"
 },
 {
 "check_prem": {
@@ -4225,17 +4151,14 @@
 "q75": 0.99853214303146
 }
 },
-"check_ps": 118263.19388232825,
+"check_ps": 113181.1384253118,
 "code": "267290",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "경동도시가스",
 "path": "general",
-"sha256": "28c4a5d102e7271fe57b3d325d1eebfd21bac8123f0ba9306dfc94ee0d1845e4",
-"why": [
-"bs_item_zero"
-]
+"sha256": "63669f80cf2b12dd837f2af586f09643ecf425f561b1d5e1bb991cca326c3277"
 },
 {
 "check_prem": {
@@ -4267,7 +4190,7 @@
 "market": "KOSDAQ",
 "name": "나인테크",
 "path": "loss",
-"sha256": "a04a5a7c5dee42f8fe74232e8737c1f0a97d0425ab1837fce3189c3158ff5f5a"
+"sha256": "50ea558e8c507870e8c0d8e1bef0895f7bc7ceb791232f32452d1480701cd199"
 },
 {
 "check_prem": {
@@ -4299,7 +4222,7 @@
 "market": "KOSPI",
 "name": "미원에스씨",
 "path": "general",
-"sha256": "d06c6b6e31605de8063afefda835613bfda94142fb0cc6606504320fb439b605"
+"sha256": "6a19cd0768b576c4802f32377ed69d1d2f2b3a1779a1a2a366ba67595e8b8550"
 },
 {
 "check_prem": {
@@ -4331,7 +4254,7 @@
 "market": "KOSPI",
 "name": "일진하이솔루스",
 "path": "loss",
-"sha256": "776a8f3db0afbd6aa9e25cc105e653ee88c1d20bcfb2fbd4890bdcef9631100e"
+"sha256": "7bc32239d1d42d81bb43c5f2a13607c3541a22e341adf8251def400db0949566"
 },
 {
 "check_prem": {
@@ -4356,14 +4279,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 24070.807184094738,
+"check_ps": 25469.30768254405,
 "code": "272210",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "한화시스템",
 "path": "general",
-"sha256": "d038d728d35e9ed7db76f5e2abcea3d7e151e25d7484cce8fcba719c214a478c"
+"sha256": "28a9d52d4d4427fae9b57f916a2d199002094400f34fc92b518dc2e1ddb35800"
 },
 {
 "check_prem": {
@@ -4395,7 +4318,7 @@
 "market": "KOSDAQ",
 "name": "천보",
 "path": "loss",
-"sha256": "255efe0b3ef61854125282fbcedd6b2708a42c38e6b68294fcb7949743b4ac61",
+"sha256": "6be78d413ba30070af0bfbedbdf91bb7aa606c1b5d0bc8fafeb76887ae305a94",
 "why": [
 "equity_nonpositive"
 ]
@@ -4430,7 +4353,7 @@
 "market": "KOSPI",
 "name": "SK케미칼",
 "path": "sotp",
-"sha256": "b255571cc7188be96d9c2b4d469cca9ffd76408de07045299e698ac9892ea5e0",
+"sha256": "b8738c6c5edc439a404dfc1cb8bab616990b974d23a2581cbc5a8b1e20e87eb4",
 "why": [
 "sotp_market_high"
 ]
@@ -4465,7 +4388,7 @@
 "market": "KOSDAQ",
 "name": "노바텍",
 "path": "general",
-"sha256": "9a25dcfab19a45607b5b7dfe177e9d8f94846feedbe7bd40ade82b6dda582856",
+"sha256": "63253a3ba8d05c17b5f909e3a86f2ac58ddf4ea7a51a04995a6012b642ff6b07",
 "why": [
 "holding_no_listed_sub"
 ]
@@ -4500,7 +4423,7 @@
 "market": "KOSDAQ",
 "name": "아리바이오홀딩스",
 "path": "loss",
-"sha256": "f0e34f4d5bd4c1cf15acdb5f985fca77b5ee117c39140311a3085a7e41a5bb05"
+"sha256": "ed75868c069583803ba48c09977e6de228d36a109217422a17cee0efadc40ffd"
 },
 {
 "check_prem": {
@@ -4525,18 +4448,14 @@
 "q75": 0.386282746116961
 }
 },
-"check_ps": 1076.649677392232,
+"check_ps": 2035.7334334462194,
 "code": "297090",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "씨에스베어링",
 "path": "general",
-"sha256": "99b8d1d0c0db1090b9b585d734b5277180e359be09163d40af378d2186c52b88",
-"why": [
-"terminal_heavy",
-"far_from_market"
-]
+"sha256": "5fb10892763bfbd1de80e04ea998a3e9e0b8289de98ea0b358aefd8ad69fe810"
 },
 {
 "check_prem": {
@@ -4568,7 +4487,7 @@
 "market": "KOSPI",
 "name": "효성티앤씨",
 "path": "nci",
-"sha256": "a205710ccf0dd62f044b94e50350d6c457522f4d1592124c0976de2094ab892a"
+"sha256": "7b2d26a6be9f149b176282eaf8e85021ad7c16e7a607c16399c09a5db5d1f96f"
 },
 {
 "check_prem": {
@@ -4600,7 +4519,7 @@
 "market": "KOSPI",
 "name": "에어부산",
 "path": "general",
-"sha256": "1468a1268e3d005920179a74f9a11655cc5d170e517f73e8ceb5028b522167b7"
+"sha256": "14ab1c5cdbd87b4e75b7add21739476308993e93fed9c1d54158111b80c3beeb"
 },
 {
 "check_prem": {
@@ -4632,7 +4551,7 @@
 "market": "KOSPI",
 "name": "SK바이오사이언스",
 "path": "loss",
-"sha256": "ee1ac0f6998132de2da75683920a9552a5319ae1a3afdd636eb2295fdf45dffd"
+"sha256": "aaad26fde5bbaeee778eeaf30f3931a27849b40d0f525636dca142661fa79277"
 },
 {
 "check_prem": {
@@ -4657,17 +4576,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 220617.7010830304,
+"check_ps": 232434.0202961478,
 "code": "307950",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "현대오토에버",
 "path": "general",
-"sha256": "2939b5dbd0f4fd2a4cca23754e69569674102b3e66605d2cf520624fcfe486dd",
-"why": [
-"bs_item_zero"
-]
+"sha256": "b0514c60c353f98218c8a265ab95d874b003cb92bf7673dfd50022100d903533"
 },
 {
 "check_prem": {
@@ -4699,7 +4615,7 @@
 "market": "KOSDAQ",
 "name": "지놈앤컴퍼니",
 "path": "loss",
-"sha256": "b1db412a0c46859190a303893f6ac0274b21e03f6913d9995fdc6df5851ee92e"
+"sha256": "afea9f1034618b366c0e67a5c0d90a49f4a4b3f11a305a64e074b317ba82943e"
 },
 {
 "check_prem": {
@@ -4731,7 +4647,7 @@
 "market": "KOSDAQ",
 "name": "RF머트리얼즈",
 "path": "sotp",
-"sha256": "e3fbed6ff4d3157569bd754f8512fd8368fb8998ba08400bda880a30ce1f56bb",
+"sha256": "a1357fe2ee88744afbbc227483099ed5e20c080e1db285d6a7c1dc1d7b1efe47",
 "why": [
 "sotp_parent_ev",
 "sotp_market_low"
@@ -4767,7 +4683,7 @@
 "market": "KOSDAQ",
 "name": "뷰노",
 "path": "loss",
-"sha256": "45e4c7c6317944b382f766443ef9f62289184ec2552860aff881f671e5bba720"
+"sha256": "575851574724dae5312105696c44c87bf218f52955364e71604a6fa8607772a0"
 },
 {
 "check_prem": {
@@ -4792,14 +4708,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 121673.72320499511,
+"check_ps": 126643.13985203484,
 "code": "344820",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "KCC글라스",
 "path": "general",
-"sha256": "188af1e43d85ed363e770373acbebb9e700ae3724430ec02f6d6a3df5504615a"
+"sha256": "782a5c698476b69f59d5b3c375e11cc423ef74b05f2502697e3393cedd4b9e3a"
 },
 {
 "check_prem": {
@@ -4824,14 +4740,14 @@
 "q75": 0.25880799846977676
 }
 },
-"check_ps": 25012.0596572734,
+"check_ps": 25020.30000584646,
 "code": "353810",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "이지바이오",
 "path": "general",
-"sha256": "826e8fcc85a34cd931dfa3dfa34d19cfaaeea818166da609e4e4a62caf5ff20a",
+"sha256": "140f5333583852c6b4a9a1c6254ae9137661257177d7ac6deb00cb943c762b4b",
 "why": [
 "far_from_market"
 ]
@@ -4866,7 +4782,7 @@
 "market": "KOSDAQ",
 "name": "엑스게이트",
 "path": "general",
-"sha256": "833c86d522954817ffe43ab72e5d84ad1b65ba2b96ab7e3b4708a96cf5a5be47"
+"sha256": "02165860e0e5df1bbb73e8fc0e0c96e25e69182cddc2e3fd032c43bb4aa2bd08"
 },
 {
 "check_prem": {
@@ -4891,17 +4807,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 252788.12364905595,
+"check_ps": 256588.36172797027,
 "code": "375500",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "DL이앤씨",
 "path": "general",
-"sha256": "2f6b77fe3ddd763bad28ba38be34b14c873f3b91aa9f8ec6ea7390afebc80d2b",
-"why": [
-"far_from_market"
-]
+"sha256": "3723ca47eaec0d56b8f059671beaad6a36349f6af64e29c3fdd44931f19d97cf"
 },
 {
 "check_prem": {
@@ -4933,7 +4846,7 @@
 "market": "KOSDAQ",
 "name": "지앤비에스 에코",
 "path": "general",
-"sha256": "aa028f2c6ed6658e94b4339699549d67f9d38897943d9d6f0d2593ab19fc62ae",
+"sha256": "3a731c5cb9c85fff5868615600b5d6e2b3db494bfc5d85d222ee4ec7c1098340",
 "why": [
 "key_metric_missing"
 ]
@@ -4961,16 +4874,15 @@
 "q75": 0.43409767467619037
 }
 },
-"check_ps": 4150.30475483492,
+"check_ps": 3975.628660668883,
 "code": "383310",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "에코프로에이치엔",
 "path": "general",
-"sha256": "18a298e727d7467b16e827ce6cfdbbd9fcf2d1aa4d949b218fe48049f2bf350d",
+"sha256": "71febe11c7f7edf129b29d49edc623f3751d0ac3656995a6635292387ec350c9",
 "why": [
-"bs_item_zero",
 "terminal_heavy"
 ]
 },
@@ -5004,7 +4916,7 @@
 "market": "KOSDAQ",
 "name": "라이콤",
 "path": "loss",
-"sha256": "937d94a2b28e13f74f16fa9077c408484108ef3d1002bac4fe4527befc9860cc"
+"sha256": "e38aeba9f3e20bc711c811e59489df1bb61fa135b9fa858ace441398bc4848d5"
 },
 {
 "check_prem": {
@@ -5029,14 +4941,14 @@
 "q75": 0.5858494584332685
 }
 },
-"check_ps": -3282.7204778921964,
+"check_ps": -3116.5784073465425,
 "code": "394280",
 "hold": false,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "오픈엣지테크놀로지",
 "path": "loss",
-"sha256": "2849dbd13ed35eab0010cd96bb5f0ff00b1546efc9455ea725a000135f5dd783"
+"sha256": "395c6d828bbcf9cbe7c50c5fb9b45e212b7ecbdee2382f4ac9c330f268a2d88b"
 },
 {
 "check_prem": {
@@ -5061,17 +4973,14 @@
 "q75": 0.7586985629076208
 }
 },
-"check_ps": 24419.669634440597,
+"check_ps": 18923.180207657748,
 "code": "403550",
-"hold": true,
+"hold": false,
 "kind": "evaluable",
 "market": "KOSPI",
 "name": "쏘카",
 "path": "general",
-"sha256": "f276b802e57f214cd314526ae2bbdc251ed4409ab709dec6bc34e83e8cfe93d1",
-"why": [
-"far_from_both"
-]
+"sha256": "4e0e67e8847cdf33b643ee7d809d11ab3245cc8cb3521a900ea58bde0cd63f13"
 },
 {
 "check_prem": {
@@ -5103,7 +5012,7 @@
 "market": "KOSDAQ",
 "name": "큐알티",
 "path": "general",
-"sha256": "5b096d02074c485bad2fd7fbc8564576eeae0af41573f2adc81876dd66bbf722",
+"sha256": "eec7d61e7fa8c983632924fbfc395d8f53b7e6cdbb0f25137619ed32108a4f83",
 "why": [
 "equity_nonpositive"
 ]
@@ -5138,7 +5047,7 @@
 "market": "KOSDAQ",
 "name": "제이아이테크",
 "path": "general",
-"sha256": "615cb8e3e3edab0f4eaa81ee76368ef4ed1ac168205ced0b8323cae282020c53",
+"sha256": "28fd12473823065ea25a951d1a6732add0fcfd2a0ca7a8cec2311df828ece89d",
 "why": [
 "equity_nonpositive"
 ]
@@ -5173,7 +5082,7 @@
 "market": "KOSDAQ",
 "name": "제이오",
 "path": "general",
-"sha256": "26032484fd25f9c2a0a5e0e1b4ed9d261e7ee81f1b96054ed600028b36638f7b",
+"sha256": "900321bdbf3c9f1b64c38219018cc5f0e1115796fdf71ba30f4b4aa208be8abd",
 "why": [
 "equity_nonpositive",
 "key_metric_missing"
@@ -5209,7 +5118,7 @@
 "market": "KOSDAQ",
 "name": "SAMG엔터",
 "path": "general",
-"sha256": "af51d2afe9bc15987a195539e7e95dfa79329583047151fe0fe7a01984ebfad5"
+"sha256": "314a2098656837c8e90689987d36c63c26e0a17d3cd71fb7824d472aa0db43fc"
 },
 {
 "check_prem": {
@@ -5241,7 +5150,7 @@
 "market": "KOSDAQ",
 "name": "퓨릿",
 "path": "general",
-"sha256": "cec5496caefbacc49d6ff572b168c9b4e42280ff36e0c669111ad288b4d1fd6f"
+"sha256": "eba90176aef45d868553815b24561f606237e6954e439297f0bddf7a61c1037e"
 },
 {
 "check_prem": {
@@ -5273,7 +5182,7 @@
 "market": "KOSPI",
 "name": "조선내화",
 "path": "general",
-"sha256": "de8bb81dd933e1f105ed5e07aa7ccf9403761f950ef44828de4e514e9eae05e1",
+"sha256": "8b41665821ceb71adc1070aa1b8dc9f048b4e2afec14a8f8c227a5ab0d1c259c",
 "why": [
 "far_from_both"
 ]
@@ -5301,14 +5210,14 @@
 "q75": 0.5134027907750078
 }
 },
-"check_ps": -214620.83477563513,
+"check_ps": -213949.78303234273,
 "code": "472850",
 "hold": true,
 "kind": "evaluable",
 "market": "KOSDAQ",
 "name": "폰드그룹",
 "path": "nci",
-"sha256": "1557f98b57795a4b04fe7d2b18260ac50addc0c2af6cc873f6e80508d8a14d5f",
+"sha256": "9118e6b57f1253a1e58258bc3fa19331128ddc981dabba77188cf882b2d39b66",
 "why": [
 "bs_off_history",
 "equity_nonpositive"
