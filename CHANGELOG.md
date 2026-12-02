@@ -2,7 +2,7 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(주당가치·검증 수치)가 바뀌었는지를 적습니다.
 
-## 2.5.0 (미공개 · 2026-12-02) — 재무 추출 정정
+## 2.5.0 — 2026-12-02 · 재무 추출 정정
 
 - 반기 재무상태표의 매입채무 · 매출채권을 읽는 규칙을 고쳤습니다. 일부 회사가 공시에 쓰는 다른 표준 계정 코드와 「유동 매입채무」 같은 표기를 놓쳐 값이 0으로 들어가던 것입니다. 그래서 지난 판에서 「재무상태표 항목 확인 필요」로 보류했던 회사 대부분이 다시 계산됩니다. 공시 표기 자체가 다른 계정을 가리키는 2곳은 계속 보류합니다.
 - 감가상각비 · 무형자산상각비 · 사용권자산 상각비(D&A)를 주석에서 읽는 규칙을 고쳤습니다. 2024년 무렵부터 바뀐 주석 서식(「감가상각비에 대한 조정」 같은 줄 이름, 「영업활동현금흐름」 표)을 읽고, 관계기업의 요약재무정보 표, 전기 · 전반기 표, 반기 표의 3개월 칸, 표에 따로 적힌 단위를 구별합니다. 바뀐 값은 공시 원문과 대조했습니다.
@@ -10,7 +10,8 @@
 - 희석 점검이 「증권발행결과」 공시도 셉니다. 재무상태표 기준일 뒤에 발행한 증권이 있으면 확인 항목으로 띄웁니다(재무상태표에는 아직 없는 증권이므로).
 - 별도 재무제표로 평가하는 회사의 엑셀 모델 일부 칸(Bridge의 총차입금 출처, Forecast 제목 · 과거 비율 줄)에 「연결」이라고 적히던 것을 고쳤습니다. 평가 구조와 재무 기준 문구는 한 곳(설정의 재무 기준)에서 나옵니다.
 - 바뀌는 수: 회사 목록 통과 83 → 108, 보류 75 → 50, 제외 32 그대로(평가 대상 158곳 중 보류 비율 47.5% → 31.6%).
-- Statement extraction fixes: half-year trade payables / receivables that were read as 0, and D&A notes in the 2024 format (with summary tables of associates, prior-period tables, the 3-month column and the table's own unit told apart). A year whose D&A is far from the company's other years gets a check item (the value stays), the dilution check counts securities issue results, and separate-statement companies no longer read "consolidated" in parts of the Excel model. Company list: pass 83 → 108, on hold 75 → 50, out of scope 32.
+- 이용 안내의 「보류 사례」를 이 판에서 실제로 보류인 세방전지로 바꾸고, 사례 문장에 그 회사의 보류 사유 칩(「Peer 비교 불가 · 시장가와 3배 이상 차이」)을 그대로 적었습니다(전 사례였던 DL이앤씨는 이 판에서 통과).
+- Statement extraction fixes: half-year trade payables / receivables that were read as 0, and D&A notes in the 2024 format (with summary tables of associates, prior-period tables, the 3-month column and the table's own unit told apart). A year whose D&A is far from the company's other years gets a check item (the value stays), the dilution check counts securities issue results, and separate-statement companies no longer read "consolidated" in parts of the Excel model; the usage guide's hold example is now SEBANG GLOBAL BATTERY (DL E&C passes in this version). Company list: pass 83 → 108, on hold 75 → 50, out of scope 32.
 - 값 변화: 있음. 재무 입력이 바뀐 회사의 주당가치와 판정이 바뀝니다. 계산 규칙(예측 · 자본비용 · Peer 선정)은 그대로이며, Peer는 다시 고르지 않았습니다. 검증 결과 쪽의 홀드아웃 기록(2026-10-23 측정)과 경영권 프리미엄 집계는 그대로입니다.
 
 ## 2.4.6 — 2026-12-02 · 화면 보정

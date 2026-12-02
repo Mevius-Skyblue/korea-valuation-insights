@@ -360,11 +360,14 @@ GUIDE_START = [
         "확정 · 내보내기에서 확정하면 수식이 살아 있는 엑셀 모델과 보고서 초안, 1쪽 요약을 내려받을 수 있습니다. 주가는 넣지 않아도 됩니다.",
     ),
 ]
+# KVI2 R6-1a: the hold example must be a company the public index holds, and its sentence must quote the company's real
+# reason chips (tests/test_r6_1a.py test_7_*) - DL이앤씨 was the example until 2.5.0, where the D&A fix shows its value
+HOLD_EXAMPLE = "004490"  # 세방전지: 「Peer 비교 불가 · 시장가와 3배 이상 차이」
 GUIDE_SECS = [
     (
-        "보류 사례: DL이앤씨",
+        "보류 사례: 세방전지",
         [
-            "DL이앤씨는 자동 결과가 「보류」로 나오는 예시입니다. Peer 범위를 해석할 수 없고 DCF 주당가치와 시장가의 차이가 3배 이상이라, 대표값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 작성자 환경에서 한 결과이며 예시 주가와 무관합니다.",
+            "세방전지는 자동 결과가 「보류」로 나오는 예시입니다. 보류 사유 칩은 「Peer 비교 불가 · 시장가와 3배 이상 차이」입니다. Peer 범위를 해석할 수 없고 DCF 주당가치와 시장가의 차이가 3배 이상이라, 대표값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 작성자 환경에서 한 결과이며 예시 주가와 무관합니다.",
             "보류 화면에는 사유 칩, 원인 분해(가치 구성), Peer 선정 기록, 먼저 볼 판단이 나옵니다. 1순위 판단부터 확인하고 고친 뒤 확정하면 그 값이 대표값이 됩니다.",
             "보류는 틀린 숫자를 내는 대신 평가할 수 없다고 알리는 장치입니다. 이 사례는 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다.",
         ],
@@ -434,10 +437,11 @@ GUIDE_START_EN = [
 ]
 GUIDE_SECS_EN = [
     # KVI2 R6-0F: the company's DART English name in display form (app.wb.names), as every English screen
-    ("Hold example: DL E&C", [
-        "DL E&C is an example of an automatic result on hold. The peer range cannot be read and the DCF value per share is "
-        "more than 3x away from the market price, so the screen shows Hold and its reasons instead of a representative "
-        "value. The market check used the real close of the valuation date in the author's environment, not the example price.",
+    ("Hold example: SEBANG GLOBAL BATTERY", [
+        "SEBANG GLOBAL BATTERY is an example of an automatic result on hold. Its reason chip reads “No peer comparison · 3x "
+        "from the market price”: the peer range cannot be read and the DCF value per share is more than 3x away from the "
+        "market price, so the screen shows Hold and its reasons instead of a representative value. The market check used "
+        "the real close of the valuation date in the author's environment, not the example price.",
         "The hold screen shows the reason chips, the cause breakdown (value build-up), the peer selection record and the "
         "judgements to look at first. Check and fix the first judgement, then confirm: that value becomes the representative one.",
         "Hold says “cannot be valued” instead of giving a wrong number. The example is about this tool's checks, not an "

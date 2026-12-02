@@ -45,22 +45,31 @@ COMP = [  # (key, label key, sign shown, kind) - the waterfall rows (diagnostics
 ]
 
 
+def chip_parts(reason_texts: list, public: bool) -> list[str]:
+    """The Korean form of each hold-reason chip: today's reason sentences read as the screen reads them (text.plain_ko,
+    the public price mask) and split at ' + ' / '; '. KVI2 R6-1a: also used by the usage guide's hold example test."""
+    out = []
+    for x in reason_texts or []:
+        x = tx.plain_ko(x)
+        if public:
+            x = tx.public_mask(x)
+        out += [p.strip() for p in x.replace("; ", " + ").split(" + ") if p.strip()]
+    return out
+
+
 def reasons(c: nav.Ctx, st_: dict) -> list[tuple[str, str]]:
     """(chip label, tooltip) per hold reason. Today's reason sentences are split at ' + ' / '; ' into chips; in public mode
     a reason that uses the market price gets the R1 sentence (text.PRICE_JUDGED) as its tooltip."""
     hl = dict(st_["headline"])
     out = []
-    for x in hl.get("reasons") or []:
-        x = tx.plain_ko(x)  # split and read the Korean form; each chip is shown in the page language (KVI2 R3-10)
-        if c.mode == "public":
-            x = tx.public_mask(x)
-        for part in [p.strip() for p in x.replace("; ", " + ").split(" + ") if p.strip()]:
-            uses_price = "시장가" in part or "종가" in part
-            if uses_price:
-                tip = (t("hold.tip.price_public") if c.mode == "public" else t("hold.tip.price_pc"), t("hold.tip.no_multiple"))
-            else:
-                tip = (t("hold.tip.other"),)
-            out.append((tx.plain_words(part), " ".join(tip)))
+    # the Korean form of each chip; each chip is shown in the page language (KVI2 R3-10)
+    for part in chip_parts(hl.get("reasons") or [], c.mode == "public"):
+        uses_price = "시장가" in part or "종가" in part
+        if uses_price:
+            tip = (t("hold.tip.price_public") if c.mode == "public" else t("hold.tip.price_pc"), t("hold.tip.no_multiple"))
+        else:
+            tip = (t("hold.tip.other"),)
+        out.append((tx.plain_words(part), " ".join(tip)))
     return out or [(t("hold.banner"), t("hold.tip.other"))]
 
 
