@@ -262,10 +262,20 @@ def _draft_key(cfg: dict) -> tuple:
 
 @seam("draft_dna", key=lambda con, cfg: _draft_key(cfg), canonical=True)
 def draft_dna(con, cfg: dict):
-    """P7-B2b filled D&A of an auto draft (src/clean/dna_fill.draft_target): (wide, record)."""
+    """P7-B2b filled D&A of an auto draft (src/clean/dna_fill.draft_target): (wide, record).
+    KVI2 N2 A2: built once per unit of work (src/memo.scope) for the same config and the same inputs - the DB (con is
+    always the project DB here), the DART documents folder and its missing list (supplement text), config/p7b.yaml
+    (the default periods of the peers' ratios)."""
+    from src import memo
     from src.clean.dna_fill import draft_target
 
-    return draft_target(con, cfg)
+    raw = ROOT / "data" / "raw" / "dart" / "document.xml"
+    key = (
+        memo.content_hash(cfg),
+        memo.db_signature(),
+        memo.file_signature(raw, raw / "missing.jsonl", ROOT / "config" / "p7b.yaml"),
+    )
+    return memo.get("draft_dna", key, lambda: draft_target(con, cfg))
 
 
 @seam("bs_lines", key=lambda con, corp, fs, y, reprt: (corp, fs, y, reprt))

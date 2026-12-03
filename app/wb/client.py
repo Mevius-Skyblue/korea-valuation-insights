@@ -352,8 +352,3 @@ def url_mark() -> None:
         return
     qs = urlencode({k: v for k, v in st.query_params.to_dict().items() if k in ("p", "m", "sid", "lang") and v})
     slot.markdown(f"<div id='kvi-url' style='display:none' data-qs='{ui.esc(qs)}'></div>", unsafe_allow_html=True)
-
-
-def keys_text() -> str:
-    """The key list for the ⋯ menu."""
-    return " · ".join(f"{k} {d}" for k, d in KEYS)

@@ -175,7 +175,6 @@ def status_table() -> dict:
     return out
 
 
-STATUS_ORDER = {"통과": 0, "보류": 0, "초안 없음": 1, "제외": 2}
 PUBLIC_NO_DRAFT = "공개 배포에 이 회사의 초안이 없음(공개 범위를 정할 때 자동 평가 범위 밖) — PC 모드에서 평가"
 
 

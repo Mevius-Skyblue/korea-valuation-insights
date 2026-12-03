@@ -13,9 +13,8 @@ import streamlit as st
 
 from app.wb import components as ui
 from app.wb import fmt as F
-from app.wb import kit, nav, shell
+from app.wb import kit, nav
 from app.wb import model as M
-from app.wb import text as tx
 from app.wb.i18n import t, tn
 
 LAB = {

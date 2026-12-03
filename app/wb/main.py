@@ -183,7 +183,6 @@ def _body(c: nav.Ctx, ph=None) -> None:
     ui.footer(c.mode, M.AS_OF)
 
 
-V4_PAGES = ("assume", "export")  # pages that draw their own head
 TAB_V4 = ("dcf", "rel", "premium", "fin", "events", "history")  # KVI2 R3-4: the shared v4 head (workhead.top)
 
 

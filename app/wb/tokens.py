@@ -121,7 +121,6 @@ V4 = {
     "logo_3": "#C2410C",
 }
 FONT = "Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif"
-V4_WEIGHTS = (400, 500, 700)  # KVI2 R3-1 D2: 700 = Pretendard-Bold.subset.woff (app/static)
 # 1.2 type: (size px, weight)
 V4_TYPE = {
     "title": (18, 700),

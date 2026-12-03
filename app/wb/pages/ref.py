@@ -759,9 +759,6 @@ def _known(v: dict, title: str = "") -> None:
         )
 
 
-from app.wb.limits import LEAD as LIMITS_LEAD  # noqa: E402 - KVI2 R3-6: one source with KNOWN_ISSUES.md
-
-
 def _limits(c: nav.Ctx) -> None:
     """The last section 「한계점」 of 평가 방법 (KVI2 R3-9; R3-6 2-2 made it a page of its own): the current limits only, in
     four groups, each item 「무엇이 안 되나 → 영향 → 대응」 (app/wb/limits.py, also KNOWN_ISSUES.md - one source). The full

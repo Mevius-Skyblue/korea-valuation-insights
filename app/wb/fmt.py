@@ -94,11 +94,6 @@ def days(v) -> str:
     return f"{float(v):,.1f}일" if ok(v) else NA
 
 
-def ratio_text(v) -> str:
-    """DCF ÷ market price as '×1.23'."""
-    return f"×{float(v):,.2f}" if ok(v) else NA
-
-
 # ---------------------------------------------------------------- P7-U1 table formats (config/p7u.yaml number_format)
 MINUS = "−"
 
@@ -116,11 +111,6 @@ def amt(v, mn: bool = False, paren: bool = True) -> str:
 
 def unit(mn: bool = False) -> str:
     return "백만원" if mn else "억원"
-
-
-def amt_u(v, mn: bool = False) -> str:
-    """amt with its unit (억 or 백만 after the number)."""
-    return NA if not ok(v) else amt(v, mn) + ("백만" if mn else "억")
 
 
 def won0(v, paren: bool = False) -> str:
@@ -170,18 +160,11 @@ def pct_signed(v, d: int = 1) -> str:
 
 
 def kst(at, clock: bool = False) -> str:
-    """P7-U3 U3-2c: a time written by the server ('YYYY-MM-DDTHH:MM:SS', naive = the server's local clock, UTC on the
-    public deployment) as Korean time: 'YYYY-MM-DD HH:MM', or 'HH:MM' with clock=True."""
-    from datetime import datetime, timedelta, timezone
+    """P7-U3 U3-2c: a time written by the server as Korean time ('YYYY-MM-DD HH:MM', or 'HH:MM' with clock=True).
+    KVI2 N2 C3: one function for the screen and the outputs (src/workbench/display.kst)."""
+    from src.workbench.display import kst as _kst
 
-    if not at:
-        return ""
-    try:
-        d = datetime.fromisoformat(str(at))
-    except ValueError:
-        return str(at)
-    d = (d if d.tzinfo else d.astimezone()).astimezone(timezone(timedelta(hours=9)))
-    return d.strftime("%H:%M" if clock else "%Y-%m-%d %H:%M")
+    return _kst(at, clock)
 
 
 # ---------------------------------------------------------------- KVI2 R2 language-aware formats (spec 3절·4절)

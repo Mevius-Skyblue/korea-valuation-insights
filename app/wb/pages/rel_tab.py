@@ -19,7 +19,6 @@ from app.wb import values as V
 from app.wb.i18n import t
 
 ORDER = ["EV/EBITDA", "PER", "EV/Sales", "PBR"]
-METRIC = {"EV/EBITDA": "EBITDA", "PER": "지배순이익", "EV/Sales": "매출", "PBR": "지배지분"}
 METRIC_KEY = {"EV/EBITDA": "rel.metric.ebitda", "PER": "rel.metric.ni", "EV/Sales": "rel.metric.sales", "PBR": "rel.metric.eq"}
 # P7-U5 U5-1: the same formulas as METHODOLOGY A4 (U4-F1) and src/valuation/company_report.py (the screen shows the
 # dictionary text rel.foot, which is this string in Korean - tests/test_r3_4_rel.py checks they are equal)

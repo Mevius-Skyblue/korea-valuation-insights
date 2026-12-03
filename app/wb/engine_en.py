@@ -879,11 +879,6 @@ def _title_word(s: str) -> bool:
     return bool(_TITLE_WORDS.search(_strip_parens(_TITLE_TAG.sub("", s)))) or "공시)" in s
 
 
-def is_filing_title(s: str) -> bool:
-    """A DART filing title (「[기재정정]최대주주변경」, 「반기보고서 (2026.06)」, 「권리락   (무상증자)」)."""
-    return _title_shaped(s) and _title_word(s)
-
-
 def _filing_titles(s: str) -> bool:
     """One filing title, or a '; ' list of them (every part title-shaped, at least one with a title word)."""
     parts = [p for p in _split(s, "; ") if p.strip()]

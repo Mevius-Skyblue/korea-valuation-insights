@@ -17,7 +17,7 @@ Nothing here changes a value: '반영' means a person adjusts the assumptions or
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date
 from functools import lru_cache
 
 from src import yamlio
@@ -277,7 +277,3 @@ def report_rows(cfg: dict, s: dict) -> list[dict]:
                     }
                 )
     return out
-
-
-def now_stamp() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M")

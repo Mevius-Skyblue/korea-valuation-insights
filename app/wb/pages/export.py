@@ -25,8 +25,6 @@ MIME = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".pdf": "application/pdf",
 }
-PUBLIC_WAIT = "공개 서버(무료)에서는 엑셀·보고서까지 1~2분 걸릴 수 있습니다."  # P7-U5 U5-8 (ex.public_wait)
-DEPLOY_TIP = "엑셀 수식으로 다시 계산한 값과 엔진 값이 같은지 대조한 결과"  # (ex.deploy_tip)
 MEMOS = [
     ("method", "평가방법 선택 근거·채택·가중치", "DCF 채택 이유, 상대가치·경영권 거래의 역할"),
     ("norm", "정상화 조정 (비경상 손익)", "과거 이익의 일회성 손익·영업 외 항목 처리"),
@@ -782,7 +780,6 @@ def version_compare(c: nav.Ctx) -> None:
         pa, pb = M.result(c.o, s, c.mode, base).get("per_share"), M.result(c.o, s, c.mode).get("per_share")
     except M.NeedInput:
         pa = pb = None
-    from app.wb import text as tx
 
     from app.wb.pages import assume_tab as AT
     from app.wb.pages import judge as J

@@ -60,19 +60,21 @@ def debt_at(con, corp: str, year: int, period: str, fs_div: str | None = None) -
 
 
 def mktcap_at(con, stock_code: str, date: str) -> int | None:
-    # bonus-issue windows use the corrected market cap (P3-B); mktcap_fix may not exist in an old DB
-    has_fix = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'mktcap_fix'").fetchone()[0]
-    if has_fix:
+    # bonus-issue windows use the corrected market cap (P3-B); mktcap_fix may not exist in an old DB.
+    # KVI2 N2 A2: the old table check scanned information_schema on every call (2,311 tables: 0.1-0.4 s, most of a first
+    # draft's beta stage); now the query itself tells - a missing mktcap_fix raises CatalogException -> the plain query
+    try:
         r = con.execute(
             """SELECT coalesce(f.mktcap_fix, d.mktcap) FROM price_daily d LEFT JOIN mktcap_fix f
                            ON f.stock_code = d.stock_code AND f.bas_dd = d.bas_dd
                            WHERE d.stock_code=? AND d.bas_dd<=? ORDER BY d.bas_dd DESC LIMIT 1""",
             [stock_code, date],
         ).fetchone()
-        return int(r[0]) if r else None
-    r = con.execute(
-        """SELECT mktcap FROM price_daily WHERE stock_code=? AND bas_dd<=? ORDER BY bas_dd DESC LIMIT 1""", [stock_code, date]
-    ).fetchone()
+    except duckdb.CatalogException:
+        r = con.execute(
+            """SELECT mktcap FROM price_daily WHERE stock_code=? AND bas_dd<=? ORDER BY bas_dd DESC LIMIT 1""",
+            [stock_code, date],
+        ).fetchone()
     return int(r[0]) if r else None
 
 

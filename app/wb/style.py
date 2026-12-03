@@ -17,7 +17,6 @@ from app.wb.tokens import FONT as _FONT
 
 T = COLOR  # the current screens' colours (app/wb/tokens.py; KVI2 R2 moved them there, values unchanged)
 FONT_WORK = _FONT
-FONT_SERIF = FONT_WORK  # P7-U1: one family (no web font from another host)
 
 # text / background pairs used on the screen (checked for WCAG AA in tests/test_p7c2.py)
 CONTRAST_PAIRS = [

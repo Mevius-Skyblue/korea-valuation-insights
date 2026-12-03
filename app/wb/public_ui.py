@@ -329,7 +329,7 @@ def _calc_body(back: str | None = None) -> None:
     import pandas as pd
 
     from app.lib.calc import DEFAULTS, calculate
-    from app.lib.common import DART, load, md, meta, pct
+    from app.lib.common import DART, load, meta, pct
     from app.wb import components as ui
     from app.wb import kit
     from app.wb import workhead as W

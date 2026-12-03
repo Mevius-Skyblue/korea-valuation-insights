@@ -101,23 +101,9 @@ def _ps(c: nav.Ctx, v):
         return None
 
 
-# P7-U5 U5-5: what the number on the right of a judgement is (src/pipeline/diagnose.py impacts -> rank_review)
-IMPACT_HEAD = "주당 영향(원)"
-IMPACT_TIP = (
-    "주당 영향(원): 자동 초안(v0) 기준, 이 항목의 대안 중 주당가치를 가장 크게 바꾸는 값을 골랐을 때의 Base 주당가치 변화"
-    "(시나리오 Base·SRP 기본 열). 시나리오 폭은 지금 폭에서 Bear − Base와 Bull − Base 중 큰 쪽(Base 자체는 안 바뀜). "
-    "정상 이익률은 이익률 경로 전체를 대안만큼 옮긴 값이라 후보 버튼(출발 이익률만 바꿈)의 '반영 후 주당'과 다를 수 있음. "
-    "처리한 뒤에도 다시 계산하지 않는 순위용 값 — 지금 버전 기준 결과는 후보 버튼의 주당"
-)
-
-
 def _impact(r: dict) -> str:
     imp = r.get("impact")
     return F.signed(imp) if F.ok(imp) else "—"
-
-
-def impact_head() -> str:
-    return f"<span class='wb-term' title='{ui.attr(IMPACT_TIP)}'>{IMPACT_HEAD} ⓘ</span>"
 
 
 def _keep_rest(sid: str, ids: list[str]) -> None:

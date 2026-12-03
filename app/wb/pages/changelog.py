@@ -18,10 +18,8 @@ from app.wb.i18n import t
 
 
 def render(c=None) -> None:
-    from app.wb import main
+    from app.wb import main, style
     from app.wb import workhead as W
-
-    from app.wb import style
 
     # KVI2 R3-10 (1-B 4): the same page frame as the other menu pages (the kit page frame started the body at 325 px)
     style.inject("work")

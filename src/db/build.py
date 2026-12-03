@@ -55,6 +55,24 @@ def _reset(con, table: str) -> None:
     con.execute(stmt)
 
 
+def insert_frame(con, table: str, df) -> None:
+    """Put a DataFrame into a table made by _reset: the table's own columns only, object-column NaN -> None so DuckDB
+    casts dates / None itself. KVI2 N2 C3: the one copy of what three premium loaders each wrote (p2b2_build,
+    p2c_calc, terms_load)."""
+    import pandas as pd
+
+    cols = [c[0] for c in con.execute(f"DESCRIBE {table}").fetchall()]
+    df = df[[c for c in cols if c in df.columns]].copy()
+    for c in df.columns:
+        if df[c].dtype == object:
+            df[c] = df[c].where(pd.notna(df[c]), None)
+    con.register("tmp_df", df)
+    try:
+        con.execute(f"INSERT INTO {table} BY NAME SELECT * FROM tmp_df")
+    finally:
+        con.unregister("tmp_df")
+
+
 # ---------------------------------------------------------------- corp_master
 
 

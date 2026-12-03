@@ -10,7 +10,7 @@ Checks     check list and the master check (all OK -> OK). INFO rows compare wit
 
 from __future__ import annotations
 
-from src.excel.context import Ctx
+from src.excel.context import CALC_SHEETS, Ctx
 from src.excel.writer import a1, col
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 
@@ -915,19 +915,8 @@ def checks(c: Ctx):
             "1",
             note="P4-X: 우선주 가격 차이로 정확히 1은 아님. 단위 오류면 100만 배",
         )
-    err_sheets = [
-        "Cover",
-        "Forecast",
-        "WACC",
-        "DCF",
-        "Bridge",
-        "Peers",
-        "Premium",
-        "Scenarios",
-        "Scen_Calc",
-        "Football",
-        "Convergence",
-    ]
+    # KVI2 N2 C3: the sheet names come from one list (context.CALC_SHEETS; same names, same order as the old copy)
+    err_sheets = ["Cover"] + [s for s in CALC_SHEETS if s != "Checks"]
     # D3-F1: ISERROR(range)*1, not --ISERROR(range): the second counts 0 in the `formulas` recalculation (Excel counts
     # both), so these checks were blind in the engine reconciliation
     for sh in err_sheets:

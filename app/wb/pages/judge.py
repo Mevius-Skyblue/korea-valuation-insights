@@ -247,7 +247,6 @@ def move(sid: str, ids: list[str], step: int, pending: list[str] | None = None) 
 
 
 def head(c: nav.Ctx, rows: list[dict]) -> None:
-    from app.wb import shell
 
     n = counts(c, rows)
     from app.wb import workhead as W
