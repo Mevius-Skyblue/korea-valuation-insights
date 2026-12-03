@@ -8,13 +8,15 @@ itself). The logo + name that stood above the title is the left menu's brand now
 
 from __future__ import annotations
 
+import re
+
 import streamlit as st
 
 from app.wb import components as ui
 from app.wb import kit, version
 from app.wb import model as M
 from app.wb import tokens as K
-from app.wb.i18n import t
+from app.wb.i18n import lang, t
 
 
 def render(c=None) -> None:
@@ -38,9 +40,24 @@ def render(c=None) -> None:
                 st.info(t("changelog.missing"))
             else:
                 body = text.split("\n", 1)[1] if text.startswith("# ") else text  # the page has its own title
+                if lang() == "ko":
+                    body = ko_lines(body)  # KVI2 R6-S 2: a release's English summary line stays on the English page
                 with st.container(key="log_body"):
                     st.markdown(body.replace("~", "\\~"))  # '~' would strike through (P6-B1)
         ui.footer((c.mode if c is not None else "public"), M.AS_OF)  # KVI2 R3-10 (1-B 6): one footer frame
+
+
+LIST_LINE = re.compile(r"^\s*[-*] ")
+HANGUL = re.compile(r"[가-힣]")
+
+
+def ko_lines(body: str) -> str:
+    """KVI2 R6-S 2: the Korean page without the list lines that have no Hangul at all.
+
+    A release in CHANGELOG.md carries one English summary line next to its Korean lines (「- Code clean-up: …」); the
+    Korean page shows only the Korean ones. Only whole list lines go - headings, the version rule and any line with one
+    Hangul letter stay; the file itself is not changed (the English page shows it as it is)."""
+    return "\n".join(ln for ln in body.split("\n") if not (LIST_LINE.match(ln) and not HANGUL.search(ln)))
 
 
 def css() -> str:

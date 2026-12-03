@@ -86,6 +86,13 @@ def dart_en(code: str) -> str:
     return display_en(_names().get(str(code), {}).get("en"))
 
 
+def joined_form(alias: str, dart: str) -> bool:
+    """KVI2 R6-S (item 5): True when the DART name is only the alias written together (「BIONEERCORPORATION」 for 「BIONEER」,
+    「HYUNDAIMARINE&FIREINSURANCE」 for 「HYUNDAI MARINE & FIRE INSURANCE」) - the menu card then skips that second line."""
+    a, d = (re.sub(r"[^A-Za-z]", "", x or "").upper() for x in (alias, dart))
+    return bool(a) and d.startswith(a) and " " not in str(dart or "").strip()
+
+
 def aliases(code: str) -> list[str]:
     return list(_names().get(str(code), {}).get("aliases") or [])
 

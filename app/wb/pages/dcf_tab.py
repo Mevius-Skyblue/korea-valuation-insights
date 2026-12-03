@@ -439,7 +439,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
                     "dcf.br.judge_line",
                     item=_eng(c, j["item"]),
                     impact=F.signed(j.get("impact")),
-                    alt=_eng(c, j.get("alternative") or ""),
+                    alt=tx.alt_body(_eng(c, j.get("alternative") or "")),  # KVI2 R6-S 3
                 )
                 st.markdown(f"<p class='wb-kpi-note'>{ui.esc(line)}</p>", unsafe_allow_html=True)
     if c.mode == "public" and (o.subs or getattr(o, "assocs", []) or o.prefs):

@@ -484,7 +484,7 @@ def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
         n_, it, cd_, im, stt = st.columns([0.3, 2.1, 4.3, 1.4, 1.3], vertical_alignment="center")  # KVI2 R3-10 (1-B 24)
         n_.markdown(f'<span class="kv-jn">{r.get("rank") or i}</span>', unsafe_allow_html=True)
         it.markdown(
-            f'<span class="kv-ji">{kit.tip_wrap(kit.esc(str(r["item"])[:60]), (r.get("detail") or "") + " · " + str(r["category"]))}</span>',
+            f'<span class="kv-ji">{kit.tip_wrap(kit.esc(tx.item_cut(r["item"])), (r.get("detail") or "") + " · " + str(r["category"]))}</span>',
             unsafe_allow_html=True,
         )
         with cd_:
@@ -862,4 +862,27 @@ def css() -> str:
   .st-key-wjrow > div > div > div[data-testid="stColumn"]:first-child {{ display: none !important; }}
   .st-key-jcatsel {{ display: block; }}
 }}
+""" + TABLE_FIT
+
+
+# KVI2 R6-S (item 7, fixes F1 - user decision 2026-12-03: Korean too): wider than the stacked layout (> 1100) the middle card
+# can be narrower than the table's 700 px floor (569 px at 1280, 669 px at 1440), so 「Impact (KRW)」 / 「주당 영향」 and
+# 「Status」 / 「상태」 sat behind the box's scroll. The head and rows fit the card instead: grid tracks may shrink below their
+# words (minmax 0), head words and long candidate chips wrap, the impact bar gets shorter. Phones keep the scroll box.
+TABLE_FIT = """
+@media (min-width: 1101px) {
+  .st-key-wjtable div { min-width: 0 !important; }  /* Streamlit gives the element / layout wrappers a fit-content floor */
+  .kv-jh2 { grid-template-columns: minmax(0, 0.3fr) minmax(0, 2.1fr) minmax(0, 4.3fr) minmax(0, 1.4fr) minmax(0, 1.3fr) !important; }
+  .kv-jh2 > span { white-space: normal !important; overflow-wrap: break-word; }
+  .st-key-wjtable [class*="st-key-jc_f_"] button p { white-space: normal !important; }
+  .st-key-wjtable .kv-imp { gap: 6px; }
+  .st-key-wjtable .kv-imp .bar { width: 28px; flex: 0 1 28px; }
+  .st-key-wjtable .kv-imp b { min-width: 0; }
+}
+@media (min-width: 1101px) and (max-width: 1365px) {
+  /* an opened row at 1280: the field name above, the input and 「적용」 together on the full row below (the R6-0G
+     max-content input column was wider than the card); 1440 keeps the R6-0G one-row layout */
+  .st-key-wjtable [class*="st-key-kvjdrow_"] [data-testid="stHorizontalBlock"]:not([class*="st-key-kvjdin_"]) { flex-wrap: wrap !important; }
+  .st-key-wjtable [class*="st-key-kvjdrow_"] [data-testid="stColumn"] { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; }
+}
 """

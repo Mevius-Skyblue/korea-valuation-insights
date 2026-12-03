@@ -224,7 +224,7 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     en_name = suggest.english(s["code"]) if lang() == "en" else ""  # KVI2 R3-10 (section 3): English screens only
     # KVI2 R6-0G: an alias title (「UNISEM」) keeps the DART name in the small line: 「UNION SEMICONDUCTOR EQUIPMENT · 유니셈」
     dart_ = suggest.dart_en(s["code"]) if en_name else ""
-    dart_ = dart_ if dart_ and dart_ != en_name else ""
+    dart_ = dart_ if dart_ and dart_ != en_name and not suggest.joined_form(en_name, dart_) else ""  # R6-S 5
     # the DART name gets a line of its own (the R6-0G check saw 「UNION SEMICOND…」 hide 「· 유니셈」 on one line)
     sub_line = s["name"]
     sh = o.ctx.c.market["shares_out"]  # the company facts that were the old search box's tooltip (P7-U1 h1)

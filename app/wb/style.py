@@ -467,7 +467,9 @@ html, section.stMain, [data-testid="stMain"] {{ scrollbar-gutter: stable; }}
 .kv-ptitle {{ padding-top: 8px; }}
 /* KVI2 R3-10F (text_fit, opened rows): the 가정·판단 table's minimum (700 px) was wider than its column at 1440 (~670 px),
    so it scrolled even on a desktop and cut 「Apply」; 640 px fits there, narrower screens scroll with the edge shadow */
-.stApp .st-key-wjtable > div {{ min-width: 640px !important; }}
+/* KVI2 R6-S (item 7, fixes F1): above the stacked layout (> 1100 px) the table fits its card instead (judge.TABLE_FIT); the
+   640 px floor + scroll stays for the stacked layout and phones */
+@media (max-width: 1100px) {{ .stApp .st-key-wjtable > div {{ min-width: 640px !important; }} }}
 /* the row's own buttons wrap instead of 「Undo sel…」 · 「Ap…」 */
 [class*="st-key-ju_f_"] button, [class*="st-key-jd_f_"] button, [class*="st-key-jk_f_"] button {{ height: auto !important; min-height: 38px; }}
 [class*="st-key-ju_f_"] button p, [class*="st-key-jd_f_"] button p, [class*="st-key-jk_f_"] button p {{

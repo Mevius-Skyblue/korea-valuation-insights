@@ -450,7 +450,7 @@ KO = {
     "hold.top1_tip": "1순위: {cat} · {item}",
     "hold.top.title": "먼저 볼 판단",
     "hold.c.title": "원인 분해 — 주주가치가 어디서 나오나",
-    "hold.c.tip": "보류 전 계산값의 구성(엔진 진단 composition). 막대는 앞 줄에서 이어지는 누적 위치입니다.",
+    "hold.c.tip": "보류 전 계산값의 구성입니다. 막대는 앞 줄에서 이어지는 누적 위치입니다.",  # KVI2 R6-S 1: no English word
     "hold.c.explicit": "명시 기간 FCF",
     "hold.c.tv": "영구가치",
     "hold.c.ev": "기업가치",

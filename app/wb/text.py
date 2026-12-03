@@ -229,6 +229,42 @@ from src.workbench.display import plain_words as plain_ko  # noqa: E402
 
 HANGUL = re.compile(r"[가-힣]")
 
+# KVI2 R6-S 3: a stored alternative can start with its own 「후보: 」 head (diagnose.dna_alarm) while the screens put the
+# label 「자동 진단 대안: 」 in front - the screen drops that second head (the stored text is unchanged)
+ALT_HEAD = re.compile(r"^\s*(?:후보|Candidate|Option)\s*:\s*", re.I)
+# KVI2 R6-S 4: 「증권발행결과」 filings count rights issues too, not only CB / BW / EB - the Korean screens say so
+# (the English form is in app/wb/engine_en.py); the stored judgement text is unchanged
+ISSUE_RESULT = ("증권발행결과", "증권 발행 결과(유상증자 · 사채 포함)")
+
+
+def alt_body(s) -> str:
+    """The alternative after the screen label: without a leading 「후보: 」 / 'Candidate:' head."""
+    return ALT_HEAD.sub("", str(s or ""), count=1)
+
+
+def issue_ko(s):
+    """Korean screens: 「증권발행결과」 -> 「증권 발행 결과(유상증자 · 사채 포함)」 (any other value unchanged)."""
+    return s.replace(*ISSUE_RESULT) if isinstance(s, str) and ISSUE_RESULT[0] in s else s
+
+
+
+
+ISSUE_EN = "securities issue result"  # the English of 증권발행결과 (engine_en)
+
+
+def item_cut(s, n: int = 60) -> str:
+    """A judgement item cut to n characters for a table cell (R3-10). KVI2 R6-S 4: the ' · ' part that holds the
+    issue-result words is shown whole (Korean 「증권 발행 결과(유상증자 · 사채 포함) …」, English '… securities issue result
+    filings (share and bond issues)'), so the longer wording never cuts them off or pushes earlier stored words out."""
+    s = str(s or "")
+    cut = n
+    for w in (ISSUE_RESULT[1], ISSUE_EN):
+        i = s.find(w)
+        if i >= 0:
+            j = s.find(" · ", i + len(w))  # the part ends at the next separator (or the end)
+            cut = max(cut, len(s) if j < 0 else j)
+    return s[:cut]
+
 
 def _en_page() -> bool:
     from app.wb.i18n import lang
@@ -242,7 +278,7 @@ def plain_words(s):
     check, tests/test_r3_10.py, finds such a line). The public-price note is added in the page's language."""
     k = plain_ko(s)
     if not isinstance(k, str) or not _en_page():
-        return k
+        return issue_ko(k)  # KVI2 R6-S 4
     from app.wb import engine_en
 
     if not HANGUL.search(k):  # KVI2 R3-10F (item 13): units in a text without Korean too (「±1%p」 -> 「±1pp」)
@@ -301,7 +337,7 @@ def jname(s):
     """A judgement text on the screen: the R3-9 names on Korean screens (display.name); on English screens the English of
     that same name (app/wb/engine_en.en_name, KVI2 R3-10) - never the old Korean name."""
     if not _en_page():
-        return name(s)
+        return issue_ko(name(s))  # KVI2 R6-S 4
     if not isinstance(s, str) or not HANGUL.search(name(s) or ""):
         return name(s)
     from app.wb import engine_en

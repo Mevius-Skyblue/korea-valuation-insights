@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/036200_20260930_001/v1_public/valuation_036200_036200_20260930_001v1p.yaml",
- "started": "2026-12-01T11:04:52",
+ "started": "2026-12-03T13:11:08",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 1.6
+   "sec": 1.4
   },
   "first_draft": {
    "ok": true,
@@ -12,26 +12,26 @@
   },
   "excel": {
    "ok": true,
-   "sec": 73.2
+   "sec": 63.6
   },
   "report": {
    "ok": true,
-   "sec": 1.7
+   "sec": 1.8
   },
   "report_check": {
    "ok": true,
-   "sec": 0.6
+   "sec": 0.7
   }
  },
  "errors": [],
  "timing": {
-  "engine": 1.6,
+  "engine": 1.41,
   "first_draft": 0.02,
-  "excel": 73.18,
-  "excel_build": 16.58,
-  "excel_reconcile": 56.6,
-  "report": 1.69,
-  "report_check": 0.57
+  "excel": 63.57,
+  "excel_build": 14.07,
+  "excel_reconcile": 49.49,
+  "report": 1.78,
+  "report_check": 0.73
  },
  "fast": false,
  "code": "036200",
@@ -133,22 +133,22 @@
   ]
  },
  "values": {
-  "per_share_base_srp0": 6283.193634259337,
+  "per_share_base_srp0": 6348.7581782700045,
   "wacc_base_srp0": 0.1189526032239875,
   "ronic": 0.1189526032239875,
-  "tv_share": 0.4948615812826809,
-  "ev930_mn": 118846.7086946353,
+  "tv_share": 0.4869591842333034,
+  "ev930_mn": 120775.3587961739,
   "close": 20000.0,
   "grid": {
-   "pessimistic|SRP0%": 4691.380095525581,
-   "pessimistic|SRP1%": 4305.660068987227,
-   "pessimistic|SRP2%": 3982.2767592826267,
-   "base|SRP0%": 6283.193634259337,
-   "base|SRP1%": 5763.295620696118,
-   "base|SRP2%": 5325.210821878997,
-   "optimistic|SRP0%": 8014.795986412213,
-   "optimistic|SRP1%": 7349.06491518992,
-   "optimistic|SRP2%": 6786.3100522705045
+   "pessimistic|SRP0%": 4754.14998144981,
+   "pessimistic|SRP1%": 4366.97203764973,
+   "pessimistic|SRP2%": 4042.19152526653,
+   "base|SRP0%": 6348.7581782700045,
+   "base|SRP1%": 5827.332994960315,
+   "base|SRP2%": 5387.7846705067195,
+   "optimistic|SRP0%": 8083.232016817419,
+   "optimistic|SRP1%": 7415.902269644988,
+   "optimistic|SRP2%": 6851.615401791824
   },
   "beta_u": 0.966807811708803,
   "kd": 0.055630000000000006,
@@ -161,7 +161,7 @@
   "premium_method": "neighbours",
   "relative_median_ps": {
    "EV/Sales": 12656.084998032877,
-   "EV/EBITDA": 6391.25481996212,
+   "EV/EBITDA": 6670.284998463538,
    "PER": 6817.13001586491,
    "PBR": 12524.18048900947
   },
@@ -211,7 +211,7 @@
    "combos": 9,
    "bad_combos": [],
    "other_bad": [],
-   "max_per_share_diff": 4.547473508864641e-11,
+   "max_per_share_diff": 4.638422979041934e-11,
    "nm_ratio_cells": 0,
    "formula_errors": 0,
    "hardcoded": 0,
@@ -353,14 +353,14 @@
  ],
  "diagnostics": {
   "signals": {
-   "dcf": 6283.193634259337,
+   "dcf": 6348.7581782700045,
    "peer_basis": "EV/EBITDA",
-   "q25": 5090.621453425906,
-   "q75": 7116.732576955396,
-   "peer_median": 6391.25481996212,
+   "q25": 5306.501402745332,
+   "q75": 7440.125037306224,
+   "peer_median": 6670.284998463538,
    "peer_n": 8,
    "price": 20000.0,
-   "ratio_market": 0.3141596817129669,
+   "ratio_market": 0.3174379089135002,
    "light_peer": "초록",
    "light_market": "빨강",
    "light": "빨강",
@@ -368,34 +368,34 @@
    "peer_invalid": []
   },
   "reverse": {
-   "target": 6391.25481996212,
+   "target": 6670.284998463538,
    "basis": "EV/EBITDA",
-   "margin": 0.05484556279624331,
+   "margin": 0.057493468834695374,
    "margin_base": 0.053505928262515545,
-   "start_growth": 0.11130632720468492,
+   "start_growth": 0.1817888304138605,
    "start_growth_base": 0.067855882642325,
-   "wacc": 0.11713206612242966,
+   "wacc": 0.11372483452195314,
    "wacc_base": 0.1189526032239875,
-   "max_abs_error": 2.7284841053187847e-12
+   "max_abs_error": 4.547473508864641e-12
   },
   "composition": {
-   "ev": 118846.7086946353,
+   "ev": 120775.3587961739,
    "tv": 58812.67019486937,
-   "explicit": 60034.03849976595,
+   "explicit": 61962.68860130454,
    "cash_like": 62197.645863000005,
    "non_operating": 12011.071574,
    "debt": -8051.462528999999,
    "nci": -177.206648,
-   "equity": 184826.7569546353
+   "equity": 186755.4070561739
   },
   "composition_share": {
-   "ev": 0.6430167939580608,
-   "tv": 0.3182043074494058,
-   "explicit": 0.3248124865086551,
-   "cash_like": 0.3365186236442274,
-   "non_operating": 0.06498556687302613,
-   "debt": -0.04356221286172427,
-   "nci": -0.000958771613589987
+   "ev": 0.6467034111619915,
+   "tv": 0.31491816554033797,
+   "explicit": 0.3317852456216535,
+   "cash_like": 0.33304334714277734,
+   "non_operating": 0.06431445152421857,
+   "debt": -0.043112339588530425,
+   "nci": -0.000948870240456804
   },
   "anomalies": [
    {
@@ -426,13 +426,13 @@
     "key": "terminal_heavy",
     "text": "영구가치 비중 > 75% 또는 < 0%",
     "on": false,
-    "value": 0.4948615812826809
+    "value": 0.4869591842333034
    },
    {
     "key": "bridge_heavy",
     "text": "브리지 항목 하나의 절댓값 > 주식가치의 50%",
     "on": false,
-    "value": 0.3365186236442274
+    "value": 0.33304334714277734
    },
    {
     "key": "negative_equity_scenario",
@@ -446,22 +446,22 @@
     "id": "ex_loss_3y",
     "label": "손실 연도 제외 3년 평균(FY2023~2025 중 영업이익 > 0인 해)",
     "margin": 0.053505928262515545,
-    "per_share": 6283.193634259337,
+    "per_share": 6348.7581782700045,
     "diff": 0.0
    },
    {
     "id": "median_5y",
     "label": "5년 중앙값(FY2021~2025)",
     "margin": 0.07491254735451337,
-    "per_share": 8005.857484993916,
-    "diff": 1722.6638507345788
+    "per_share": 8071.4220290045805,
+    "diff": 1722.663850734576
    },
    {
     "id": "peer_median",
     "label": "피어 LTM 영업이익률 중앙값(포함 피어)",
     "margin": 0.14949342410730082,
-    "per_share": 14000.835624036281,
-    "diff": 7717.641989776944
+    "per_share": 14066.400168046943,
+    "diff": 7717.641989776938
    }
   ],
   "sensitivities": {
@@ -475,7 +475,7 @@
      }
     ],
     "operating_cash": 0.88,
-    "per_share": 6283.163718621097,
+    "per_share": 6348.728262631764,
     "diff": -0.029915638240113316
    },
    "nci": {
@@ -483,25 +483,25 @@
     "total_equity": 252898.449519,
     "share_book": 0.0007007027853948415,
     "peer_pbr": 1.4577799351609002,
-    "a_per_share": 6284.810909540782,
-    "b_per_share": 6280.435900316189,
-    "a_diff": 1.6172752814443714,
+    "a_per_share": 6350.3295122928375,
+    "b_per_share": 6346.000444326856,
+    "a_diff": 1.571334022832788,
     "b_diff": -2.7577339431478896
    }
   },
   "v1": {
-   "per_share": 3462.0411310219006,
-   "tv_share": 0.8381167560517347,
+   "per_share": 3524.9761803429383,
+   "tv_share": 0.7969719217528961,
    "signals": {
-    "dcf": 3462.0411310219006,
+    "dcf": 3524.9761803429383,
     "peer_basis": "EV/EBITDA",
-    "q25": 5090.621453425906,
-    "q75": 7116.732576955396,
-    "peer_median": 6391.25481996212,
+    "q25": 5306.501402745332,
+    "q75": 7440.125037306224,
+    "peer_median": 6670.284998463538,
     "peer_n": 8,
     "price": 20000.0,
-    "ratio_market": 0.17310205655109503,
-    "light_peer": "노랑",
+    "ratio_market": 0.1762488090171469,
+    "light_peer": "빨강",
     "light_market": "빨강",
     "light": "빨강",
     "peer_valid": true,
@@ -572,7 +572,7 @@
    {
     "year": 2025,
     "period": "FY",
-    "total": 1869.327385,
+    "total": 2898.344263,
     "source": "원문/XBRL",
     "estimated": false
    },
@@ -586,7 +586,7 @@
    {
     "year": 2026,
     "period": "H1",
-    "total": 953.01586,
+    "total": 1493.853839,
     "source": "원문/XBRL",
     "estimated": false
    }
@@ -609,6 +609,8 @@
    "years": 3,
    "stock_option_n": 0,
    "convertible_n": 0,
+   "issue_result_n": 0,
+   "issue_after_bs_n": 0,
    "recent": [],
    "item": null
   }
@@ -619,17 +621,17 @@
     "category": "비경상 손익",
     "detail": "FY2024 세전이익 − 영업이익 = 81억(영업이익 100억의 30% 초과): 영업외 손익 확인",
     "item": "정상화 조정 필요 여부",
-    "impact": 7717.641989776944,
+    "impact": 7717.641989776938,
     "alternative": "정상 이익률 피어 LTM 영업이익률 중앙값(포함 피어) 14.95%(기본 5.35%)",
     "rank": 1,
     "top5": true,
-    "impact_pct": 1.228299243826615
+    "impact_pct": 1.2156144198706818
    },
    {
     "category": "이익률 수렴",
     "item": "피어 쪽 수렴 비율",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": -2900.261946352231,
+    "impact": -2900.2619463522324,
     "alternative": "수렴 비율 0%(기본 50%, 피어 이익률 중앙값 14.9% 쪽)",
     "cands": [
      {
@@ -645,24 +647,24 @@
     ],
     "rank": 2,
     "top5": true,
-    "impact_pct": -0.461590413279395
+    "impact_pct": -0.45682350231561897
    },
    {
     "category": "기본 경로",
     "item": "기본 경로 v1(대안)",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": -2821.1525032374366,
+    "impact": -2823.781997927066,
     "alternative": "기본 경로 v1(3년 평균 이익률 5.35%, 매출 CAGR 4.91%)",
     "rank": 3,
     "top5": true,
-    "impact_pct": -0.4489997710487549
+    "impact_pct": -0.4447770601173738
    },
    {
     "category": "재투자 비율",
     "item": "CAPEX ÷ 매출(3년 평균)",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": 2120.0764784020257,
-    "alternative": "마지막 명시 연도 재투자 = 수렴 규칙(A) CAPEX ÷ 매출 1.54%(명시 → 수렴 FCFF 2.71배, 기본 CAPEX ÷ 매출 3년 평균 5.59%)",
+    "impact": 2054.5119343913584,
+    "alternative": "마지막 명시 연도 재투자 = 수렴 규칙(A) CAPEX ÷ 매출 1.66%(명시 → 수렴 FCFF 2.58배, 기본 CAPEX ÷ 매출 3년 평균 5.59%)",
     "cands": [
      {
       "label": "CAPEX ÷ 매출 5년 평균 4.35%",
@@ -670,9 +672,9 @@
       "value": 0.04349806712824148
      },
      {
-      "label": "마지막 명시 연도 재투자 = 수렴 규칙(A) CAPEX ÷ 매출 1.54%",
+      "label": "마지막 명시 연도 재투자 = 수렴 규칙(A) CAPEX ÷ 매출 1.66%",
       "field": "capex_ratio",
-      "value": 0.015366879050430316
+      "value": 0.01662179098741796
      },
      {
       "label": "수렴 구간 재투자율 선형 수렴(C)",
@@ -682,33 +684,33 @@
     ],
     "rank": 4,
     "top5": true,
-    "impact_pct": 0.3374202040889259
+    "impact_pct": 0.32360847219277766
    },
    {
     "category": "시나리오 폭",
     "detail": "과거 매출 성장률 표준편차 20.7%(n=5), 영업이익률 범위 4.0%~14.8% — 회사 변동성에 맞는 폭인지 판단",
     "item": "±2%p(성장·이익률) 기본값, g 2%",
-    "impact": 1731.602352152876,
+    "impact": 1734.4738385474147,
     "alternative": "낙관(+2%p)",
     "rank": 5,
     "top5": true,
-    "impact_pct": 0.2755927085727953
+    "impact_pct": 0.27319891384176925
    },
    {
     "category": "할인율",
     "item": "SRP 열",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": -957.98281238034,
+    "impact": -960.9735077632849,
     "alternative": "SRP 2%",
     "rank": 6,
     "top5": false,
-    "impact_pct": -0.15246749792285638
+    "impact_pct": -0.15136401179248318
    },
    {
     "category": "할인율",
     "item": "MRP",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": 615.8663728981464,
+    "impact": 617.4407819522949,
     "alternative": "MRP 7%(기본 8%, 한공회 가이던스 7~9%)",
     "cands": [
      {
@@ -724,7 +726,7 @@
     ],
     "rank": 7,
     "top5": false,
-    "impact_pct": 0.09801804762789947
+    "impact_pct": 0.09725378800308054
    },
    {
     "category": "RONIC",
@@ -741,13 +743,13 @@
     ],
     "rank": 8,
     "top5": false,
-    "impact_pct": -0.08868339326688265
+    "impact_pct": -0.0877675470371801
    },
    {
     "category": "재투자 비율",
     "item": "운전자본 회전일수(3년 평균)",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": 539.5592942004287,
+    "impact": 539.5592942004268,
     "alternative": "회전일수 5년 평균 DSO 74·DIO 67·DPO 22일(FY2021~2025, 기본 DSO 78·DIO 83·DPO 24일)",
     "cands": [
      {
@@ -762,13 +764,13 @@
     ],
     "rank": 9,
     "top5": false,
-    "impact_pct": 0.08587341495548735
+    "impact_pct": 0.08498658777825009
    },
    {
     "category": "이익률 수렴",
     "item": "수렴 도달 연도",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": 292.9434942508615,
+    "impact": 292.94349425085875,
     "alternative": "도달 연도 2030(기본 2032)",
     "cands": [
      {
@@ -784,23 +786,40 @@
     ],
     "rank": 10,
     "top5": false,
-    "impact_pct": 0.04662334336691084
+    "impact_pct": 0.04614185735621828
    },
    {
     "category": "할인율",
     "item": "Rf 만기",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": -113.69242282739015,
+    "impact": -114.0093057205122,
     "alternative": "Rf 국고채 10년",
     "rank": 11,
     "top5": false,
-    "impact_pct": -0.01809468710425828
+    "impact_pct": -0.01795773323210414
+   },
+   {
+    "category": "재투자 비율",
+    "item": "D&A ÷ 매출(3년 평균)",
+    "detail": "자동 진단(config/p7b2.yaml ranking)",
+    "impact": -86.27476855710847,
+    "alternative": "D&A ÷ 매출 5년 평균 0.88%(FY2021~2025, 기본 3년 평균 1.04%)",
+    "cands": [
+     {
+      "label": "D&A ÷ 매출 5년 평균 0.88%",
+      "field": "dna_ratio",
+      "value": 0.008781099899441291
+     }
+    ],
+    "rank": 12,
+    "top5": false,
+    "impact_pct": -0.013589235270041076
    },
    {
     "category": "목표 D/E",
     "item": "목표 D/E(자기 평균)",
     "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": 60.42913012821009,
+    "impact": 60.593977950707085,
     "alternative": "피어 D/E 중앙값 0.102배(기본 자기 평균 0.028배)",
     "cands": [
      {
@@ -809,46 +828,29 @@
       "value": 0.10190995379939999
      }
     ],
-    "rank": 12,
+    "rank": 13,
     "top5": false,
-    "impact_pct": 0.009617582020505958
+    "impact_pct": 0.009544225224722381
    },
    {
     "category": "Kd 근거",
     "detail": "이자비용 ÷ 평균 차입금 = 5.56%(이자 3.2억, 평균 차입 57.4억, 이자의 지급(현금흐름표)); 하한 Rf. 신용평가 등급·약정이자율(차입금 주석) 확인",
     "item": "신용등급 자동 탐색 안 함",
-    "impact": -60.05670256871872,
+    "impact": -60.22297791116853,
     "alternative": "세전 Kd 10.51%(BBB- 3년, 기본 5.56%)",
-    "rank": 13,
-    "top5": false,
-    "impact_pct": -0.009558308412024326
-   },
-   {
-    "category": "재투자 비율",
-    "item": "D&A ÷ 매출(3년 평균)",
-    "detail": "자동 진단(config/p7b2.yaml ranking)",
-    "impact": -60.04895095283973,
-    "alternative": "D&A ÷ 매출 5년 평균 0.80%(FY2021~2025, 기본 3년 평균 0.92%)",
-    "cands": [
-     {
-      "label": "D&A ÷ 매출 5년 평균 0.80%",
-      "field": "dna_ratio",
-      "value": 0.008028152737248703
-     }
-    ],
     "rank": 14,
     "top5": false,
-    "impact_pct": -0.009557074705675262
+    "impact_pct": -0.00948578859363311
    },
    {
     "category": "영구성장률",
     "detail": "산업·물가 전망과 비교",
     "item": "g 2%(사람 값 기본)",
-    "impact": 28.580374870793094,
+    "impact": 28.580374870790365,
     "alternative": "g 3%",
     "rank": 15,
     "top5": false,
-    "impact_pct": 0.004548701907730104
+    "impact_pct": 0.004501726805190481
    },
    {
     "category": "비지배지분",
@@ -858,7 +860,7 @@
     "alternative": "비지배 장부 × 피어 P/B 중앙값 1.46배",
     "rank": 16,
     "top5": false,
-    "impact_pct": -0.000438906407103427
+    "impact_pct": -0.0004343737571525136
    },
    {
     "category": "비영업·현금성 분류",
@@ -868,7 +870,7 @@
     "alternative": "영업용 현금 0억을 브리지에서 뺌",
     "rank": 17,
     "top5": false,
-    "impact_pct": -4.761215391643707e-06
+    "impact_pct": -4.712045631617541e-06
    }
   ],
   "other": [
@@ -999,12 +1001,12 @@
     "alternative": ""
    }
   ],
-  "share_top5": 0.8401759701853452
+  "share_top5": 0.8384235807839993
  },
- "review_share": 0.8401759701853452,
+ "review_share": 0.8384235807839993,
  "headline": {
   "status": "확정",
-  "per_share": 6283.193634259337,
+  "per_share": 6348.7581782700045,
   "auto_status": "표시",
   "auto_hold_reasons": [],
   "guard_now": [],
@@ -1016,28 +1018,28 @@
   "session_id": "036200_20260930_001",
   "version": 1,
   "mode": "public",
-  "pending": 33,
+  "pending": 34,
   "auto_status": "표시",
   "auto_hold_reasons": []
  },
  "convergence": {
   "verdict": "수렴",
-  "dcf": 6283.193634259337,
-  "q25": 5090.621453425906,
-  "q75": 7116.732576955396
+  "dcf": 6348.7581782700045,
+  "q25": 5306.501402745332,
+  "q75": 7440.125037306224
  },
  "reconcile": {
   "status": "일치",
-  "max_per_share_diff": 4.547473508864641e-11
+  "max_per_share_diff": 4.638422979041934e-11
  },
- "first_draft_seconds": 1.7,
+ "first_draft_seconds": 1.5,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_report_draft.docx"
  },
- "excel_ready_seconds": 18.4,
+ "excel_ready_seconds": 15.7,
  "result": "완료",
- "seconds": 78.1,
+ "seconds": 68.5,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

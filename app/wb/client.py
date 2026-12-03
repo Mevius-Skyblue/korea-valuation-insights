@@ -21,7 +21,7 @@ import streamlit as st
 
 from app.wb import components as ui
 
-VERSION = "r6-0h"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
+VERSION = "r6-s"  # KVI2 R3-9: keys 1~8 by the menu items, / on every screen, J / K by the server, data-kv-scroll
 KEYS = [
     ("1 ~ 8", "작업 탭 이동"),
     ("J / K", "판단 목록 다음 · 이전 항목"),
@@ -212,6 +212,8 @@ _JS = r"""
     if (y + h > W.innerHeight - 4) y = Math.max(4, r.top - h - 4);
     // the tooltip layer is placed by its transform (inset 0 auto auto 0): move it there
     pop.style.transform = 'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0px)';
+    // KVI2 R6-S (item 6): it may cover the next menu items while shown - a click there still reaches that item
+    pop.style.pointerEvents = 'none'; box.style.pointerEvents = 'none';
   }
   D.addEventListener('mouseover', function (e) {
     var tgt = e.target.closest ? e.target.closest('section[data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"]') : null;

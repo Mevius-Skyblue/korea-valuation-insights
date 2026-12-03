@@ -1,6 +1,6 @@
 {
 "source": "DART 기업개황 corp_name_eng (OpenDART company.json); 별칭은 config/name_aliases.yaml",
-"made": "2026-12-01",
+"made": "2026-12-03",
 "companies": {
 "000370": {
 "name": "한화손해보험",
@@ -47,7 +47,9 @@
 "001450": {
 "name": "현대해상",
 "en": "HYUNDAIMARINE&FIREINSURANCECO.,LTD.",
-"aliases": [],
+"aliases": [
+"HYUNDAI MARINE & FIRE INSURANCE"
+],
 "src": "DART company.json corp_name_eng"
 },
 "001460": {
@@ -478,7 +480,9 @@
 "064550": {
 "name": "바이오니아",
 "en": "BIONEERCORPORATION",
-"aliases": [],
+"aliases": [
+"BIONEER"
+],
 "src": "DART company.json corp_name_eng"
 },
 "066620": {

@@ -87,6 +87,8 @@ def _clean(c: nav.Ctx, r: dict) -> dict:
     # KVI2 R3-9 (item 19): category and item by the display dictionary (src/workbench/display.name), the same words as
     # the Excel model and the report; the stored judgement texts are unchanged
     out = {**r, **{k: tx.jname(r.get(k)) for k in ("category", "item")}, **{k: tx.plain_words(r.get(k)) for k in ("detail", "alternative")}}
+    if out.get("alternative"):  # KVI2 R6-S 3: the label in front says 「자동 진단 대안」 already - no second 「후보: 」 head
+        out["alternative"] = tx.alt_body(out["alternative"])
     if tx.plain_ko(str(r.get("category") or "")) == "Peer 유사성":  # KVI2 R3-10 (1-C 95): what is judged, not only a name
         out["item"] = tr("judge.peer_item", n=out["item"])
     return out
@@ -185,7 +187,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
     from app.wb.pages.judge import STATUS_KEY
 
     st_w = tr(f"judge.status.{STATUS_KEY[st_]}") if st_ in STATUS_KEY else st_
-    title = f"{r['category']}  ·  {str(r['item'])[:60]}  ·  {tr('sum.top.col.impact')} {_impact(r)}  ·  {st_w}{ba}"
+    title = f"{r['category']}  ·  {tx.item_cut(r['item'])}  ·  {tr('sum.top.col.impact')} {_impact(r)}  ·  {st_w}{ba}"
     # P7-U2 speed: the candidate previews (a recalculation each) are computed when the row is opened, not for every row
     xkey = f"jx_{jid}"
     if st.session_state.get("judge_open") == jid:

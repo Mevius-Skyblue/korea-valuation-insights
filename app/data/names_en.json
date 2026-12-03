@@ -1,6 +1,6 @@
 {
 "source": "DART 기업개황 corp_name_eng (OpenDART company.json, 저장된 캐시만 · API 0) — 표시형(법인 꼬리 제거)",
-"made": "2026-12-01",
+"made": "2026-12-03",
 "missing": {},
 "missing_ko": [],
 "names": {
@@ -5078,7 +5078,7 @@
 "ko_all": [
 "월덱스"
 ],
-"en": "WORLDEXINDUSTRY&TRADING"
+"en": "WORLDEX INDUSTRY & TRADING"
 },
 "101170": {
 "ko": "우림피티에스",
@@ -7419,7 +7419,7 @@
 "ko_all": [
 "한일시멘트"
 ],
-"en": "HANILCEMENT"
+"en": "HANIL CEMENT"
 },
 "301300": {
 "ko": "㈜바이브컴퍼니",

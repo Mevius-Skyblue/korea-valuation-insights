@@ -704,10 +704,11 @@ F("지금 모델: CB·BW·EB 장부 금액은 총차입금(부채), 주식 수�
   "(no dilution)")
 F("공시 건수는 평가기준일 전 {a:n}년 거래소공시(조정·행사·취득 · 증권발행결과 공시 기준, 발행결정은 대부분 빠짐)",
   lambda v: f"Filing count = exchange filings in the {_pl(v['a'], 'year')} before the valuation date (adjustment · "
-            "exercise · acquisition · securities issue result filings; most issue decisions are not included)")  # R6-1a
+            "exercise · acquisition · securities issue result filings (share and bond issues); most issue decisions are "
+            "not included)")  # R6-1a, R6-S 4
 F("증권발행결과 공시 {a:n}건(재무상태표 기준일 뒤 {b:n}건)",
-  lambda v: f"{_pl(v['a'], 'securities issue result filing')} ({v['b']} after the balance-sheet date)")
-F("증권발행결과 공시 {a:n}건", lambda v: f"{_pl(v['a'], 'securities issue result filing')}")
+  lambda v: f"{_pl(v['a'], 'securities issue result filing')} (share and bond issues; {v['b']} after the balance-sheet date)")
+F("증권발행결과 공시 {a:n}건", lambda v: f"{_pl(v['a'], 'securities issue result filing')} (share and bond issues)")  # R6-S 4
 F("공시 건수는 평가기준일 전 {a:n}년 거래소공시(조정·행사·취득 공시 기준, 발행결정은 대부분 빠짐)",
   lambda v: f"Filing count = exchange filings in the {_pl(v['a'], 'year')} before the valuation date (adjustment · "
             "exercise · acquisition filings; most issue decisions are not included)")

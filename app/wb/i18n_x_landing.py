@@ -91,15 +91,15 @@ KO: dict[str, str] = {
     "landing.fb_link": "의견 보내기",
     "landing.fb_gh": "GitHub에 남기기",  # KVI2 R3-9 (item 53): the mail is the main way, GitHub beside it
     # alt texts of the real screenshots (new: the drawn previews' wording)
-    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 주당가치 7,361원, 평가방법별 주당가치와 먼저 볼 판단",
+    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 주당가치 7,426원, 평가방법별 주당가치와 먼저 볼 판단",
     "landing.alt.r1": "주요 재무지표 표(FY2021~LTM)와 Peer 8곳 화면",
-    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 주당가치 7,361원에서 9,609원으로",
+    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 주당가치 7,426원에서 9,674원으로",
     # KVI2 R3-6 F5: the Summary PDF button of the confirm card and its messages (were Korean literals on EN screens)
     "ex.pdf_make": "1쪽 요약 만들기(.pdf)",
     "ex.pdf_dl": "1쪽 요약 내려받기(.pdf)",
     "pdf.need_input": "공개판에서는 시세를 입력하면 만들 수 있습니다.",
     "pdf.fail": "1쪽 요약을 만들지 못했습니다: {e}",
-    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 표지: 평가대상, 평가기준일, 재무 기준일, 현재 선택 9,609원, master check OK",
+    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 표지: 평가대상, 평가기준일, 재무 기준일, 현재 선택 9,674원, 전체 점검 OK",
 }
 
 EN: dict[str, str] = {
@@ -176,9 +176,9 @@ EN: dict[str, str] = {
     "landing.foot3": "Illustrative intrinsic-value estimates, not investment advice",
     "landing.fb_link": "Send feedback",
     "landing.fb_gh": "Open a GitHub issue",
-    "landing.alt.hero": "UNISEM summary screen: automatic result passed, per-share value KRW 7,361, per-share value by method and the judgements to review first",
+    "landing.alt.hero": "UNISEM summary screen: automatic result passed, per-share value KRW 7,426, per-share value by method and the judgements to review first",
     "landing.alt.r1": "Key financials table (FY2021 to LTM) and the eight peers",
-    "landing.alt.r2": "Options for a judgement and the preview before saving: per share from KRW 7,361 to KRW 9,609",
+    "landing.alt.r2": "Options for a judgement and the preview before saving: per share from KRW 7,426 to KRW 9,674",
     "ex.pdf_make": "Make the one-page summary (.pdf)",
     "ex.pdf_dl": "Download the one-page summary (.pdf)",
     "pdf.need_input": "On the public version, enter the prices first to make it.",
