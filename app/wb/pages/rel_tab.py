@@ -20,12 +20,6 @@ from app.wb.i18n import t
 
 ORDER = ["EV/EBITDA", "PER", "EV/Sales", "PBR"]
 METRIC_KEY = {"EV/EBITDA": "rel.metric.ebitda", "PER": "rel.metric.ni", "EV/Sales": "rel.metric.sales", "PBR": "rel.metric.eq"}
-# P7-U5 U5-1: the same formulas as METHODOLOGY A4 (U4-F1) and src/valuation/company_report.py (the screen shows the
-# dictionary text rel.foot, which is this string in Korean - tests/test_r3_4_rel.py checks they are equal)
-FOOTNOTE = (
-    "주당가치: EV/EBITDA·EV/Sales = (배수 × 지표 − 순차입금 + 비영업자산 − 비지배지분) ÷ 주식 수 · "
-    "PER·PBR = 배수 × 지배주주 순이익(LTM)·지배주주 자본 ÷ 주식 수(순차입금 조정 없음)"
-)
 
 
 def render(c: nav.Ctx) -> None:

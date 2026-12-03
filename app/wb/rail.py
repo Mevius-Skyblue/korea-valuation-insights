@@ -11,8 +11,9 @@
 Order: logo + name + subtitle / 회사 (count) / 세션 (count, session-file upload) + recent sessions / (a company open)
 company block + 7 tabs + 변경 이력 + Summary PDF / 참고 데이터 3 + 간이 DCF 계산기 / 문서 4 + 업데이트 내역 / bottom: 공개판
 badge (public deployment) or the PC · 공개 mode switch (PC), 데이터 기준 ⓘ, unit, language, 이용 안내, project links.
-Every item of the old ⋯ menu has a place here (MOVED, tests/test_r3_1.py). Items are real buttons (st.button + nav.go),
-not links: a link reloads the page, which starts a new browser session (the public workspace would be lost).
+Every item of the old ⋯ menu has a place here (table in reports/r3_1_shell_home.md). Items are real buttons
+(st.button + nav.go), not links: a link reloads the page, which starts a new browser session (the public workspace would
+be lost).
 Counts and the selected item are drawn by a small CSS block per run (button::after), so the label stays the plain name.
 """
 
@@ -50,23 +51,6 @@ DOC_ITEMS = [  # 문서 4 + 업데이트 내역
     ("ref_guide", "rail.doc.guide", ":material/help:"),
     ("changelog", "rail.doc.changelog", ":material/update:"),
 ]
-# old ⋯ menu item -> where it is now (tests/test_r3_1.py checks each is drawn; reports/r3_1_shell_home.md table)
-MOVED = {
-    "프로젝트 링크(소개 PDF · GitHub)": "bottom links",
-    "참고: 실무 할인율 관행": "ref_rates",
-    "참고: 추정 vs 실적": "ref_accuracy",
-    "참고: 경영권 프리미엄 참고": "ref_premium",
-    "참고: 방법론": "ref_method",
-    "참고: 검증 결과": "ref_valid",
-    "참고: 이용 안내": "ref_guide",
-    "참고: 업데이트 내역": "changelog",
-    "도구: 이력": "history",
-    "도구: Summary PDF": "summary pdf",
-    "도구: 간이 DCF 계산기": "calc",
-    "도구: 모든 세션 · 세션 저장·불러오기": "sessions",
-    "도구: 즐겨찾기 추가·해제": "favourite",
-    "단축키 목록": "bottom 「? 단축키」 dialog + ref_guide (단축키 section)",
-}
 
 
 RECENT = 3  # KVI2 R3-9 (item 44): the menu lists the 3 latest sessions, the rest behind 「모두 보기」

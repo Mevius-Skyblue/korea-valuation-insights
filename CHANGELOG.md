@@ -2,6 +2,14 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(주당가치·검증 수치)가 바뀌었는지를 적습니다.
 
+## 2.5.3 — 2026-12-03 · 코드 정리 · 값 불변
+
+- 화면에 쓰이지 않던 옛 글자 두 곳(상대가치 각주의 옛 사본, 옛 「⋯」 메뉴의 이동 표)을 지웠습니다. 상대가치 각주는 화면에 실제로 나오는 글자로 확인합니다.
+- 지난 단계에서 한 번 쓰고 지금은 어디에서도 부르지 않는 분석용 파일 33개를 보관 폴더로 옮겼습니다. 보관 폴더 안내에 옛 위치와 새 위치, 그 파일을 쓴 보고서를 적었습니다.
+- 공개 화면용 자료를 만드는 동안 회사마다 읽은 설정 파일이 메모리에 쌓이던 것을 회사마다 비우도록 고쳤습니다(PC 작업만 해당, 결과는 그대로).
+- Code clean-up: two unused old texts are removed (the relative-valuation footnote is checked against the words on the screen), 33 one-off analysis scripts no longer called anywhere are moved to the archive folder with their old and new paths, and building the public screen data no longer keeps each company's parsed settings in memory (PC only). Values are unchanged.
+- 값 변화: 없음. 주당가치 · 판정(통과 108 · 보류 50 · 제외 32) · 검증 수치와 엑셀 모델 · 보고서 초안 · 1쪽 요약의 값은 그대로입니다. 화면도 그대로입니다.
+
 ## 2.5.2 — 2026-12-03 · 화면 · 문서 정리 · 값 불변
 
 - 한국어 화면에 남아 있던 영어 낱말을 고쳤습니다. 보류 회사 요약의 「원인 분해」 ⓘ 설명이 한국어로만 나오고, 한국어 업데이트 내역에서는 영어로만 쓴 줄을 숨깁니다(영어 화면은 그대로).
