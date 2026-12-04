@@ -448,6 +448,8 @@ def build_report(
     elif auto:  # P7-B auto draft: fact lines generated from disclosures (draft.report_texts)
         for line in cfg["report"]["facts"]:
             D.b(L(line))
+        if "PeerWords" in m.names:  # KVI2 R6-1b ④: the Excel Peers sheet's one peer wording
+            D.b(L("Peer: " + str(m.val("PeerWords"))))
     else:
         D.b(L(f"{market} 상장, 단일 보고부문(제약). 상장 종속회사 없음(타법인 출자현황 확인)"))
         D.b(

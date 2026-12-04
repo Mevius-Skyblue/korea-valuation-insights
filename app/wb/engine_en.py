@@ -260,6 +260,20 @@ EXACT = {
     "D&A 급증 — 단위 확인": "D&A spike — check the unit",
     "값은 사람이 원문을 확인하고 고르기 전까지 바뀌지 않습니다": "The value stays as it is until a person checks the filing and decides",
     "D&A 추정": "D&A estimate",
+    # KVI2 R6-1b (config/r6_1.yaml r6_1b.rules): Peer 부족 · first-period working capital · averages without missing lines
+    "첫 기간 운전자본": "First-period working capital",
+    "첫 기간 운전자본 변화 큼 — 기준일 회전일수 확인": "Large first-period working-capital change — check the balance-sheet-date days",
+    "기준일 회전일수 확인": "Check the balance-sheet-date days",
+    "주력 자회사 업종으로 Peer 지정": "Pick peers from the main subsidiary's industry",
+    "회전일수 — 0인 해를 뺀 평균": "Turnover days — average without the zero years",
+    "CAPEX ÷ 매출 — 0인 해를 뺀 평균": "CAPEX ÷ revenue — average without the zero years",
+    "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 Peer 중앙값입니다. "
+    "비슷한 사업의 회사를 사람이 지정합니다": "Fewer than 3 peers even with the industry code widened to its first 2 digits. "
+    "Peer multiples are shown for reference only (N/M) and βu is the peer median. A person picks companies with a similar business",
+    "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 대체값(대상 자기 회귀 또는 "
+    "1.0)입니다. 비슷한 사업의 회사를 사람이 지정합니다": "Fewer than 3 peers even with the industry code widened to its first 2 "
+    "digits. Peer multiples are shown for reference only (N/M) and βu is a fallback (the company's own regression or 1.0). A "
+    "person picks companies with a similar business",
     "실적 전환": "Shift in results",
     "계정 오표기": "Mislabelled account",
     "SOTP 가드": "SOTP checks",
@@ -526,6 +540,11 @@ def _cash_list(v):
             "funds · gift-certificate proceeds, etc.)")
 
 
+def _h1_days(s: str) -> str:
+    """KVI2 R6-1b: 'DPO 45일(기본 30일) · DIO 12일(기본 8일)' -> 'DPO 45 days (default 30 days) · DIO 12 days (default 8 days)'."""
+    return re.sub(r"(?P<a>\d+)일\(기본 (?P<b>\d+)일\)", r"\g<a> days (default \g<b> days)", s)
+
+
 # ---- judgement items, labels and alternatives
 F("±{a:n}%p(성장·이익률) 기본값, g {b:n}%", "±{a}pp (growth · margin) default, g {b}%")
 F("시나리오 폭(기본 ±{a:n}%p)", "Scenario width (default ±{a}pp)")
@@ -549,6 +568,23 @@ F("전환 이익률 경로(LTM → Peer 중앙값, {a:n}년 도달)",
             + (v["a"] if len(v["a"]) == 4 else _pl(v["a"], "year")) + ")")
 F("CAGR 시작 연도 {a:y}", "CAGR start year {a}")
 F("Peer 완화 {a:n}단계", "Peer search relaxed to step {a}")
+# KVI2 R6-1b (config/r6_1.yaml r6_1b.rules 1 · 5 · 6)
+F("Peer 부족 — 업종 앞 2자리까지 통과 {a:n}곳", lambda v: f"Too few peers — {v['a']} passed at the first 2 industry digits")
+F("첫 추정 기간({a:r}) 운전자본 변화가 기업가치의 {b:n}%입니다(운전자본 감소 → 현금 유입). 예측은 기준일 회전일수에서 3년 평균"
+  "(DSO {c:n} · DIO {d:n} · DPO {e:n}일)으로 돌아갑니다 — 기준일 회전일수가 계속될지 확인",
+  "The first forecast period ({a}) changes working capital by {b}% of the enterprise value (working capital falls → cash "
+  "in). The forecast moves from the balance-sheet-date days to the 3-year averages (DSO {c} · DIO {d} · DPO {e} days) — "
+  "check whether the balance-sheet-date days will last")
+F("첫 추정 기간({a:r}) 운전자본 변화가 기업가치의 {b:n}%입니다(운전자본 증가 → 현금 유출). 예측은 기준일 회전일수에서 3년 평균"
+  "(DSO {c:n} · DIO {d:n} · DPO {e:n}일)으로 돌아갑니다 — 기준일 회전일수가 계속될지 확인",
+  "The first forecast period ({a}) changes working capital by {b}% of the enterprise value (working capital rises → cash "
+  "out). The forecast moves from the balance-sheet-date days to the 3-year averages (DSO {c} · DIO {d} · DPO {e} days) — "
+  "check whether the balance-sheet-date days will last")
+F("0인 해({a:r})를 뺀 평균 CAPEX ÷ 매출 {b:n}%(기본 {c:n}%)",
+  "Average without the zero years ({a}): CAPEX ÷ revenue {b}% (default {c}%)")
+F("0인 해를 뺀 평균 CAPEX ÷ 매출 {b:n}%", "Average without the zero years: CAPEX ÷ revenue {b}%")
+F("0인 해({a:r})를 뺀 평균 {b:r}", lambda v: f"Average without the zero years ({v['a']}): " + _h1_days(v["b"]))
+F("0인 해를 뺀 평균 {b:r}", lambda v: "Average without the zero years: " + _h1_days(v["b"]))
 F("상장 피투자회사 {a:name} {b:n}%", "Listed investee {a} {b}%")
 F("상장 피투자회사 {a:name}  {b:n}%", "Listed investee {a} {b}%")
 F("재무 이력 {a:y}~{b:y}({c:n}년)", lambda v: f"Financial history {v['a']}–{v['b']} ({_pl(v['c'], 'year')})")

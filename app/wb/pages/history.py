@@ -22,6 +22,7 @@ from app.wb import tokens as K
 from app.wb.i18n import lang, t
 from app.wb.pages import assume_tab as AT
 from src.report.josa import J
+from src.report.wording import screen_record
 
 V4 = K.V4
 GATE_KEYS = ("G1", "G1b", "G2", "G3", "G4", "G5", "G6", "G7", "G8")  # shell.GATE_LABEL by key (hist.gate.<id lower case>)
@@ -250,7 +251,7 @@ def checks(c: nav.Ctx) -> None:
         if bad:
             ui.tbl([t("hist.recon.bad")], [[str(x)[:120]] for x in bad], tips=False)
     rows = M.peer_rows(o, s, c.mode)
-    ps = o.summ.get("peer_screen") or o.cfg.get("peer_screen") or {}
+    ps = screen_record(o.summ, o.cfg)
     lv = (ps.get("levels") or [{}])[-1] if ps.get("levels") else {}
     with st.expander(
         t("hist.peers", n=sum(r["include"] for r in rows), ksic=lv.get("ksic") or o.cfg["target"].get("induty_code", ""))

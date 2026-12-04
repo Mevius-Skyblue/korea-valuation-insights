@@ -62,6 +62,8 @@ def _peer_multiples(peers: list[dict]) -> dict:
 def public_aggregates(beta_rows: list[dict], peers: list[dict]) -> dict:
     """The aggregates of the per-peer rows a public model shows (P7-C3: recorded in the public snapshot instead of the
     rows; the R² median rounded to 2 decimals there, config/p7c3.yaml snapshot.rounding)."""
+    from src.report.wording import peer_both
+
     inc = [b for b in beta_rows if b["include"]]
     r2 = [b["r2"] for b in inc]
     from src.workbench import snapdata as SD
@@ -74,6 +76,7 @@ def public_aggregates(beta_rows: list[dict], peers: list[dict]) -> dict:
         "r2_median": r2_display(r2m) if SD.mode() == "record" else r2m,
         "peers": [{k: p[k] for k in ("name", "tier", "include", "fs_div")} for p in peers],
         "multiples": _peer_multiples(peers),
+        "n_both": peer_both(beta_rows, peers),  # KVI2 R6-1b ④: the usable-peer count of the one peer wording
     }
 
 

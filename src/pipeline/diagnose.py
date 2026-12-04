@@ -734,7 +734,8 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
         )
     n_ev = int((multiples.get("EV/EBITDA") or {}).get("n") or 0)  # P7-B5 peer_relax step 3: fewer than 3 usable peers
     n_beta = pin["n_beta"]
-    if min(n_ev, n_beta) < 3:
+    short = peer_short_item(c.cfg, n_beta)  # KVI2 R6-1b rule 1: 「Peer 부족」 = judgement 1 (after the input check)
+    if short is None and min(n_ev, n_beta) < 3:
         forced.append(
             {
                 "category": "피어 직접 지정",
@@ -864,10 +865,13 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
                     "alternative": "유상증자·CB 등 희석 반영 여부 판단",
                 },
             )
-    forced = ([ig["item"]] if ig and ig["item"] else []) + struct_forced + forced  # R6-0: the input check first
+    forced = ([ig["item"]] if ig and ig["item"] else []) + ([short] if short else []) + struct_forced + forced  # R6-0 · R6-1b
     to_mn = 100.0
     dil = dilution(c, eq)  # P7-U1F D-3: shown and listed as a check item; the value does not change
     alarm = dna_alarm(dna_rows, dna_alarm_params()) if is_draft(c.cfg) else []  # KVI2 R6-1a: check items, values unchanged
+    if is_draft(c.cfg):  # KVI2 R6-1b rule 5: first forecast period ΔNWC against EV (check item, value unchanged)
+        nf = first_nwc_item(c, h, tb, v0, r6_1b_params())
+        alarm = alarm + ([nf] if nf else [])
     return {
         "dilution": dil,
         "dna_alarm": alarm,
@@ -990,6 +994,7 @@ def x2b_impacts(c, h, cap, s0, w0, bu0, de_own, kd, tb, ps0, eq, shares, br, pin
                 "alt": f"회전일수 5년 평균 {txt}({lab_y}, 기본 DSO {h['dso']:.0f}·DIO {h['dio']:.0f}·DPO {h['dpo']:.0f}일)",
                 "cands": [{"label": f"회전일수 5년 평균 {txt}", "field": "nwc_days", "value": {k: float(nd[k]) for k in nd}}],
             }
+    h1_candidates(c, h, ps0, ps_at, out, oor)  # KVI2 R6-1b rule 6 h1: averages without the 0 / missing years
     # peer convergence: share and the year the margin path reaches its end value
     v2 = getattr(c, "v2", None)
     if v2 and v2.get("peer_margin") is not None:
@@ -1321,6 +1326,126 @@ def r60_params(cfg: dict | None = None) -> dict:
     return p
 
 
+# ---------------------------------------------------------------- KVI2 R6-1b (config/r6_1.yaml r6_1b.rules)
+
+
+def r6_1b_params() -> dict:
+    """The R6-1b numbers (config/r6_1.yaml r6_1b_params: the first-period NWC share of EV, the H-1 thresholds)."""
+    return dict(yamlio.load((ROOT / "config" / "r6_1.yaml").read_text(encoding="utf-8")).get("r6_1b_params") or {})
+
+
+def peer_short_item(cfg: dict, n_beta: int) -> dict | None:
+    """Rule 1: the draft's peer record says 「Peer 부족」 (fewer than 3 selected with KSIC down to 2 digits) -> the judgement
+    「Peer 직접 지정」 (not a hold). A KSIC 64992 target (non-financial holding company; finance peers are excluded) is
+    asked for peers of its main subsidiary's industry instead (decision D3 a)."""
+    ps = cfg.get("peer_screen") or {}
+    if not ps.get("short"):
+        return None
+    n = int(ps.get("pass_2digit") or 0)
+    item = "주력 자회사 업종으로 Peer 지정" if ps.get("holding_ksic") else f"Peer 부족 — 업종 앞 2자리까지 통과 {n}곳"
+    return {
+        "category": "피어 직접 지정",
+        "item": item,
+        "detail": "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 "
+        + ("Peer 중앙값" if n_beta else "대체값(대상 자기 회귀 또는 1.0)")
+        + "입니다. 비슷한 사업의 회사를 사람이 지정합니다",
+        "impact": None,
+        "alternative": "Peer 직접 지정",
+    }
+
+
+def first_nwc_item(c, h: dict, tb, v0: dict, p: dict) -> dict | None:
+    """Rule 5: |ΔNWC of the first forecast period| >= p['first_nwc_ev'] of the default-path EV -> a check item (the value
+    stays until a person sets the days; changing the rule itself is R6-2). Only the share of EV and days are written."""
+    ev = v0.get("ev")
+    if ev is None or not np.isfinite(ev) or ev <= 0 or "dnwc" not in tb.columns:
+        return None
+    row = tb[tb["label"] == c.first]
+    if row.empty:
+        return None
+    d = float(row["dnwc"].iloc[0])
+    share = abs(d) / ev
+    if not np.isfinite(share) or share < float(p.get("first_nwc_ev", 0.10)):
+        return None
+    return {
+        "category": "첫 기간 운전자본",
+        "item": "첫 기간 운전자본 변화 큼 — 기준일 회전일수 확인",
+        "detail": f"첫 추정 기간({c.first}) 운전자본 변화가 기업가치의 {share:.0%}입니다"
+        + ("(운전자본 감소 → 현금 유입)" if d < 0 else "(운전자본 증가 → 현금 유출)")
+        + f". 예측은 기준일 회전일수에서 3년 평균(DSO {h['dso']:.0f} · DIO {h['dio']:.0f} · DPO {h['dpo']:.0f}일)으로 돌아갑니다 —"
+        " 기준일 회전일수가 계속될지 확인",
+        "impact": None,
+        "alternative": "기준일 회전일수 확인",
+    }
+
+
+def h1_cases(c, h: dict) -> list[dict]:
+    """Rule 6 h1 (fixes F8): the 3-year averages (DSO · DIO · DPO · CAPEX ÷ revenue) that include a year whose numerator is
+    0 or has no line (both read as 0 by company_dcf.val) while the base is not 0, with the average without those years
+    (scripts/audit/r6_1b_h1.cases)."""
+    from src.valuation.company_dcf import val
+
+    yrs = c.cfg["params"]["avg_years"]
+    out = []
+    for k, num, base in (("dso", "receivables", "revenue"), ("dio", "inventories", "cogs"), ("dpo", "trade_payables", "cogs")):
+        used = [y for y in yrs if val(c, base, y) != 0]
+        miss = [y for y in used if val(c, num, y) == 0]
+        keep = [y for y in used if val(c, num, y) != 0]
+        if miss and keep:
+            alt = float(np.mean([val(c, num, y) / val(c, base, y) * 365 for y in keep]))
+            out.append({"item": k, "missing": miss, "auto": float(h.get(f"{k}_auto", h[k])), "alt": alt})
+    used = [y for y in yrs if val(c, "revenue", y) != 0]
+    miss = [y for y in used if val(c, "capex_ppe", y) + val(c, "capex_intangibles", y) == 0]
+    keep = [y for y in used if y not in miss]
+    if miss and keep:
+        alt = float(np.mean([(val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)) / val(c, "revenue", y) for y in keep]))
+        out.append({"item": "capex_ratio", "missing": miss, "auto": float(h.get("capex_ratio_auto", h["capex_ratio"])), "alt": alt})
+    for x in out:
+        x["diff"] = x["alt"] - x["auto"]
+    return out
+
+
+def h1_candidates(c, h: dict, ps0: float, ps_at, out: dict, oor: dict, p: dict | None = None) -> None:
+    """Rule 6 h1 as judgement candidates: an average whose difference reaches the measured threshold (r6_1b_params h1_days
+    / h1_capex_pp; None = not measured yet -> nothing) gets 「그 해를 뺀 평균」 with its per-share impact. Default unchanged."""
+    from src.valuation.company_dcf import forecast, is_draft
+
+    p = r6_1b_params() if p is None else p
+    if not is_draft(c.cfg) or p.get("h1_days") is None or p.get("h1_capex_pp") is None:
+        return
+    cs = h1_cases(c, h)
+    days = [x for x in cs if x["item"] != "capex_ratio" and abs(x["diff"]) >= float(p["h1_days"]) - 1e-9]
+    if days:
+        v = {k: float(h[k]) for k in ("dso", "dio", "dpo")} | {x["item"]: x["alt"] for x in days}
+        yrs = sorted({y for x in days for y in x["missing"]})
+        txt = " · ".join(f"{x['item'].upper()} {x['alt']:.0f}일(기본 {x['auto']:.0f}일)" for x in days)
+        if not in_range("nwc_days", v):
+            oor["h1_nwc_days"] = [("nwc_days", v)]
+        else:
+            h2 = {**h, **v}
+            x = ps_at(hh=h2, t=forecast(c, h2))
+            if x is not None:
+                out["h1_nwc_days"] = {
+                    "diff": x - ps0,
+                    "alt": f"0인 해({', '.join(f'FY{y}' for y in yrs)})를 뺀 평균 {txt}",
+                    "cands": [{"label": f"0인 해를 뺀 평균 {txt}", "field": "nwc_days", "value": v}],
+                }
+    cx = [x for x in cs if x["item"] == "capex_ratio" and abs(x["diff"]) >= float(p["h1_capex_pp"]) - 1e-12]
+    for x0 in cx:
+        if not in_range("capex_ratio", x0["alt"]):
+            oor["h1_capex_ratio"] = [("capex_ratio", x0["alt"])]
+            continue
+        h2 = {**h, "capex_ratio": x0["alt"]}
+        x = ps_at(hh=h2, t=forecast(c, h2))
+        if x is not None:
+            yrs = ", ".join(f"FY{y}" for y in x0["missing"])
+            out["h1_capex_ratio"] = {
+                "diff": x - ps0,
+                "alt": f"0인 해({yrs})를 뺀 평균 CAPEX ÷ 매출 {x0['alt']:.2%}(기본 {x0['auto']:.2%})",
+                "cands": [{"label": f"0인 해를 뺀 평균 CAPEX ÷ 매출 {x0['alt']:.2%}", "field": "capex_ratio", "value": x0["alt"]}],
+            }
+
+
 def _ok(x) -> bool:
     return x is not None and np.isfinite(x)
 
@@ -1391,7 +1516,8 @@ def input_guard_inputs(c, h: dict, v0: dict) -> dict:
         bs[k] = val(c, k, c.Y, c.P)
         days_now[k] = bs[k] / base[b] * 365 if base[b] > 0 else None
         days3[k] = float(h.get(f"{d}_auto", h[d]))  # the automatic 3-year days (a person's override is not the input)
-        days_hist[k] = [val(c, k, y) / val(c, b, y) * 365 for y in yrs if val(c, b, y) != 0]
+        # KVI2 R6-1b rule 6 h2 (fixes F8): a year whose item is 0 or has no line is left out (no 0-day floor)
+        days_hist[k] = [val(c, k, y) / val(c, b, y) * 365 for y in yrs if val(c, b, y) != 0 and val(c, k, y) != 0]
     tab = v0["r"].table
     fc = dict(zip(tab["label"], tab["fcff"]))
     idx = set(c.w.index)
@@ -1552,6 +1678,8 @@ AUTO = [
     ("dna_ratio", "재투자 비율", "D&A ÷ 매출(3년 평균)"),
     ("capex_ratio", "재투자 비율", "CAPEX ÷ 매출(3년 평균)"),
     ("nwc_days", "재투자 비율", "운전자본 회전일수(3년 평균)"),
+    ("h1_nwc_days", "재투자 비율", "회전일수 — 0인 해를 뺀 평균"),  # KVI2 R6-1b rule 6 h1
+    ("h1_capex_ratio", "재투자 비율", "CAPEX ÷ 매출 — 0인 해를 뺀 평균"),
     ("conv_share", "이익률 수렴", "피어 쪽 수렴 비율"),
     ("conv_end", "이익률 수렴", "수렴 도달 연도"),
     ("assoc_discount", "상장 관계기업", "상장 관계기업 지분 할인"),

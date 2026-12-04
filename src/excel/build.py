@@ -20,9 +20,34 @@ from src.excel import recalc
 from src.excel.context import SHEETS, make_ctx
 from src.excel.model_data import load_model_data, output_path
 
+NO_PEER = "(Peer 없음)"
+
+
+def no_peer_rows(d: dict) -> dict:
+    """KVI2 R6-1b (after the holdout, 「사용됨」): with KSIC stopping at 2 digits a draft can have no peer at all (S-Oil,
+    동원산업). The beta and peer tables then get one placeholder row (included 0, inputs blank) so every range and formula
+    stays valid: the peer βu count is 0 -> BetaFallback, every peer multiple N/M - the same as the engine. A copy of d."""
+    from collections import defaultdict
+
+    if d.get("public") or (d.get("beta") and d.get("peers")):
+        return d
+    note = "Peer 부족 — 업종 앞 2자리까지 선정된 회사가 없습니다(가정·판단 「Peer 직접 지정」)"
+    beta = d.get("beta") or [
+        {"name": NO_PEER, "tier": "-", "include": 0, "raw": None, "se": None, "r2": None, "n": None, "de_avg": None,
+         "blume_engine": None, "bu_engine": None}
+    ]  # fmt: skip
+    peers = d.get("peers") or [
+        {"name": NO_PEER, "tier": "-", "include": 0, "fs_div": "", "mktcap": None, "debt": None, "cash_like": None,
+         "non_operating": None, "nci": None, "revenue": None, "ebitda": None, "ni": None, "equity": None, "note": note,
+         "ebitda_pre": None,
+         "engine": defaultdict(lambda: None)}
+    ]  # fmt: skip
+    return {**d, "beta": beta, "peers": peers, "no_peer": True}
+
 
 def write(path: Path, d: dict, cached: dict | None = None):
     """Write every sheet of the workbook with XlsxWriter (formulas live; `cached` = values to store with them)."""
+    d = no_peer_rows(d)
     from src.excel import sheets_calc as sc
     from src.excel import sheets_forecast as sf
     from src.excel import sheets_input as si

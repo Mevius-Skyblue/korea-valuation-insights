@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 
 from app.wb import model as M
+from src.report.wording import screen_record
 from src.workbench import recalc as R
 from src.workbench import spec
 
@@ -530,7 +531,7 @@ def vs_peer(o, s, mode: str) -> dict:
             return None
         return None if pub and pubcut.few_peers(n) else vv
 
-    ps = o.summ.get("peer_screen") or o.cfg.get("peer_screen") or {}
+    ps = screen_record(o.summ, o.cfg)
     lv = (ps.get("levels") or [{}])[-1] if ps.get("levels") else {}
     out = {
         "margin": (margin, cut(pm, pmn), pmn),

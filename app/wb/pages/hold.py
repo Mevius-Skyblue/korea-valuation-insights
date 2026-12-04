@@ -31,6 +31,7 @@ from app.wb import tokens as K
 from app.wb import workhead as W
 from app.wb.i18n import t, tn
 from app.wb.pages import assume_tab as AT
+from src.report.wording import screen_record
 
 V4 = K.V4
 COMP = [  # (key, label key, sign shown, kind) - the waterfall rows (diagnostics.composition keys)
@@ -252,6 +253,22 @@ def _open_peers(jid: str, cat: str | None = None) -> None:
 PEER_CAP = 8  # config/p7b.yaml draft.peers.cap (closest market caps first)
 
 
+def screen_lines(ps: dict) -> list[str]:
+    """KVI2 R6-1b rules 1 · 2: the peer-screen lines both peer cards show (summary peer record of a held company and the
+    relative-valuation tab) - companies left out as affiliates, affiliation not checked, 「Peer 부족」. One source."""
+    levels = ps.get("levels") or []
+    out = []
+    aff = [x for lv_ in levels for x in lv_.get("dropped_affiliate") or []]
+    if aff:
+        out.append(t("hold.p.drop_affiliate", names=_some(sorted({_name(x) for x in aff}))))
+    unc = sorted({_name(x) for lv_ in levels for x in lv_.get("unchecked_affiliate") or []} - {_name(x) for x in aff})
+    if unc:
+        out.append(t("hold.p.unchecked_affiliate", names=_some(unc)))
+    if ps.get("short"):  # fewer than 3 selected with KSIC down to 2 digits
+        out.append(t("hold.p.short", n=int(ps.get("pass_2digit") or 0)))
+    return out
+
+
 def _some(names: list[str], n: int = 5) -> str:
     """「A · B · C · D · E 외 12곳」 - a long list cut to five (1-C 46)."""
     return " · ".join(names) if len(names) <= n else t("hold.p.more", x=" · ".join(names[:n]), n=len(names) - n)
@@ -259,7 +276,7 @@ def _some(names: list[str], n: int = 5) -> str:
 
 def peer_record(c: nav.Ctx) -> None:
     summ = c.o.summ or {}
-    ps = summ.get("peer_screen") or {}
+    ps = screen_record(summ, c.o.cfg)  # KVI2 R6-1b: the draft record too (short)
     levels = ps.get("levels") or []
     ksic = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
     st.markdown(
@@ -285,8 +302,9 @@ def peer_record(c: nav.Ctx) -> None:
         )
         chosen = (summ.get("gate") or {}).get("usable_peers") or [p["name"] for p in c.o.cfg.get("peers", [])]
         from app.wb import names  # KVI2 R6-0F: English screens - the DART English names
+        from app.wb.pages.rel_tab import peer_line
 
-        lines = [t("hold.p.chosen", n=len(chosen), names=" · ".join(names.co(x) for x in chosen))]
+        lines = [peer_line(c), t("hold.p.chosen", n=len(chosen), names=" · ".join(names.co(x) for x in chosen))]  # R6-1b ④
         lv = levels[-1]
         # KVI2 R3-10 (1-C 28 · 19): how the passed companies become the chosen ones (cap, then beta and EV/EBITDA)
         lines.append(t("hold.p.rule", p=lv.get("pass", 0), cap=PEER_CAP, n=len(chosen)))
@@ -294,6 +312,7 @@ def peer_record(c: nav.Ctx) -> None:
             lines.append(t("hold.p.drop_profit", names=_some([_name(x) for x in lv["dropped_profit"]])))
         if lv.get("dropped_holding"):
             lines.append(t("hold.p.drop_holding", names=_some([_name(x) for x in lv["dropped_holding"]])))
+        lines += screen_lines(ps)  # KVI2 R6-1b rules 1 · 2 (the same lines on the relative-valuation tab)
         st.markdown("".join(f'<p class="kv-note kv-pl">{kit.esc(x)}</p>' for x in lines), unsafe_allow_html=True)
     pr = _peers_row(c)
     with st.container(horizontal=True, key="hold_peer_btns", gap="small"):

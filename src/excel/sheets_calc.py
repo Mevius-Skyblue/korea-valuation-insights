@@ -98,11 +98,16 @@ def wacc_sheet(c: Ctx):
                 "BetaU",
                 bold=True,
             )
-        _vlist(s, r + 2, "R² 중앙값(포함 피어)", f"=MEDIAN({a1(r0, 12)}:{a1(r1, 12)})", "beta", "", "BetaR2Median")
+        r2 = f"=MEDIAN({a1(r0, 12)}:{a1(r1, 12)})"
+        if d.get("no_peer"):  # KVI2 R6-1b: no peer (placeholder row) -> no R² median
+            r2 = f'=IF(COUNT({a1(r0, 12)}:{a1(r1, 12)})=0,"N/M",{r2[1:]})'
+        _vlist(s, r + 2, "R² 중앙값(포함 피어)", r2, "beta", "", "BetaR2Median")
     s.text(r + 3, 0, "베타 신뢰성 경고", "bold")
     warn = '=IF(BetaR2Median<BetaR2Warn,"경고: 회귀 베타 신뢰 낮음(R² 중앙값 "&TEXT(BetaR2Median,"0.00")&" < "&TEXT(BetaR2Warn,"0.00")&")","경고 없음")'
     if d.get("public"):  # P7-X2a: the R² median of fewer than 5 peers is a text in the public mode
         warn = f'=IF(ISNUMBER(BetaR2Median),{warn[1:]},"공개판: 피어 부족 — R² 중앙값 표시 안 함")'
+    elif d.get("no_peer"):  # KVI2 R6-1b: no peer at all
+        warn = f'=IF(ISNUMBER(BetaR2Median),{warn[1:]},"Peer 없음 — R² 중앙값 계산 불가(βu 대체값)")'
     s.fx(r + 3, 2, warn, "gen", name="BetaWarn")
     s.text(r + 3, 3, "표시만(경로 불변, common_rules)", "note")
     s.text(r + 1, 3, "엔진 βu 중앙값", "note")
@@ -423,7 +428,7 @@ def dcf_sheet(c: Ctx):
         "tvsx": f"={B('pvx')}/{B('evx630')}",
         "gimp": f"=({B('tvx')}/{mid}*WACC-{B('fcfX')}/(1+GEff))/({B('tvx')}/{mid}+{B('fcfX')}/(1+GEff))",
     }
-    if d.get("public"):  # P7-X2a: the peer EV/EBITDA median may be hidden (few peers) -> the Exit rows are N/M
+    if d.get("public") or d.get("no_peer"):  # P7-X2a: peer EV/EBITDA median hidden (few peers); KVI2 R6-1b: or absent (no peer) -> Exit rows N/M
         for k in ("tvx", "pvx", "evx630", "evx930", "tvsx", "gimp"):
             fm2[k] = nm_unless_number(fm2[k], B("exitm"))
     for k, lab, f, kind, nm, note in items2:
@@ -535,7 +540,7 @@ def bridge_sotp(c: Ctx):
         "eqx": "=EVExit_930+BridgeAdj",
         "psx": f"={A('eqx')}*MnToWon/Shares",
     }
-    if d.get("public"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden
+    if d.get("public") or d.get("no_peer"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
         fm["eqx"] = nm_unless_number(fm["eqx"], "EVExit_930")
         fm["psx"] = nm_unless_number(fm["psx"], A("eqx"))
     for kk, lab, f, kind, nm, note in rows:
@@ -895,7 +900,7 @@ def bridge_cons(c: Ctx):
         (
             "eqx",
             "주식가치(Exit 영구가치)",
-            nm_unless_number("=EVExit_930+BridgeAdj", "EVExit_930") if d.get("public") else "=EVExit_930+BridgeAdj",
+            nm_unless_number("=EVExit_930+BridgeAdj", "EVExit_930") if d.get("public") or d.get("no_peer") else "=EVExit_930+BridgeAdj",
             "mn",
             None,
             "",
@@ -933,7 +938,7 @@ def bridge_cons(c: Ctx):
         "ps": f"={A('equity')}*MnToWon/Shares",
         "psx": f"={A('eqx')}*MnToWon/Shares",
     }
-    if d.get("public"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden
+    if d.get("public") or d.get("no_peer"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
         fm["psx"] = nm_unless_number(fm["psx"], A("eqx"))
     for kk, lab, f, kind, nm, note in rows:
         _vlist(

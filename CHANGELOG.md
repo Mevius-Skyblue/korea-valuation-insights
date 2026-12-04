@@ -2,6 +2,18 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(주당가치·검증 수치)가 바뀌었는지를 적습니다.
 
+## 2.6.0 — 2026-12-04 · Peer 선정 규칙 · 새 홀드아웃
+
+- Peer(비교 회사)를 찾을 때 업종 코드를 앞 2자리까지만 넓힙니다. 전에는 앞 1자리(대분류)까지 넓혀 업종이 다른 회사가 Peer로 들어갈 수 있었습니다. 앞 2자리까지 넓혀도 선정이 3곳 미만이면 「Peer 부족」으로 기록하고, 상대가치 배수는 주당가치 범위에 쓰지 않으며, 가정·판단의 첫 항목으로 「Peer 직접 지정」을 띄웁니다(이것만으로 보류하지 않습니다). 지주회사 업종(64992)은 「주력 자회사 업종으로 Peer 지정」을 띄웁니다.
+- 대상 회사와 지분 20% 이상으로 얽힌 회사(대상이 보유, 후보가 대상을 보유, 같은 회사가 둘 다 보유)는 Peer에서 뺍니다. 타법인 출자현황 공시로 확인하고, 뺀 회사와 확인하지 못한 회사는 Peer 기록에 적습니다(예: LG이노텍의 Peer에서 LG전자).
+- Peer의 「사업 개요」는 사업의 개요 앞 다섯 문단 가운데 그 회사가 자기 사업을 말하는(「당사」 등 자기 말이 들어 있는) 첫 문단을 인용합니다(없으면 「주요 제품 및 서비스」 절, 그래도 없으면 일반 설명으로 표시). Peer 수는 화면 · 엑셀 · 보고서에서 한 문구(예: 「통과 9 · 선정 8 · 베타와 EV/EBITDA 모두 7」)로 씁니다.
+- 가정·판단에 두 항목을 더했습니다. 첫 예측 기간의 운전자본 변화가 기업가치의 10% 이상이면 「첫 기간 운전자본 변화 큼 — 기준일 회전일수 확인」, 3년 평균 회전일수 · CAPEX 비율에 값이 0이거나 줄이 없는 해가 섞여 있고 그 해를 뺀 평균과 10일(CAPEX 비율은 1%p) 이상 차이 나면 「0인 해를 뺀 평균」을 후보로 띄웁니다. 값은 사람이 고르기 전까지 바뀌지 않습니다. 운전자본 급변 보류(입력 데이터 이상)도 0이거나 줄이 없는 해를 과거 범위에서 뺍니다.
+- 분기 보고서로 최근 12개월(LTM) 매출 · 영업이익 · D&A를 계산하는 기능을 만들고 20곳을 손으로 대조했습니다. 매출 · 영업이익은 모두 맞았지만, D&A는 합친 이름 줄을 읽지 못하거나 다른 표를 읽은 곳이 있어 기준(모두 일치)에 못 미쳤습니다. 그래서 이번 판의 값(2026-09-30 기준)에는 쓰지 않습니다.
+- 처음 보는 상장사 50곳을 새로 뽑아 바뀐 규칙으로 한 번 잰 결과를 검증 결과 맨 위 「최신 확인」에 넣었습니다. 이전 점수표(2026-10-23 측정)는 날짜를 붙여 그대로 둡니다.
+- Peer selection: industry codes widen to 2 digits at most; fewer than 3 peers is recorded as too few peers (relative multiples not used for the value range, first judgement: pick peers by hand); companies tied to the target by 20 % or more are left out (e.g. LG Electronics for LG Innotek); peer overviews quote a paragraph where the company describes its own business; one peer-count wording everywhere. New judgement items for a large first-period working-capital change and for averages that include zero years (10 days or 1 %p apart); a quarterly LTM function checked by hand (revenue and operating profit matched, D&A did not yet meet the bar; not used in values); a new 50-company holdout on top of the validation page. Company list counts stay pass 108 · on hold 50 · out of scope 32, with four companies changing places.
+- 바뀌는 수: 회사 목록 통과 108 · 보류 50 · 제외 32는 그대로입니다. 다만 네 곳이 자리를 바꿨습니다(보류 → 통과 SBS · 스카이라이프, 통과 → 보류 인선이엔티 · 에어부산).
+- 값 변화: 있음. Peer가 바뀐 27곳의 Peer 배수 · 베타 · 상대가치 · DCF 값이 바뀝니다(Peer 부족 18곳 · 계열 제외 9곳). 유니셈 주당가치 7,426원(예시)과 RF머트리얼즈 · JW중외제약 모델 값은 그대로입니다.
+
 ## 2.5.3 — 2026-12-03 · 코드 정리 · 값 불변
 
 - 화면에 쓰이지 않던 옛 글자 두 곳(상대가치 각주의 옛 사본, 옛 「⋯」 메뉴의 이동 표)을 지웠습니다. 상대가치 각주는 화면에 실제로 나오는 글자로 확인합니다.

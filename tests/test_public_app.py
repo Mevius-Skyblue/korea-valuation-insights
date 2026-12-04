@@ -105,7 +105,8 @@ AGG_KEYS = {"beta_u0", "r2_median", "n", "stats", "st5", "n_beta", "peer_margin_
             "peers", "multiples", "ev_sales", "ev_ebitda", "per", "pbr", "q25", "median", "q75", "med", "name", "tier", "include",
             "fs_div", "EV/Sales", "EV/EBITDA", "PER", "PBR", "EV/EBITDA(보완 전)",
             "public_cut",  # P7-X2a: the flag of a cell hidden because of few peers
-            "peer_de_median", "peer_de_n", "peer_de_cut"}  # P7-X2b: peer D/E median (judgement alternative), 5+ peers only
+            "peer_de_median", "peer_de_n", "peer_de_cut",  # P7-X2b: peer D/E median (judgement alternative), 5+ peers only
+            "n_both"}  # R6-1b: peers that have both a beta and EV/EBITDA (a count)
 
 
 def test_no_market_data_keys_in_snapshots():

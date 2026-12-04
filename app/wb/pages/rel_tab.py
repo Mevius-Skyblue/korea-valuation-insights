@@ -17,6 +17,7 @@ from app.wb import model as M
 from app.wb import text as tx
 from app.wb import values as V
 from app.wb.i18n import t
+from src.report.wording import screen_record
 
 ORDER = ["EV/EBITDA", "PER", "EV/Sales", "PBR"]
 METRIC_KEY = {"EV/EBITDA": "rel.metric.ebitda", "PER": "rel.metric.ni", "EV/Sales": "rel.metric.sales", "PBR": "rel.metric.eq"}
@@ -92,32 +93,34 @@ def multiples(c: nav.Ctx) -> None:
     st.markdown(f'<div class="kv-rfoot kv-root"><span>{kit.esc(t("rel.foot"))}</span>{pub}</div>', unsafe_allow_html=True)
 
 
-def _relax(step, short: bool = False) -> str:
-    pre = "rel.step." if short else "rel.relax."
-    if step in (None, 0):
-        return t("rel.relax.none")
-    if step in (1, 2):
-        return t(f"{pre}{step}")
-    return t("rel.relax.n", n=step) if not short else str(step)
-
-
 def _pm(c: nav.Ctx, s: str) -> str:
     """Public mode: the market-cap ratio of an engine reason is masked before it is shown (and translated)."""
     return tx.public_mask(s) if c.mode == "public" else s
 
 
-def _relax_full(c: nav.Ctx, step) -> str:
-    """The relaxation as it happened: the market-cap step and a KSIC code shorter than the company's own (LX인터내셔널
-    4610 -> 46 read 「완화 없음」, KVI2 R3-10 1-C 19)."""
+def _relax_full(c: nav.Ctx, step=None) -> str:
+    """The relaxation as it happened (KVI2 R6-1b ④: src/report/wording.relax_words, the same text as the peer card,
+    the Excel Peers sheet and the report - 「완화 0단계(업종 자릿수만 넓힘)」)."""
+    from app.wb.i18n import lang
+    from src.report.wording import relax_words
+
     summ = c.o.summ or {}
-    levels = (summ.get("peer_screen") or {}).get("levels") or []
-    own = str((summ.get("facts") or {}).get("ksic") or "")
-    d = levels[-1].get("ksic_digits") if levels else None
-    widened = bool(d) and own.isdigit() and int(d) < len(own)
-    if widened and step in (None, 0):
-        return t("rel.relax.ksic", d=d)
-    base = _relax(step)
-    return base + (" · " + t("rel.relax.ksic", d=d) if widened else "")
+    ps = screen_record(summ, c.o.cfg)
+    own = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
+    return relax_words(ps, own, "en" if lang() == "en" else "ko")
+
+
+def peer_line(c: nav.Ctx) -> str:
+    """KVI2 R6-1b ④: 「통과 9 · 선정 8 · 베타와 EV/EBITDA 모두 6 · 완화 0단계(…)」 (src/report/wording.peer_words) for the
+    company's draft - the selection record, not the session's Peer Set."""
+    from app.wb.i18n import lang
+    from src.report.wording import peer_words
+
+    summ = c.o.summ or {}
+    ps = screen_record(summ, c.o.cfg)
+    own = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
+    use = (summ.get("gate") or {}).get("usable_peers")
+    return peer_words(ps, len(c.o.cfg.get("peers") or []), None if use is None else len(use), own, "en" if lang() == "en" else "ko")
 
 
 def vs(c: nav.Ctx) -> None:
@@ -136,8 +139,8 @@ def vs(c: nav.Ctx) -> None:
     ]
     cells = "".join(
         f'<div><span class="k">{kit.esc(k)}</span><span class="v">{kit.esc(a)}</span>'
-        f'<span class="s">{kit.esc(t("rel.vs.vs", v=b) if peer else b)}</span></div>'
-        for k, (a, b), peer in items
+        f'<span class="s">{kit.esc(t("rel.vs.vs", v=b) if peer and b != t("rel.cut") else b)}</span></div>'
+        for k, (a, b), peer in items  # KVI2 R6-1b check 2: 「Peer 5곳 미만」 alone, not 「vs Peer Peer 5곳 미만」
     )
     st.markdown(
         f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("rel.vs.title"))}</b></div><div class="kv-rvs kv-root">{cells}</div>',
@@ -178,12 +181,13 @@ def peer_set(c: nav.Ctx) -> None:
     msg = st.session_state.pop("peer_msg", None)
     if msg:
         (st.success if msg[0] else st.error)(msg[1])
-    ps = o.summ.get("peer_screen") or o.cfg.get("peer_screen") or {}
-    step = ps.get("relax_step")
     with st.expander(t("rel.exp") if c.mode == "pc" else t("rel.exp_public")):  # KVI2 R3-10 (1-C 11): what is inside
         st.text_input(t("rel.why"), key="peerwhy")
+        from app.wb.pages.hold import screen_lines  # KVI2 R6-1b: affiliates left out · Peer 부족 (one source)
+
+        ps = screen_record(c.o.summ, c.o.cfg)
         st.markdown(
-            f"<p class='kv-note'>{kit.esc(t('rel.step', s=_relax(step, short=True)))}</p>",
+            "".join(f"<p class='kv-note'>{kit.esc(x)}</p>" for x in [t("rel.step", s=peer_line(c)), *screen_lines(ps)]),
             unsafe_allow_html=True,
         )
         if c.mode == "pc":

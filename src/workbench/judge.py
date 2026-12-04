@@ -49,6 +49,7 @@ DIRECT = {
     "희석증권": [],  # P7-U1F D-3: a check item (no field changes the value)
     "D&A 급감": [],  # KVI2 R6-1a: check items - the other years' median is shown as the candidate, the value stays
     "D&A 급증": [],
+    "첫 기간 운전자본": ["nwc_days"],  # KVI2 R6-1b rule 5: a check item - a person may set the days (value stays otherwise)
     "이익률 수렴": ["conv_share", "conv_end"],
     "상장 관계기업": ["assoc_discount"],
     "RONIC": ["ronic"],

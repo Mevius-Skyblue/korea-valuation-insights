@@ -264,3 +264,57 @@ def structure_words(cfg: dict) -> str:
         bool(st.get("nci_path")),
         meta.get("fs_div"),
     )
+
+
+# ---------------------------------------------------------------- peer counts (KVI2 R6-1b ④): one wording everywhere
+PEER_WORDS = {
+    "ko": {"counts": "통과 {p} · 선정 {k} · 베타와 EV/EBITDA 모두 {b}", "step": "완화 {s}단계", "ksic": "업종 자릿수만 넓힘",
+           "none": "넓히지 않음", "band": "시가총액 0.1~10배", "digits": "업종 {d}자리", "short": "Peer 부족",
+           "manual": "선정 {k} · 베타와 EV/EBITDA 모두 {b} · 직접 지정"},
+    "en": {"counts": "passed {p} · selected {k} · both beta and EV/EBITDA {b}", "step": "relaxation step {s}",
+           "ksic": "industry digits only", "none": "not widened", "band": "market cap 0.1-10x", "digits": "industry {d} digits",
+           "short": "too few peers", "manual": "selected {k} · both beta and EV/EBITDA {b} · set by hand"},
+}  # fmt: skip
+
+
+def peer_both(beta_rows: list[dict], peers: list[dict]) -> int:
+    """Included peers that have both a beta (βu) and an EV/EBITDA - the gate's usable peers (src/pipeline/run.gate_b)."""
+    b = {r["name"] for r in beta_rows if r.get("include") and r.get("bu_engine") is not None and r["bu_engine"] == r["bu_engine"]}
+    e = {p["name"] for p in peers if p.get("include") and (p.get("engine") or {}).get("ev_ebitda") is not None}
+    return len(b & e)
+
+
+def relax_words(ps: dict | None, own_ksic: str = "", lang: str = "ko") -> str:
+    """「완화 0단계(업종 자릿수만 넓힘)」: the relaxation step of the peer record and what it widened (KSIC digits shorter
+    than the company's own code, the 0.1~10x band of step 1). R6-1b ④ - one text for the peer card, the relative tab,
+    the Excel Peers sheet and the report."""
+    w = PEER_WORDS[lang]
+    ps = ps or {}
+    step = int(ps.get("relax_step") or 0)
+    lv = (ps.get("levels") or [{}])[-1]
+    d = lv.get("ksic_digits")
+    own = str(own_ksic or "")
+    widened = bool(d) and own.isdigit() and int(d) < len(own)
+    parts = ([w["band"]] if step >= 1 else []) + ([w["ksic"] if step == 0 else w["digits"].format(d=d)] if widened else [])
+    open_ = "(" if lang == "ko" else " ("  # Korean writes 「0단계(…)」, English 「step 0 (…)」
+    return w["step"].format(s=step) + open_ + (" · ".join(parts) if parts else w["none"]) + ")"
+
+
+def screen_record(summ: dict | None, cfg: dict | None) -> dict:
+    """KVI2 R6-1b: the peer-selection record a screen reads - the draft's record (cfg.peer_screen: short, pass_2digit,
+    affiliate lists) with the run summary's copy on top (src/pipeline/run keeps only relax_step and levels there, so the
+    summary alone never says 「Peer 부족」). One source for every screen."""
+    return {**((cfg or {}).get("peer_screen") or {}), **{k: v for k, v in ((summ or {}).get("peer_screen") or {}).items() if v is not None}}
+
+
+def peer_words(ps: dict | None, kept: int, both: int | None, own_ksic: str = "", lang: str = "ko") -> str:
+    """「통과 9 · 선정 8 · 베타와 EV/EBITDA 모두 6 · 완화 0단계(업종 자릿수만 넓힘)」 (R6-1b ④): passed = the last tried
+    KSIC level's pass count, selected = the peers kept (cap 8), both = the usable peers. 「Peer 부족」 is added when the
+    record says so (R6-1b rule 1)."""
+    w = PEER_WORDS[lang]
+    ps = ps or {}
+    if not ps.get("levels"):  # a hand-made config (RF · JW: a candidate list, no KSIC levels) - no pass count to show
+        return w["manual"].format(k=int(kept), b="—" if both is None else int(both))
+    lv = ps["levels"][-1]
+    head = w["counts"].format(p=int(lv.get("pass") or 0), k=int(kept), b="—" if both is None else int(both))
+    return head + " · " + relax_words(ps, own_ksic, lang) + (" · " + w["short"] if ps.get("short") else "")

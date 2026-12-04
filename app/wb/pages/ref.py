@@ -599,26 +599,34 @@ def r4_notice() -> None:
 
 
 def valid_lines(v: dict) -> list[str]:
-    """The 4-line English summary of the validation page, every number read from validation.json (never typed here)."""
+    """The 4-line English summary of the validation page, every number read from validation.json (never typed here).
+    KVI2 R6-1b: with a latest check the lines are its summary, its unsourced-number and first-draft rows, and the opinion
+    reproduction of the older scorecard with that check's date (the latest one does not measure it)."""
     import re
 
-    rows = {r.get("metric"): str(r.get("result") or "") for r in v.get("rows") or []}
+    old_rows = {r.get("metric"): str(r.get("result") or "") for r in v.get("rows") or []}
+    L = v.get("latest")
+    new_rows = {r.get("metric"): str(r.get("result") or "") for r in (L or {}).get("rows") or []}
 
-    def grab(metric: str, pat: str) -> tuple:
-        m = re.search(pat, rows.get(metric, ""))
+    def grab(metric: str, pat: str, latest: bool = False) -> tuple:
+        m = re.search(pat, (new_rows if latest else old_rows).get(metric, ""))
         return m.groups() if m else ()
 
     out = []
-    g = grab("초안 생성률", r"(\d+)/(\d+)\s*=\s*([\d.]+%)")
-    if g:
-        out.append(t("doc.valid.l1", a=g[0], n=g[1], p=g[2]))
+    if L:  # the latest check first (numbers from its rows, never typed here)
+        out.append(t("doc.valid.l5", date=L["date"], m=L["metrics_n"], a=L["summary"]["passed"],
+                     g=L["holdout"]["generated"], d=L["holdout"]["denominator"]))  # fmt: skip
+    else:
+        g = grab("초안 생성률", r"(\d+)/(\d+)\s*=\s*([\d.]+%)")
+        if g:
+            out.append(t("doc.valid.l1", a=g[0], n=g[1], p=g[2]))
     g = grab("외부평가의견서 재현", r"(\d+)/(\d+)\(중앙값 \|차이\| ([\d.]+%)")
     if g:
-        out.append(t("doc.valid.l2", a=g[0], n=g[1], d=g[2]))
-    g = grab("출처 없는 숫자", r"^(\d+)\(전수 (\d+)개")
+        out.append(t("doc.valid.l2_dated", a=g[0], n=g[1], d=g[2], date=v["date"]) if L else t("doc.valid.l2", a=g[0], n=g[1], d=g[2]))
+    g = grab("출처 없는 숫자", r"^(\d+)\(전수 (\d+)개", latest=bool(L))
     if g:
         out.append(t("doc.valid.l3", a=g[0], n=g[1]))
-    g = grab("첫 초안 시간", r"^([\d.]+)초")
+    g = grab("첫 초안 시간", r"^([\d.]+)초", latest=bool(L))
     if g:
         out.append(t("doc.valid.l4", s=g[0]))
     return out
@@ -664,14 +672,20 @@ def _valid(c: nav.Ctx) -> None:
     v = _validation()
     ho, sm, hr = v["holdout"], v["summary"], v["hold_reasons"]
     rows = {r["no"]: r for r in v["rows"]}
-    W.page_head(t("doc.valid.title"), t("doc.valid.sub", date=v["date"], n=ho["drawn"]))
+    L = v.get("latest")
+    if L:  # KVI2 R6-1b: the latest check names the page; the older scorecard below keeps its date
+        W.page_head(t("doc.valid.title"), t("doc.valid.sub_latest", date=L["date"], n=L["holdout"]["drawn"]))
+    else:
+        W.page_head(t("doc.valid.title"), t("doc.valid.sub", date=v["date"], n=ho["drawn"]))
     _valid_en(v)  # KVI2 R3-10 (section 4): the R4 notice and the 4-line English summary on English screens
+    _latest(L)
     with ui.card("valid_find"):
         st.markdown(
             "<div class='kv-doc kv-root'><p>이 도구를 얼마나 믿을 수 있는지, 개발에 쓰지 않은 회사로 "
             "미리 정한 규칙대로 <b>한 번만</b> 시험한 결과를 숫자 그대로 보여 드립니다. 금융 "
-            f"{ho['financial']}곳·자동 평가 범위 밖 {ho['out_of_scope']}곳을 뺀 {ho['denominator']}곳이 분모입니다. 13개 지표 중 "
-            f"<b>통과 {sm['passed']} · 미달 {sm['failed']} · 미측정 {sm['not_measured']}</b>.</p></div>",
+            f"{ho['financial']}곳·자동 평가 범위 밖 {ho['out_of_scope']}곳을 뺀 {ho['denominator']}곳이 분모입니다. "
+            + (f"{v['date']} 측정 13개 지표 중 " if L else "13개 지표 중 ")
+            + f"<b>통과 {sm['passed']} · 미달 {sm['failed']} · 미측정 {sm['not_measured']}</b>.</p></div>",
             unsafe_allow_html=True,
         )
         _find(
@@ -681,7 +695,7 @@ def _valid(c: nav.Ctx) -> None:
                 (rows[4]["result"].split("(")[0], "출처를 거슬러 올라갈 수 없는 숫자"),
             ]
         )
-    with ui.card("valid_score", kit.esc("점수표")):
+    with ui.card("valid_score", kit.esc(t("doc.valid.old_title", date=v["date"]) if L else "점수표")):
         _table(
             ["#", "지표", "기준", "결과", "판정"],
             [
@@ -701,13 +715,15 @@ def _valid(c: nav.Ctx) -> None:
                 for r in v["rows"]
             ],
             min_width=720,
-            caption="숫자는 마지막 홀드아웃 시험 보고서의 칸 그대로입니다(다시 계산하거나 반올림을 바꾸지 않았습니다). 속도는 개발 PC 값입니다.",
+            caption=f"숫자는 {v['date']} 홀드아웃 시험 보고서의 칸 그대로입니다(다시 계산하거나 반올림을 바꾸지 않았습니다). 속도는 개발 PC 값입니다.",
         )
     with ui.card("valid_miss", kit.esc("미달·미측정 이유")):
         st.markdown(
-            "<div class='kv-doc kv-root'><p>점수표는 측정한 그대로 공개합니다. 남은 미달은 구조적이거나 외부 관행·간접 지표에 관한 것이라 "
-            "홀드아웃 반복은 여기서 멈췄습니다. 3번의 검사 칸 수식 오류만은 내려받는 엑셀에 보이는 제품 결함이라 측정 뒤 고쳤고(값 불변), "
-            "점수표는 바꾸지 않았습니다(새 표본으로 다시 재지 않았습니다).</p><ul>"
+            "<div class='kv-doc kv-root'><p>점수표는 측정한 그대로 공개합니다. 남은 미달은 구조적이거나 외부 관행·간접 지표에 관한 것입니다. "
+            "3번의 검사 칸 수식 오류만은 내려받는 엑셀에 보이는 제품 결함이라 측정 뒤 고쳤고(값 불변), "
+            "점수표는 바꾸지 않았습니다"
+            + ("(그 뒤 규칙을 바꾸고 새 표본으로 잰 결과는 맨 위 「최신 확인」입니다)." if L else "(새 표본으로 다시 재지 않았습니다).")
+            + "</p><ul>"
             + "".join(
                 f"<li><b>{kit.esc(r['metric'])}</b> ({kit.esc(r['verdict'])}): {kit.esc(r['reason'])}</li>"
                 for r in v["rows"]
@@ -736,11 +752,44 @@ def _valid(c: nav.Ctx) -> None:
         st.markdown(
             "<div class='kv-doc kv-root'><p>자동 결과를 믿기 어려우면 대표값 대신 <b>'자동 결과 보류 + 사유'</b>를 보여 줍니다. 그래도 초안·"
             "가치 구성·역산과 1순위 판단은 만들어, 사람이 고치고 확정하면 그 값이 대표값이 됩니다. "
-            f"확인 표본에서는 초안 {hr['n_drafts']}곳 중 {hr['n_hold']}곳이 보류였습니다(한 회사에 사유가 여럿일 수 있음).</p></div>",
+            f"{v['date']} 확인 표본에서는 초안 {hr['n_drafts']}곳 중 {hr['n_hold']}곳이 보류였습니다(한 회사에 사유가 여럿일 수 있음).</p></div>",
             unsafe_allow_html=True,
         )
         _table(["보류 사유", "회사 수", "쉬운 말"], [[x["reason"], x["n"], x["plain"]] for x in hr["rows"]], num=(1,))
     _known(v, "점검 기록 — 한계점과 고친 항목")
+
+
+def _latest(L: dict | None) -> None:
+    """KVI2 R6-1b item 9: the new holdout after the peer rules, on top of the page (validation.json 'latest', the report's
+    cells as written). Its metrics differ from the older 13-metric scorecard below, so the two are not compared cell by cell."""
+    if not L:
+        return
+    ho, sm = L["holdout"], L["summary"]
+    with ui.card("valid_latest", kit.esc(t("doc.valid.latest_title", date=L["date"]))):
+        st.markdown(
+            f"<div class='kv-doc kv-root'><p>{kit.esc(L['what'])} 개발에 쓰지 않은 상장사 {ho['drawn']}곳을 새로 뽑아 미리 정한 규칙대로 "
+            f"<b>한 번만</b> 쟀습니다. 금융 {ho['financial']}곳·자동 평가 범위 밖 {ho['out_of_scope']}곳을 뺀 {ho['denominator']}곳이 "
+            f"분모입니다. {L['metrics_n']}개 지표 중 <b>통과 {sm['passed']} · 미달 {sm['failed']} · 미측정 {sm['not_measured']}</b>.</p></div>",
+            unsafe_allow_html=True,
+        )
+        _table(
+            ["#", "지표", "기준", "결과", "판정"],
+            [
+                [r["no"], r["metric"], r["target"], r["result"],
+                 ("html", f"<b>{kit.esc(r['verdict'])}</b>") if r["verdict"].startswith(("미달", "미측정")) else r["verdict"]]
+                for r in L["rows"]
+            ],  # fmt: skip
+            min_width=720,
+            caption="숫자는 이 시험 보고서의 칸 그대로입니다. 지표 구성이 아래 이전 점수표와 달라 칸끼리 비교하지 않습니다. 속도는 개발 PC 값입니다.",
+        )
+        miss = [r for r in L["rows"] if r["verdict"].startswith(("미달", "미측정"))]
+        if miss:
+            st.markdown(
+                "<div class='kv-doc kv-root'><ul>"
+                + "".join(f"<li><b>{kit.esc(r['metric'])}</b> ({kit.esc(r['verdict'])}): {kit.esc(r['reason'])}</li>" for r in miss)
+                + "</ul></div>",
+                unsafe_allow_html=True,
+            )
 
 
 def _known(v: dict, title: str = "") -> None:

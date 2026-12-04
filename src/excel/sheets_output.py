@@ -60,7 +60,10 @@ def peers(c: Ctx):
         "사분위 = QUARTILE.INC(pandas 선형 보간과 같음)",
         "note",
     )
-    if d.get("peer_relax"):  # P7-B5 peer_relax step shown
+    if d.get("peer_words"):  # KVI2 R6-1b ④: the one peer wording (counts + relaxation step; P7-B5 relax note before)
+        s.text(2, 0, d["peer_words"], "note")
+        s.book.name("PeerWords", s.name, "A3")
+    elif d.get("peer_relax"):  # P7-B5 peer_relax step shown
         s.text(2, 0, d["peer_relax"], "note")
     if d.get("public"):  # P7-C1 public mode: quartile multiples from Inputs 표 P (no per-peer rows)
         return _peers_public(c, s, cap)
@@ -199,7 +202,8 @@ def peers(c: Ctx):
 def _peers_public(c: Ctx, s, cap: bool):
     """Public mode: n and quartile multiples are Inputs cells (PC aggregates); the per-share formulas are the same as PC mode."""
     d = c.d
-    s.text(2, 0, "공개판: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둔다", "note")
+    # KVI2 R6-1b: A3 holds the one peer wording (name PeerWords, quoted by the report) - the public note goes one row below
+    s.text(3 if d.get("peer_words") else 2, 0, "공개판: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둡니다", "note")
     M = _peer_metrics(c, s, 4)
     r = M.pop("_next")
     s.text(r, 0, "배수 요약 → 주당 가치", "subtitle")
@@ -935,7 +939,7 @@ def checks(c: Ctx):
     add(
         "베타 신뢰성(피어 R² 중앙값 ≥ 기준)",
         '=IF(NOT(ISNUMBER(BetaR2Median)),"WARN",IF(BetaR2Median>=BetaR2Warn,"OK","WARN"))'
-        if d.get("public")  # P7-X2a: no R² median (few peers) in the public mode
+        if d.get("public") or d.get("no_peer")  # P7-X2a: no R² median (few peers) in the public mode; KVI2 R6-1b: no peer
         else '=IF(BetaR2Median>=BetaR2Warn,"OK","WARN")',
         "=BetaR2Median",
         "=BetaR2Warn",

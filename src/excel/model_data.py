@@ -454,6 +454,26 @@ def _relax_note(cfg: dict) -> str | None:
     )
 
 
+def _peer_words(cfg: dict, cfg_path: str, beta_rows: list, peers: list, replay: bool) -> str | None:
+    """KVI2 R6-1b ④: 「통과 · 선정 · 베타와 EV/EBITDA 모두 · 완화 단계」 for an automatic draft (src/report/wording.peer_words;
+    the usable count from the rows on the PC, from the recorded public aggregates in the public snapshot)."""
+    from src.report.wording import peer_both, peer_words
+
+    ps = cfg.get("peer_screen")
+    if not ps or not ps.get("levels"):  # hand-made configs (RF · JW) keep no PeerWords line, as before R6-1b
+        return None
+    if replay:
+        from src.workbench import pubagg
+
+        try:
+            both = (pubagg.get("public", cfg_path, cfg) or {}).get("n_both")
+        except Exception:  # noqa: BLE001 - an older snapshot without the count shows 「—」
+            both = None
+    else:
+        both = peer_both(beta_rows, peers)
+    return peer_words(ps, len(cfg.get("peers") or []), both, str(cfg["target"].get("induty_code") or ""))
+
+
 def mechanical_data(cfg_path: str) -> dict:
     """Inputs of src/valuation/company_dcf (P3-C3 rules) for one company config. Consolidated statements only."""
     import re
@@ -783,6 +803,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "structure_words": structure_words(cfg),  # KVI2 R3-10 (1-C 53): the screen's structure words (cover, guide, Bridge)
         "debt_reclass": (cfg.get("bridge") or {}).get("debt_reclass") or [],  # P7-B3b mistag.text_rule
         "peer_relax": _relax_note(cfg),  # P7-B5 peer_relax
+        "peer_words": _peer_words(cfg, cfg_path, beta_rows, peers, replay),  # KVI2 R6-1b ④ one peer wording
         "overrides": dict(cfg.get("overrides") or {}),  # P7-C1 workbench confirmed assumptions
         "workbench": cfg.get("workbench"),  # P7-C1 session record (changes table)
         "associates": None  # P7-X2b listed associates at market value
