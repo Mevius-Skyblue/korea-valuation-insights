@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/036200_20260930_001/v1_public/valuation_036200_036200_20260930_001v1p.yaml",
- "started": "2026-12-03T13:11:08",
+ "started": "2026-12-07T01:30:50",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 1.4
+   "sec": 1.1
   },
   "first_draft": {
    "ok": true,
@@ -12,26 +12,26 @@
   },
   "excel": {
    "ok": true,
-   "sec": 63.6
+   "sec": 55.9
   },
   "report": {
    "ok": true,
-   "sec": 1.8
+   "sec": 1.5
   },
   "report_check": {
    "ok": true,
-   "sec": 0.7
+   "sec": 0.5
   }
  },
  "errors": [],
  "timing": {
-  "engine": 1.41,
-  "first_draft": 0.02,
-  "excel": 63.57,
-  "excel_build": 14.07,
-  "excel_reconcile": 49.49,
-  "report": 1.78,
-  "report_check": 0.73
+  "engine": 1.1,
+  "first_draft": 0.01,
+  "excel": 55.94,
+  "excel_build": 12.87,
+  "excel_reconcile": 43.07,
+  "report": 1.53,
+  "report_check": 0.53
  },
  "fast": false,
  "code": "036200",
@@ -110,6 +110,7 @@
      3.0
     ],
     "candidates": 22,
+    "dropped_affiliate": [],
     "dropped_holding": [],
     "dropped_profit": [
      "미래컴퍼니(049950)",
@@ -128,7 +129,8 @@
     "ksic": "29271",
     "ksic_digits": 5,
     "pass": 10,
-    "step": 0
+    "step": 0,
+    "unchecked_affiliate": []
    }
   ]
  },
@@ -1032,14 +1034,14 @@
   "status": "일치",
   "max_per_share_diff": 4.638422979041934e-11
  },
- "first_draft_seconds": 1.5,
+ "first_draft_seconds": 1.2,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\036200_20260930_001\\v1_public\\036200_report_draft.docx"
  },
- "excel_ready_seconds": 15.7,
+ "excel_ready_seconds": 14.2,
  "result": "완료",
- "seconds": 68.5,
+ "seconds": 59.9,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

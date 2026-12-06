@@ -15,8 +15,9 @@ from src.excel.writer import a1
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 from src.workbench import pubcut
 
-STATUS_NOTE = "상태: ✅ 1차 출처·독립 확인 / 🔸 단일 출처·직접 계산 / ⚠️ 미확인·프로젝트 가정"
+STATUS_NOTE = "상태: 확인 = 1차 출처·독립 확인 / 주의 = 단일 출처·직접 계산 / 경고 = 미확인·프로젝트 가정"  # X1 17
 KRX = "한국거래소 통계정보"
+RONIC_START_KO = {"normal": "정상", "mixed": "혼합"}  # X1 16: the RONIC start rule in Korean (Inputs list, formulas)
 SCEN_PARAMS = [
     ("rev_2026", "FY2026 매출", "mn"),
     ("g_2027", "2027 성장률", "pct"),
@@ -131,7 +132,7 @@ def cover(c: Ctx):
     rule = {"bottom": 1, "bottom_color": V4_LINE_IN}
     for i, (k, v) in enumerate(rows):
         s.text(4 + i, 1, k, "label", font_color=V4_TEXT2, **rule)
-        s.text(4 + i, 2, v, "wrap", font_color=V4_TEXT, **rule)
+        s.text(4 + i, 2, v, "wrap", keep=True, font_color=V4_TEXT, **rule)  # X1 15: the cover reads as a page (exception)
     s.text(16, 1, "현재 선택", "bold", font_color=V4_TEXT, top=1, top_color=V4_LINE)
     s.fx(
         16, 2, '="시나리오: "&ScenSel&" / SRP: "&TEXT(SRP_Sel,"0.0%")&" / 주당 가치(Gordon): "&TEXT(PerShare,"#,##0")&"원"', "gen"
@@ -146,7 +147,7 @@ def cover(c: Ctx):
         s.text(18, 1, "대표값", "bold", font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG)
         s.text(
             18, 2, f"{DS.INPUT_LABEL_LONG} — 입력 데이터 이상" + (f"({why})" if why else "") + ". 위 주당 가치는 보류 전 계산값",
-            "wrap", font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG, bold=True,
+            "wrap", keep=True, font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG, bold=True,
         )  # fmt: skip
     s.text(19, 1, "사람이 작성할 칸", "bold", font_color=V4_TEXT, bg_color=V4_BG)
     s.ws.write_blank(19, 2, None, c.book.fmt("label", "gen", bg_color=V4_BG))
@@ -195,7 +196,7 @@ def guide(c: Ctx):
         ("", ""),
         (
             "색 규칙",
-            "파란 글씨·노란 바탕 = 입력 / 검정 = 같은 시트 수식 / 초록 = 다른 시트 참조 / 회색 기울임 = 엔진 값(수식 아님)",
+            "파란 글씨·노란 바탕 = 입력 / 검정 = 같은 시트 수식 / 초록 = 다른 시트 참조 / 회색 바탕 = 앱 계산값(수식 아님). 아래 「서식 키」",
         ),
         ("단위", "금액 백만원, 주당 값 원, 비율 %. 열 머리·행 이름에 단위 표시"),
         (
@@ -231,8 +232,25 @@ def guide(c: Ctx):
             "Forecast 사업계획 검증 옆 달성률 표, Inputs SRP 옆 한공회 인용 표는 스팩 합병 외부평가 의견서 집계(회색, 표시만). 자동 감액·경고 판정 없음",
         ),
     ]
+    rows += [  # X1 30: the calculation methods the short Forecast / DCF row names no longer carry (appended: rows only grow)
+        (
+            "예측 줄 계산",
+            "(+) 감가상각비(D&A)·(−) CAPEX = 매출 × 과거 3년 평균 비율(자동 초안), (−) 순운전자본 증가 = 늘면 현금 유출, "
+            "(−) 법인세 = 누진 세율. FCFF = NOPAT + D&A − CAPEX − 순운전자본 증가 − 체감 구간 재투자",
+        ),
+        (
+            "DCF 줄 계산",
+            "할인 연수(년): mid-year면 기간 중앙. 할인계수 = (1 + WACC)^−t. 영구가치(Gordon): mid-year면 × (1 + WACC)^0.5. "
+            "기업가치(EV, 평가기준일) = 할인 기준일 EV × (1 + WACC)^(이월 일수 ÷ 365). 영구가치 비중 = 영구가치 현재가치 ÷ EV",
+        ),
+    ]
+    sheet_names = set(c.S)
     for i, (k, v) in enumerate(rows):
-        s.text(3 + i, 1, k, "bold")
+        if k in sheet_names:  # X1 34: the sheet map's names go to that sheet's A1 (the text stays the same)
+            s.ws.write_url(3 + i, 1, f"internal:'{k}'!A1", c.book.fmt("bold", "gen", font_color="#0563C1", underline=1), string=k)
+            s.texts[(3 + i, 1)] = k
+        else:
+            s.text(3 + i, 1, k, "bold")
         s.text(3 + i, 2, v, "wrap")
 
 
@@ -241,8 +259,14 @@ def inputs(c: Ctx):
     cap = d["type"] == "scenario_capex"
     s.widths({0: 36, 1: 15, 2: 13, 3: 48, 4: 11, 5: 6, 6: 56, 7: 13, 8: 13, 9: 13, 10: 13, 11: 13, 12: 13, 13: 13, 14: 30})
     s.ws.freeze_panes(4, 1)
-    s.text(0, 0, "Inputs — 입력값 (파란 글씨·노란 바탕 칸만 바꾼다)", "title")
-    s.text(1, 0, "단위: 백만원(주당 값은 원). 출처 열: DART 접수번호·ECOS 코드·config 경로. " + STATUS_NOTE, "note")
+    s.text(0, 0, "입력값 — 노란 칸만 바꿉니다", "title")  # X1 14
+    s.text(
+        1,
+        0,
+        "단위: 백만원(주당 값은 원). 출처 열: DART 접수번호·ECOS 코드·config 경로. " + STATUS_NOTE,
+        "note",
+        short="단위 백만원(주당 원) · 상태: 확인 1차 출처 / 주의 단일 출처 / 경고 가정",
+    )
     for j, h in enumerate(["항목", "값", "단위", "출처", "기준일", "상태", "근거·비고"]):
         s.text(3, j, h, "header")
     m, rt, mk = d["meta"], d["rates"], d["market"]
@@ -296,13 +320,13 @@ def inputs(c: Ctx):
     w.item(
         "ronic_start",
         "RONIC 출발점 규칙",
-        d["excel"]["ronic_start"],
+        RONIC_START_KO.get(d["excel"]["ronic_start"], d["excel"]["ronic_start"]),  # X1 16: 정상 / 혼합 (was normal / mixed)
         "gen",
         "",
         "config/valuation_rules.yaml common_rules.ronic",
         "",
         "🔸",
-        "normal = 정상(공통 규칙: FY2026 매출 × 정상 이익률) / mixed = 혼합(이전 규칙: 1H 실적 + 2H 정상)",
+        "정상 = 공통 규칙(FY2026 매출 × 정상 이익률) / 혼합 = 이전 규칙(1H 실적 + 2H 정상)",
         name="RonicStart",
     )
     ronic_row = w.r - 1
@@ -1352,7 +1376,7 @@ def inputs(c: Ctx):
         r = _assoc_table(c, s, r)
     s.ws.data_validation(scen_row, 1, scen_row, 1, {"validate": "list", "source": "=ScenNames"})
     s.ws.data_validation(srp_row, 1, srp_row, 1, {"validate": "list", "source": "=SRP_List"})
-    s.ws.data_validation(ronic_row, 1, ronic_row, 1, {"validate": "list", "source": ["normal", "mixed"]})
+    s.ws.data_validation(ronic_row, 1, ronic_row, 1, {"validate": "list", "source": ["정상", "혼합"]})
     s.ws.data_validation(tenor_row, 1, tenor_row, 1, {"validate": "list", "source": ["5", "10"]})
     if aff_row is not None:
         s.ws.data_validation(aff_row, 1, aff_row, 1, {"validate": "list", "source": ["1", "0"]})
@@ -1828,7 +1852,7 @@ FS_LABELS = {
 
 def fs_hist(c: Ctx):
     d, s = c.d, c.sheet("FS_Hist")
-    s.text(0, 0, "FS_Hist — 엔진이 쓴 과거 재무 (백만원, DART 정기보고서 API·원문 주석)", "title")
+    s.text(0, 0, "과거 재무(백만원)", "title")  # X1 14
     s.text(
         1,
         0,
@@ -1840,6 +1864,7 @@ def fs_hist(c: Ctx):
         )
         + ". 입력 셀",
         "note",
+        short="DART 정기보고서(API · 원문 주석), 열마다 주 접수번호",
     )
     cols = [("OFS", k) for k in d["fs"].get("OFS", {})] + [("CFS", k) for k in d["fs"].get("CFS", {})]
     s.widths({0: 34, 1: 20, **{2 + j: 14 for j in range(len(cols))}})
@@ -1851,7 +1876,13 @@ def fs_hist(c: Ctx):
         info = d["fs"][div][k]
         basis = div if "OFS" in d["fs"] else d["meta"].get("fs_div", div)  # mechanical: one column set on the config basis
         s.text(3, 2 + j, "별도(OFS)" if basis == "OFS" else "연결(CFS)", "header")
-        s.text(4, 2 + j, f"{info['year']} {info['period']}", "header")
+        # X1 8 · 19: actual periods 「2023A」 · 「1H25A」; a full year is the number with the format 0"A" (Forecast reads it)
+        if info["period"] == "FY":
+            s.ws.write_number(4, 2 + j, int(info["year"]), c.book.fmt("header", "yearA"))
+            s.roles[(4, 2 + j)] = "header"
+            c.layout.setdefault("fs_year", {})[(div, k)] = f"FS_Hist!{a1(4, 2 + j, True)}"
+        else:
+            s.text(4, 2 + j, f"{str(info['period']).replace('H', '')}H{str(info['year'])[2:]}A", "header")
         s.text(5, 2 + j, info["rcept"], "header")
         s.text(6, 2 + j, ", ".join(info["rcept_other"]) or "-", "note")
     accts = list(dict.fromkeys([a for div, k in cols for a in d["fs"][div][k]["values"]]))
@@ -1896,8 +1927,12 @@ def fs_hist(c: Ctx):
     labs = ["FY2025", "1H25", "1H26"]
     s.text(r + 1, 0, "항목", "header")
     s.text(r + 1, 1, "", "header")
-    for j, ln in enumerate(labs):
-        s.text(r + 1, 2 + j, ln, "header")
+    for j, ln in enumerate(labs):  # X1 8: 「2025A」 (number, format 0"A") · 「1H25A」 - the keys stay FY2025 / 1H25
+        if ln.startswith("FY"):
+            s.ws.write_number(r + 1, 2 + j, int(ln[2:]), c.book.fmt("header", "yearA"))
+            s.roles[(r + 1, 2 + j)] = "header"
+        else:
+            s.text(r + 1, 2 + j, ln + "A", "header")
     s.text(r + 1, 5, "출처", "header")
     seg = d["segments"]
     srefs = {}

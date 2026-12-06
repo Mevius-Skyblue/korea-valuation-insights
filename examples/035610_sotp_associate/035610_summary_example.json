@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/035610_20260930_001/v1_public/valuation_035610_035610_20260930_001v1p.yaml",
- "started": "2026-12-03T13:12:20",
+ "started": "2026-12-07T01:31:53",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 0.7
+   "sec": 0.5
   },
   "first_draft": {
    "ok": true,
@@ -12,11 +12,11 @@
   },
   "excel": {
    "ok": true,
-   "sec": 74.3
+   "sec": 57.3
   },
   "report": {
    "ok": true,
-   "sec": 2.0
+   "sec": 1.5
   },
   "report_check": {
    "ok": true,
@@ -25,13 +25,13 @@
  },
  "errors": [],
  "timing": {
-  "engine": 0.68,
+  "engine": 0.46,
   "first_draft": 0.0,
-  "excel": 74.26,
-  "excel_build": 16.17,
-  "excel_reconcile": 58.09,
-  "report": 2.02,
-  "report_check": 0.52
+  "excel": 57.35,
+  "excel_build": 12.71,
+  "excel_reconcile": 44.63,
+  "report": 1.5,
+  "report_check": 0.55
  },
  "fast": false,
  "code": "035610",
@@ -93,6 +93,26 @@
   "holding_scope": false,
   "investees_source": "타법인 출자현황 2026 반기",
   "ksic": "715",
+  "listed_check": [
+   {
+    "basis": "계열회사 표 법인등록번호 일치",
+    "name": "㈜인피니트헬스케어",
+    "status": "상장",
+    "stock_code": "071200"
+   },
+   {
+    "basis": "계열회사 표 법인등록번호 일치",
+    "name": "키네마스터(주)",
+    "status": "상장",
+    "stock_code": "139670"
+   },
+   {
+    "basis": "계열회사 표 법인등록번호 일치",
+    "name": "(주)인피니트헬스케어(*1)",
+    "status": "상장",
+    "stock_code": "071200"
+   }
+  ],
   "listed_sub": true,
   "listed_sub_p7b": false,
   "listed_subs": [
@@ -152,6 +172,7 @@
      3.0
     ],
     "candidates": 5,
+    "dropped_affiliate": [],
     "dropped_holding": [
      "유수홀딩스(000700) 별도 매출 ÷ 연결 매출 3% < 25%(지주형)",
      "제일파마홀딩스(002620) 별도 매출 ÷ 연결 매출 2% < 25%(지주형)",
@@ -166,7 +187,8 @@
     "ksic": "715",
     "ksic_digits": 3,
     "pass": 0,
-    "step": 0
+    "step": 0,
+    "unchecked_affiliate": []
    },
    {
     "band": [
@@ -174,6 +196,7 @@
      3.0
     ],
     "candidates": 14,
+    "dropped_affiliate": [],
     "dropped_holding": [
      "유수홀딩스(000700) 별도 매출 ÷ 연결 매출 3% < 25%(지주형)",
      "제일파마홀딩스(002620) 별도 매출 ÷ 연결 매출 2% < 25%(지주형)",
@@ -191,7 +214,8 @@
     "ksic": "71",
     "ksic_digits": 2,
     "pass": 6,
-    "step": 0
+    "step": 0,
+    "unchecked_affiliate": []
    }
   ]
  },
@@ -1214,14 +1238,14 @@
   "status": "일치",
   "max_per_share_diff": 3.637978807091713e-12
  },
- "first_draft_seconds": 0.7,
+ "first_draft_seconds": 0.5,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_report_draft.docx"
  },
- "excel_ready_seconds": 17.2,
+ "excel_ready_seconds": 13.3,
  "result": "완료",
- "seconds": 78.4,
+ "seconds": 60.6,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

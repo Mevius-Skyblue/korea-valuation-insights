@@ -2,6 +2,17 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(주당가치·검증 수치)가 바뀌었는지를 적습니다.
 
+## 2.6.1 — 2026-12-07 · 엑셀 모델 서식 정리
+
+- 엑셀 모델의 숫자 서식을 실무 모델 관행에 맞췄습니다. 음수는 빨간 글자 대신 검은 괄호로, 금액이 0인 칸은 「–」로(입력 칸은 0 그대로), 금액은 백만원 · 원 모두 정수로, 비율은 0.0%(할인율 · 성장률 · RONIC은 0.00%), 배수는 0.0x로 보입니다.
+- 머리 줄(짙은 회색 바탕 · 흰 글씨), 합계 줄 · 결과 줄(굵게 · 옅은 바탕), 소계 줄을 구분하고, 실적 연도는 「2025A」, 예측 기간은 「2H26E」 「2027E」로 적습니다. 본 시트 탭은 짙은 회색, 부록 시트(시나리오별 계산 · 수렴 시험 · 점검 · 진단 · 판단 기록) 탭은 옅은 회색입니다.
+- 모든 계산 시트 첫 줄에 「전체 점검」 칸과 「목차」 링크를 두고, Guide 시트에 서식 키(입력 · 계산 · 연결 · 앱 계산값 · 점검 · 합계 · 결과)와 시트 목록 링크, 「시트별 설명」(시트에서 줄인 긴 설명의 원문)을 더했습니다. 민감도 표(데이터 표)는 Microsoft Excel에서 계산된다는 안내도 넣었습니다.
+- 틀 고정, 가로 인쇄(한 쪽 너비 맞춤 · 머리 줄 반복 · 인쇄 영역), 바닥글(회사명 · 평가기준일 · 쪽 번호 · 시트 이름), 화면 배율 85%를 모든 시트에 맞추고, 파일을 열면 표지가 먼저 보입니다. 시나리오 시트의 민감도 표에서는 지금 모델과 같은 칸이 색으로 표시됩니다.
+- 엑셀 안의 내부 용어와 그림 문자를 쉬운 말로 바꿨습니다(「엔진」 → 「앱 계산값」, ✅/🔸/⚠️ → 확인 · 주의 · 경고). 예측 · DCF 시트의 줄 이름을 실무식으로 줄이고(예: 「(+) 감가상각비(D&A)」 「할인계수」 「기업가치(EV, 평가기준일)」), 계산 방법은 Guide에 적었습니다.
+- 대문의 세 번째 소개(「재무 모델링까지 한 번에」)와 그림을 다듬은 엑셀의 예측 표 · DCF 표로 바꿨습니다.
+- Excel model formatting: negatives in brackets, a dash for zero amounts, whole-number amounts, 0.0% (rates 0.00%) and 0.0x; header, total and result rows, actual / estimate period labels (2025A, 2H26E), tab colours, a sheet check and a contents link on every sheet, a style key and sheet links in Guide, frozen panes, landscape print settings and footers, 85 % zoom, the base case highlighted in the sensitivity tables, plain words instead of internal terms and emoji, shorter Forecast / DCF row names. The landing's third section now shows the polished Forecast and DCF tables.
+- 값 변화: 없음. 엑셀 모델의 모든 칸 주소 · 시트 · 이름과 계산값(숫자)은 그대로이고, 주당가치 · 판정(통과 108 · 보류 50 · 제외 32) · 검증 수치 · 화면 · 보고서 초안 · 1쪽 요약도 그대로입니다.
+
 ## 2.6.0 — 2026-12-04 · Peer 선정 규칙 · 새 홀드아웃
 
 - Peer(비교 회사)를 찾을 때 업종 코드를 앞 2자리까지만 넓힙니다. 전에는 앞 1자리(대분류)까지 넓혀 업종이 다른 회사가 Peer로 들어갈 수 있었습니다. 앞 2자리까지 넓혀도 선정이 3곳 미만이면 「Peer 부족」으로 기록하고, 상대가치 배수는 주당가치 범위에 쓰지 않으며, 가정·판단의 첫 항목으로 「Peer 직접 지정」을 띄웁니다(이것만으로 보류하지 않습니다). 지주회사 업종(64992)은 「주력 자회사 업종으로 Peer 지정」을 띄웁니다.

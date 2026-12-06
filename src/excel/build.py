@@ -55,6 +55,7 @@ def write(path: Path, d: dict, cached: dict | None = None):
     from src.excel import sheets_scenarios as ss
 
     c = make_ctx(path, d, cached)
+    c.book.footer_left = f"{d['meta']['name']} 가치평가 모델(초안) · 평가기준일 {d['meta']['as_of']}"  # X1 12
     c.reserve("RONIC", "DCF")
     c.reserve("PeerEvEbitdaMed", "Peers")
     for nm in ("WaccOvr", "GOvr", "GrowthOvr", "MarginOvr", "GrowthShiftOvr", "MarginShiftOvr", "MrpOvr", "SrpOvr", "RfOvr"):

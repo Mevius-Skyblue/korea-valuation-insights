@@ -4,10 +4,16 @@ Colour rules (FAST / ICAEW Financial Modelling Code style)
     input        blue font on light yellow fill       - the only cells a user should type into
     formula      black font                           - calculation on the same sheet
     link         green font                           - formula that reads another sheet (directly or via a name)
-    engine value grey italic on grey fill             - numbers copied from the Python engine (not formulas),
+    engine value grey font on grey fill               - numbers copied from the app's calculation (not formulas),
                                                          used only in clearly labelled comparison tables
 The registry (Book.reg) records every input, KRX single value, engine-value range and structural constant so the
 tests can check styles, the KRX rule and the "no hard-coded numbers in calculation sheets" rule.
+
+KVI2 X1 (config/x1.yaml): one finishing pass (Book.finish, run by Book.close) gives every sheet the same look without
+moving a cell - link colours decided after every name exists, header / total / result rows, light row lines, a 「전체
+점검」 cell and a 「목차」 link in row 1, frozen panes, print settings, footer, zoom 85 and A1 selected. Number formats stay
+in NUM (brackets for negatives, 「–」 for a zero amount). Excel words pass xl_text (no emoji, no internal words) and a
+text over 60 characters is shortened in its cell, the full text going to Guide 「시트별 설명」.
 """
 
 from __future__ import annotations
@@ -24,24 +30,130 @@ from src.report.wording import plain, plain_formula  # KVI2 R3-10: visitor words
 INPUT_FONT, INPUT_FILL = "#0000FF", "#FFF2CC"
 LINK_FONT = "#008000"
 ENGINE_FONT, ENGINE_FILL = "#7F7F7F", "#F2F2F2"
-HEADER_FILL = "#DDEBF7"
+# KVI2 X1 palette (landing 03 mockup v9): dark header, warm total / result rows, light row lines
+HEAD_FILL, HEAD_FONT = "#2F3640", "#FFFFFF"
+HEAD_LIGHT = "#EEF0F2"  # a header row made of cross-sheet formulas keeps the green link font (light fill instead)
+SUB_FONT = "#2F3640"
+TOTAL_FILL, TOTAL_LINE = "#F6F4F0", "#CFCAC2"
+RESULT_FILL, RESULT_FONT = "#FBEEE6", "#A8410F"
+BODY_LINE = "#EBE8E3"
+NOTE_FONT, UNIT_FONT = "#595959", "#767676"
+WARN_FILL, ERR_FILL = "#FFF4E5", "#FDECEC"
+OK_FILL, OK_TEXT, WARN_TEXT, ERR_TEXT = "#E8F3EC", "#1E6B3A", "#8A4B00", "#B42318"
+MAIN_TAB, APPX_TAB = "#2F3640", "#BFBFBF"
+APPENDIX = ("Scen_Calc", "Convergence", "Checks", "Diagnostics", "Judgements")
 
+AMT = '#,##0_);(#,##0);"–"_)'  # 백만원 and 원: integer, (negative), 「–」 for zero, digits aligned with the bracket
 NUM = {
-    "mn": "#,##0.0;[Red]-#,##0.0",  # 백만원
-    "won": "#,##0;[Red]-#,##0",  # 원 (per share, prices)
-    "int": "#,##0",
-    "pct": "0.00%",
-    "pct1": "0.0%",
-    "pct3": "0.000%",
-    "x": '0.00"x"',
-    "ratio": "0.0000",
-    "beta": "0.000",
-    "days": "0.0",
+    "mn": AMT,  # 백만원
+    "won": AMT + ";@",  # 원 (per share, prices): looks the same; the text section 「@」 tells verify.unit_scan it is 원
+    "int": "#,##0_);(#,##0)",
+    "pct": "0.0%_);(0.0%)",
+    "pct1": "0.0%_);(0.0%)",
+    "pct2": "0.00%_);(0.00%)",  # discount-rate family only (Rf, MRP, SRP, Ke, Kd, WACC, g, RONIC)
+    "pct3": "0.00%_);(0.00%)",  # X1: 0.000% is no longer used (the old pct3 cells are all discount rates)
+    "x": '0.0"x"_);(0.0"x")',
+    "ratio": "0.0000_);(0.0000)",
+    "beta": "0.000_);(0.000)",
+    "days": "0.0_);(0.0)",
     "year": "0",
+    "yearA": '0"A"',
+    "yearE": '0"E"',
     "date": "yyyy-mm-dd",
     "text": "@",
     "gen": "General",
 }
+INPUT_NUM = {"mn": "#,##0_);(#,##0);0_)", "won": "#,##0_);(#,##0);0_);@"}  # an input shows its 0 (no dash)
+PCT_KINDS = ("pct", "pct1", "pct2", "pct3")
+# names whose % cells show two decimals (item 3)
+RATE_NAMES = {
+    "Rf", "Rf5", "Rf10", "RfOvr", "MRP", "MRP_Eff", "MrpOvr", "SRP", "SRP_Sel", "SRP_Eff", "SrpOvr", "SRP_1", "SRP_2",
+    "SRP_3", "Ke", "Kd_Pre", "Kd_AT", "Kd_AA", "KdOverride", "WACC", "WaccCalc", "WaccOvr", "GEff", "GOvr", "GTermCfg",
+    "GTerm_Sel", "RONIC", "RonicOverride", "ImpliedG_Exit",
+}  # fmt: skip
+RATE_LABEL = re.compile(r"^(세전 |세후 )?(WACC|Ke|Kd|Rf|MRP|SRP|RONIC|영구성장률|무위험|할인율|규모위험|시장위험)")
+
+# ---------------------------------------------------------------- Excel words (item 16 · 17)
+STATUS_WORD = {"✅": "확인", "🔸": "주의", "⚠️": "경고", "⚠": "경고"}
+STATUS_FILL = {"확인": None, "주의": WARN_FILL, "경고": ERR_FILL}
+XL_WORDS = [  # (old, new) in order: the longest phrases first; docs/glossary_ko.md words
+    ("기계적 가치산정 결과", "자동 계산 결과"),
+    ("살아 있는 수식", "수식"),
+    ("살아 있는 모델", "수식 모델"),
+    ("살아 있는 ", ""),
+    ("기계적 경로", "기본 경로"),
+    ("기계적 ", "자동 "),
+    ("(가치동인: ", "("),
+    ("Gordon(가치동인)", "Gordon"),
+    ("가치동인 영구가치", "영구가치"),
+    ("가치동인", ""),
+    ("엔진 값", "앱 계산값"),
+    ("엔진값", "앱 계산값"),
+    ("엔진 대조", "앱 계산값 대조"),
+    ("엔진 기록", "앱 계산 기록"),
+    ("엔진이 쓴", "앱 계산에 쓴"),
+    ("엔진 결과", "앱 계산 결과"),
+    ("엔진 계산", "앱 계산"),
+    ("엔진은", "앱 계산은"),
+    ("엔진과", "앱 계산과"),
+    ("엔진의", "앱 계산의"),
+    ("엔진", "앱 계산"),
+    ("⚠️", "경고"),
+    ("⚠", "경고"),
+    ("🔸", "주의"),
+    ("✅", "확인"),
+    ("★", "●"),
+    ("️", ""),
+]
+EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿️]")
+
+
+def xl_text(s: str) -> str:
+    """Excel-only words (the shared wording.plain() is not touched): no emoji, no internal words."""
+    for a, b in XL_WORDS:
+        if a in s:
+            s = s.replace(a, b)
+    return s
+
+
+LONG, SHORT = 60, 40  # item 15: a text over 60 characters is shortened to 40 (the full text goes to Guide)
+_CUTS = (" (", "(", " — ", " – ", ". ", "; ", ": ", ", ", " / ", " · ", " → ", " + ", " = ")
+
+
+def short_text(s: str, limit: int = SHORT) -> str:
+    """The head of a long text, at most `limit` characters with 「…」: cut at the LAST separator that fits and leaves no
+    bracket open (so 「SOTP = 모회사 사업 EV(DCF) + 상장 종속회사 지분…」, not 「SOTP = 모회사 사업 EV…」); when that head would be
+    shorter than half the limit, cut at a space and close the open brackets after the 「…」."""
+    s = s.strip()
+    best = None
+    for sep in _CUTS:
+        i = s.find(sep, 6)
+        while i != -1 and i <= limit - 1:
+            head = s[:i]
+            if head.count("(") == head.count(")") and head.count("[") == head.count("]") and (best is None or i > best):
+                best = i
+            i = s.find(sep, i + 1)
+    if best is not None and best >= limit // 2:
+        return s[:best].rstrip(" ,.;:·—–(/→+=") + "…"
+    # X1 F17: no whole phrase of at least half the limit (「앱 계산 경고…」 said nothing) - cut at the last space that fits
+    # and close the brackets left open after the 「…」 (「표 6. D/E 시점(5개 시점: 2021, 2022…)」)
+    head = s[: limit - 1]
+    if " " in head[limit // 2 :]:
+        head = head.rsplit(" ", 1)[0]
+    head = head.rstrip(" ,.;:·—–(/→+=")
+    while True:
+        opens = max(head.count("(") - head.count(")"), 0) + max(head.count("[") - head.count("]"), 0)
+        if len(head) + 1 + opens <= limit:
+            break
+        head = head[:-1].rstrip(" ,.;:·—–(/→+=")
+    close = ")" * max(head.count("(") - head.count(")"), 0) + "]" * max(head.count("[") - head.count("]"), 0)
+    return head + "…" + close
+
+
+def disp_width(s: str, size: float = 10) -> float:
+    """Approximate Excel column units of a text in 맑은 고딕 (a Hangul / wide character ≈ 1.9, a narrow one ≈ 1.05)."""
+    w = sum(1.9 if ord(ch) >= 0x1100 else 1.05 for ch in str(s))
+    return w * size / 10
 
 
 @dataclass
@@ -53,6 +165,9 @@ class Registry:
     names: dict = field(default_factory=dict)  # name -> (sheet, cell)
     checks: list = field(default_factory=list)  # (sheet, status cell, label, kind)
     datatables: list = field(default_factory=list)  # {"sheet", "first", "ref", "r1", "r2", "engine": {cell: value}}
+    long_text: list = field(default_factory=list)  # X1: (sheet, cell, full text) shortened in the cell
+    sheet_check: dict = field(default_factory=dict)  # X1: sheet -> (check cell, link cell) in row 1
+    report_kept: list = field(default_factory=list)  # X1 F19: (sheet, cell, X1 text, kept text) - the report reads them
 
 
 class Book:
@@ -62,27 +177,34 @@ class Book:
         self.cached = cached or {}
         self.reg = Registry()
         self._fmt = {}
+        self._key = {}  # id(format) -> (role, kind, extra): the finishing pass rebuilds formats from it
         self.sheets: dict[str, Sheet] = {}
+        self.footer_left = ""  # set by build.write (company name · valuation date)
 
     def fmt(self, role: str, kind: str = "gen", **extra):
         key = (role, kind, tuple(sorted(extra.items())))
         if key in self._fmt:
             return self._fmt[key]
-        p = {"num_format": NUM.get(kind, kind), "font_name": "맑은 고딕", "font_size": 10, "valign": "vcenter"}
+        num = INPUT_NUM.get(kind) if role == "input" else None
+        p = {"num_format": num or NUM.get(kind, kind), "font_name": "맑은 고딕", "font_size": 10, "valign": "vcenter"}
         if role == "input":
             p.update(font_color=INPUT_FONT, bg_color=INPUT_FILL, border=1, border_color="#BFBFBF")
         elif role == "link":
             p.update(font_color=LINK_FONT)
         elif role == "engine":
-            p.update(font_color=ENGINE_FONT, bg_color=ENGINE_FILL, italic=True)
+            p.update(font_color=ENGINE_FONT, bg_color=ENGINE_FILL)  # X1 36: grey fill only (no italic)
         elif role == "header":
-            p.update(bold=True, bg_color=HEADER_FILL, bottom=1, text_wrap=True)
+            p.update(bold=True, bg_color=HEAD_FILL, font_color=HEAD_FONT, text_wrap=True)
+        elif role == "header_light":
+            p.update(bold=True, bg_color=HEAD_LIGHT, bottom=2, bottom_color=HEAD_FILL, text_wrap=True)
         elif role == "title":
             p.update(bold=True, font_size=14)
         elif role == "subtitle":
-            p.update(bold=True, font_size=11, font_color="#1F4E79")
+            p.update(bold=True, font_size=11, font_color=SUB_FONT)
         elif role == "note":
-            p.update(italic=True, font_color="#595959", font_size=9)
+            p.update(font_color=NOTE_FONT, font_size=9)  # X1 36: no italic (Hangul italics read badly)
+        elif role == "unit":
+            p.update(font_color=UNIT_FONT, font_size=9)
         elif role == "label":
             pass
         elif role == "bold":
@@ -90,13 +212,29 @@ class Book:
         elif role == "wrap":
             p.update(text_wrap=True, valign="top")
         p.update(extra)
-        self._fmt[key] = self.wb.add_format(p)
-        return self._fmt[key]
+        f = self.wb.add_format(p)
+        self._fmt[key] = f
+        self._key[id(f)] = key
+        return f
+
+    def restyle(self, f, role: str | None = None, **over):
+        """The format of `f` with another role and / or extra properties (None removes one). Formats made outside fmt()
+        come back unchanged."""
+        k = self._key.get(id(f)) if f is not None else ("label", "gen", ())
+        if k is None:
+            return f
+        r0, kind, ex = k
+        ex = dict(ex)
+        for a, b in over.items():
+            if b is None:
+                ex.pop(a, None)
+            else:
+                ex[a] = b
+        return self.fmt(role or r0, kind, **ex)
 
     def sheet(self, name: str, tab: str | None = None) -> Sheet:
         ws = self.wb.add_worksheet(name)
-        if tab:
-            ws.set_tab_color(tab)
+        ws.set_tab_color(APPX_TAB if name in APPENDIX else MAIN_TAB)  # X1 23: two tab colours (order unchanged)
         ws.hide_gridlines(2)
         s = Sheet(self, ws, name)
         self.sheets[name] = s
@@ -107,6 +245,7 @@ class Book:
         self.reg.names[nm] = (sheet, cell)
 
     def close(self):
+        finish(self)
         self.wb.close()
 
 
@@ -126,6 +265,14 @@ def col(c: int) -> str:
 class Sheet:
     def __init__(self, book: Book, ws, name: str):
         self.book, self.ws, self.name = book, ws, name
+        self.texts: dict[tuple[int, int], str] = {}  # X1: text of every string cell (finishing pass, Guide notes)
+        self.orig: dict[tuple[int, int], str] = {}  # X1 F19: the text as written before X1 (cells the report reads)
+        self.roles: dict[tuple[int, int], str] = {}  # X1: the role a cell was written with
+        self.row_kind: dict[int, str] = {}  # X1: rows styled as header / total / subtotal / result
+        self.row_explicit: set[int] = set()  # X1 F14: rows marked by style_row (their style spans the whole row)
+        self.head_span: dict[int, tuple[int, int]] = {}  # X1 F14: header row -> (first, last) styled columns
+        self.period_cols: tuple[int, int] | None = None  # X1 37: first / last period column (one width)
+        self.freeze: tuple[int, int] | None = None  # X1 10: (row, col) set by the sheet, else the first header row
 
     # -- addressing
     def ref(self, r: int, c: int, absolute: bool = True) -> str:
@@ -133,10 +280,33 @@ class Sheet:
         return f"{self.name}!{a1(r, c, absolute)}"
 
     # -- writing
-    def text(self, r, c, s, role="label", **kw):
-        self.ws.write_string(r, c, plain(str(s)), self.book.fmt(role, "gen", **kw))
+    def text(self, r, c, s, role="label", keep: bool = False, short: str | None = None, was: str | None = None, **kw):
+        """A text cell. X1: Excel words (xl_text), a leading-space sub-row becomes an indent (33), a status emoji becomes a
+        word with a light fill (17), a text over 60 characters is shortened unless keep=True (15). `was` = the pre-X1 text
+        when the sheet code itself changed it (the report reads some cells - F19)."""
+        self.orig[(r, c)] = was if was is not None else plain(str(s))
+        t = xl_text(plain(str(s)))
+        if c == 0 and t[:1] == " " and role in ("label", "bold"):
+            n = len(t) - len(t.lstrip(" "))
+            t = t.lstrip(" ")
+            kw = {"indent": max(1, n // 2), **kw}
+        if str(s).strip() in STATUS_WORD:
+            fill = STATUS_FILL[t.strip()]
+            if fill:
+                kw = {"bg_color": fill, **kw}
+        if role == "note" and c == 1 and len(t) <= 8:
+            role = "unit"  # X1 36: the unit column in light grey
+        if len(t) > LONG and not keep and self.name not in ("Guide",) and role not in ("title",):
+            self.book.reg.long_text.append((self.name, a1(r, c), t))
+            t = xl_text(short) if short else short_text(t)
+        self.ws.write_string(r, c, t, self.book.fmt(role, "gen", **kw))
+        self.texts[(r, c)] = t
+        self.roles[(r, c)] = role
+        if role == "header":
+            self.row_kind.setdefault(r, "header")
 
     def inp(self, r, c, value, kind="gen", name: str | None = None, krx: str | None = None):
+        kind = self._rate_kind(r, kind, name)
         f = self.book.fmt("input", kind)
         if value is None:
             self.ws.write_blank(r, c, None, f)
@@ -145,10 +315,14 @@ class Sheet:
                 r, c, value if isinstance(value, datetime) else datetime(value.year, value.month, value.day), f
             )
         elif isinstance(value, str):
-            self.ws.write_string(r, c, plain(value), f)
+            t = xl_text(plain(value))
+            self.ws.write_string(r, c, t, f)
+            self.texts[(r, c)] = t
+            self.orig[(r, c)] = plain(value)
         else:
             self.ws.write_number(r, c, float(value), f)
         cell = a1(r, c)
+        self.roles[(r, c)] = "input"
         self.book.reg.inputs.append((self.name, cell))
         if krx:
             self.book.reg.krx.append((self.name, cell, krx))
@@ -158,6 +332,7 @@ class Sheet:
 
     def fx(self, r, c, formula: str, kind="gen", name: str | None = None, bold=False):
         formula = plain_formula(formula)  # KVI2 R3-10: the same words inside formula texts as in the cells they compare
+        kind = self._rate_kind(r, kind, name)
         role = "link" if self._is_link(formula) else "calc"
         f = self.book.fmt(role, kind, **({"bold": True} if bold else {}))
         cell = a1(r, c)
@@ -166,6 +341,7 @@ class Sheet:
             self.ws.write_formula(r, c, formula, f)
         else:
             self.ws.write_formula(r, c, formula, f, cached)
+        self.roles[(r, c)] = role
         if name:
             self.book.name(name, self.name, cell)
         return self.ref(r, c)
@@ -173,17 +349,23 @@ class Sheet:
     def const(self, r, c, value, kind="gen"):
         """Structural constant on a calculation sheet (0 / 1 opening values) - registered, black font."""
         self.ws.write_number(r, c, value, self.book.fmt("calc", kind))
+        self.roles[(r, c)] = "calc"
         self.book.reg.structural.append((self.name, a1(r, c)))
         return self.ref(r, c)
 
     def eng(self, r, c, value, kind="gen"):
+        kind = self._rate_kind(r, kind, None)
         f = self.book.fmt("engine", kind)
         if value is None or (isinstance(value, float) and value != value):
             self.ws.write_string(r, c, "n/a", f)
         elif isinstance(value, str):
-            self.ws.write_string(r, c, plain(value), f)
+            t = xl_text(plain(value))
+            self.ws.write_string(r, c, t, f)
+            self.texts[(r, c)] = t
+            self.orig[(r, c)] = plain(value)
         else:
             self.ws.write_number(r, c, float(value), f)
+        self.roles[(r, c)] = "engine"
         return a1(r, c)
 
     def engine_range(self, r0, c0, r1, c1):
@@ -193,6 +375,19 @@ class Sheet:
         """Status cell returning "OK" / "ERR" (kind check) or "OK" / "WARN" (kind warn) or info text."""
         self.fx(r, c, formula, "gen", bold=True)
         self.book.reg.checks.append((self.name, a1(r, c), label, kind))
+
+    def style_row(self, r: int, kind: str):
+        """X1 7: mark row r as 'header', 'total', 'subtotal' or 'result' (the finishing pass styles the whole row)."""
+        self.row_kind[r] = kind
+        self.row_explicit.add(r)
+
+    def _rate_kind(self, r: int, kind: str, name: str | None) -> str:
+        """X1 3: % cells show one decimal; the discount-rate family (by name, or by the row label) two."""
+        if kind not in PCT_KINDS:
+            return kind
+        if kind == "pct3" or (name and name in RATE_NAMES) or RATE_LABEL.search(self.texts.get((r, 0), "")):
+            return "pct2"
+        return "pct"
 
     def _is_link(self, formula: str) -> bool:
         if "!" in formula:
@@ -206,3 +401,453 @@ class Sheet:
     def widths(self, spec: dict[int, float]):
         for c, w in spec.items():
             self.ws.set_column(c, c, w)
+
+
+# ---------------------------------------------------------------- the finishing pass (X1)
+
+FREEZE_NAME_COL = ("WACC", "DCF", "Scen_Calc")
+NO_FREEZE = ("Cover", "Guide", "Football")
+NO_SHEET_CHECK = ("Cover", "Guide", "Checks")
+WIDE_TEXT_OK = ("Cover", "Guide")  # their text column stays wide (a document page)
+MAX_W = 40  # item 37 / 15: name and description columns at most 40 wide
+
+
+def _cells(ws):
+    for r in sorted(ws.table):
+        for c in sorted(ws.table[r]):
+            yield r, c, ws.table[r][c]
+
+
+def _kind(cell) -> str:
+    return cell.__class__.__name__
+
+
+def finish(book: Book) -> None:
+    """Every sheet: link colours, row styles, row lines, sheet check + 목차 link, freeze, print, footer, zoom, selection,
+    widths. Guide also gets the style key and the long texts (Guide rows only grow downward)."""
+    for s in book.sheets.values():
+        _relink(book, s)
+        _pct_digits(book, s)
+    for s in book.sheets.values():
+        if s.name not in ("Cover",):
+            _rows(book, s)
+        _sheet_check(book, s)
+        _view_print(book, s)
+        _report_cells(book, s)
+    g = book.sheets.get("Guide")
+    if g is not None:
+        guide_tail(book, g)
+
+
+RATE_WORD = re.compile(r"WACC|RONIC|\bKe\b|\bKd\b|\bRf\b|MRP|SRP|영구성장률|무위험|할인율|규모위험|시장위험")
+
+
+def _pct_digits(book: Book, s: Sheet) -> None:
+    """X1 F15 (item 3): % cells the row-label rule left at one decimal although they show a discount rate move to two -
+    a formula that is just a rate name (=GEff), a side table under a rate head (Inputs SRP quote table, read by its own
+    head, not by the column-A label of the row it shares). The Scenarios RONIC / implied-g grids say pct3 where they are
+    written. Only 0.0% -> 0.00%, never the other way."""
+    ws = s.ws
+    for r, c, cell in list(_cells(ws)):
+        k = book._key.get(id(cell.format)) if cell.format is not None else None
+        if not k or k[1] not in ("pct", "pct1") or k[0] == "header":
+            continue
+        rate = False
+        if _kind(cell) == "Formula":
+            m = re.fullmatch(r"=?\s*([A-Za-z_][A-Za-z0-9_]*)\s*", cell.formula)
+            rate = bool(m and m.group(1) in RATE_NAMES)
+        if not rate and any(isinstance(s.texts.get((r, j)), str) for j in range(2, c)):  # a side table
+            r0 = r
+            while r0 - 1 in ws.table and (ws.table[r0 - 1].get(c) is not None) and _is_value(ws.table[r0 - 1][c]):
+                r0 -= 1
+            head = " ".join(s.texts.get((rr, j), "") for rr in (r0 - 2, r0 - 1) for j in range(max(c - 4, 1), c + 1))
+            rate = bool(RATE_WORD.search(head))
+        if rate:
+            ws.table[r][c] = cell._replace(format=book.fmt(k[0], "pct2", **dict(k[2])))
+
+
+# ranges the report draft reads as text (src/report/build.py m.rng / m.val; src/report stays unchanged in X1)
+REPORT_NAMES = (
+    "CheckTable", "ConvEngine", "ConvLive", "DiagCandTable", "DiagCompTable", "DiagDnaTable", "DiagFlagTable",
+    "DiagGuardTable", "DiagMistagTable", "DiagOtherTable", "DiagRankTable", "DiagRevTable", "DiagSensTable",
+    "DiagSotpTable", "FootballTable", "JudgeTable", "PeerSummary", "PlanCheck", "ReverseTable", "ScenNames",
+    "SrpCiteTable", "TVCross", "BetaWarn", "DiagHeadline", "DiagLight", "DiagLightMkt", "DiagLightPeer", "DiagLossText",
+    "DiagPeerBasis", "PeerWords", "PlanBand", "PremMethod", "PremReason", "StructureChoice", "KdUse", "KdActualUse",
+)  # fmt: skip
+
+
+def _report_refs(book: Book, s: Sheet) -> set[tuple[int, int]]:
+    """Cells of sheet s the report reads as text: the REPORT_NAMES ranges and, on Inputs, columns A~G of every row whose
+    status (F) is a status emoji (src/report/xlsx.Model.inputs_rows)."""
+    out: set[tuple[int, int]] = set()
+    for nm in REPORT_NAMES:
+        ref = book.reg.names.get(nm)
+        if not ref or ref[0] != s.name:
+            continue
+        a, _, b = ref[1].replace("$", "").partition(":")
+        (r0, c0), (r1, c1) = _rc(a), _rc(b or a)
+        for r in range(r0, r1 + 1):
+            if nm == "CheckTable" and book.cached.get(f"{s.name}!{a1(r, c0 + 1)}") not in ("WARN", "ERR", "DIFF"):
+                continue  # the report prints a check's name only for WARN / ERR / DIFF rows (build.py 9 checks)
+            out |= {(r, c) for c in range(c0, c1 + 1)}
+    if s.name == "Inputs":
+        for (r, c), t in s.orig.items():
+            if c == 5 and r >= 4 and t.strip() in STATUS_WORD and t in ("✅", "🔸", "⚠️"):
+                out |= {(r, cc) for cc in range(0, 7)}
+    return out
+
+
+def _rc(cell: str) -> tuple[int, int]:
+    m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
+    col = 0
+    for ch in m.group(1):
+        col = col * 26 + ord(ch) - 64
+    return int(m.group(2)) - 1, col - 1
+
+
+def _report_cells(book: Book, s: Sheet) -> None:
+    """X1 F19: the report draft reads some cells' text (src/report/xlsx.py, unchanged in X1), so those cells keep the
+    pre-X1 text - no Excel words, no shortening, the leading spaces back (no indent). The Inputs status cells keep their
+    emoji value (the report picks its input rows by it) and SHOW the word through a number format (「확인 · 주의 · 경고」)."""
+    ws = s.ws
+    for r, c in sorted(_report_refs(book, s)):
+        cell = (ws.table.get(r) or {}).get(c)
+        old = s.orig.get((r, c))
+        if cell is None or old is None or _kind(cell) != "String" or s.texts.get((r, c)) == old:
+            continue
+        if s.name == "Inputs" and c == 5 and old in STATUS_WORD:
+            f = book.restyle(cell.format, None, num_format=f';;;"{STATUS_WORD[old]}"')
+        else:
+            f = book.restyle(cell.format, None, indent=None)
+        ws.write_string(r, c, old, f)
+        book.reg.long_text[:] = [x for x in book.reg.long_text if not (x[0] == s.name and x[1] == a1(r, c))]
+        book.reg.report_kept.append((s.name, a1(r, c), s.texts.get((r, c)), old))
+        s.texts[(r, c)] = old
+
+
+def _relink(book: Book, s: Sheet) -> None:
+    """Item 5: a formula reading another sheet (directly or through a name) is green, otherwise black - decided once every
+    name is defined (a name defined after the formula was written used to leave it black)."""
+    ws = s.ws
+    for r, c, cell in list(_cells(ws)):
+        if _kind(cell) != "Formula" or s.roles.get((r, c)) not in ("calc", "link"):
+            continue
+        want = "link" if s._is_link(cell.formula) else "calc"
+        if want != s.roles[(r, c)]:
+            ws.table[r][c] = cell._replace(format=book.restyle(cell.format, want))
+            s.roles[(r, c)] = want
+
+
+def _last_col(ws, r: int) -> int:
+    row = ws.table.get(r) or {}
+    return max(row) if row else 0
+
+
+def _is_value(cell) -> bool:
+    return _kind(cell) in ("Number", "Formula", "Datetime")
+
+
+def _is_input(book: Book, s: Sheet, r: int, c: int, cell) -> bool:
+    """An input cell (blue on yellow) keeps its own style in every row pass - by its recorded role or by its format's
+    role (inputs written straight to the worksheet, e.g. the data-table heads on Scenarios)."""
+    if s.roles.get((r, c)) == "input":
+        return True
+    k = book._key.get(id(cell.format)) if cell is not None and cell.format is not None else None
+    return bool(k) and k[0] == "input"
+
+
+def _rows(book: Book, s: Sheet) -> None:
+    """Items 7 · 22 · 36: header rows (dark fill, white bold, numbers' heads right-aligned), total / subtotal / result rows,
+    one light line under every body row, a medium line over every subtitle; no vertical lines outside input cells."""
+    ws = s.ws
+    rows = sorted(ws.table)
+    data_rows = {r for r in rows if any(_is_value(x) for x in ws.table[r].values())}
+    # ---- header rows: from column A (when the body below has names) to the last header cell
+    for r, kind in sorted(s.row_kind.items()):
+        if r not in ws.table:
+            continue
+        last = _last_col(ws, r)
+        below = ws.table.get(r + 1) or {}
+        if kind == "header":
+            first, last = _head_span(s, r, below)
+            s.head_span[r] = (first, last)
+            light = any(s.roles.get((r, c)) == "link" for c in ws.table[r] if first <= c <= last)  # frozen p4a: green
+            for c in range(first, last + 1):
+                cell = ws.table[r].get(c)
+                right = c > 0 and c in below and _is_value(below[c])
+                over = {"align": "right"} if right else {}
+                if cell is None:
+                    ws.write_blank(r, c, None, book.fmt("header_light" if light else "header", "gen", **over))
+                    continue
+                role = s.roles.get((r, c))
+                if _is_input(book, s, r, c, cell):  # data-table heads inside a header row stay inputs
+                    continue
+                if light and role == "link":
+                    f = book.restyle(cell.format, None, bold=True, bg_color=HEAD_LIGHT, bottom=2, bottom_color=HEAD_FILL,
+                                     text_wrap=True, **over)  # fmt: skip
+                else:
+                    f = book.restyle(cell.format, "header_light" if light else "header", **over)
+                ws.table[r][c] = cell._replace(format=f)
+                s.roles[(r, c)] = "header"
+            continue
+        _style_row(book, s, r, kind, last)
+    # ---- body lines (non-input cells of rows that hold numbers), subtitle lines
+    for r in data_rows:
+        span = s.head_span.get(r) if s.row_kind.get(r) == "header" else None
+        if s.row_kind.get(r) == "header" and span is None:
+            continue
+        last = _last_col(ws, r)
+        for c in range(0, last + 1):
+            if span and span[0] <= c <= span[1]:
+                continue  # the header part of a row that also holds another table's data (Inputs MRP row, F14)
+            cell = ws.table[r].get(c)
+            if cell is not None and _is_input(book, s, r, c, cell):
+                continue
+            if cell is None:
+                ws.write_blank(r, c, None, book.fmt("label", "gen", bottom=1, bottom_color=BODY_LINE,
+                                                    **_row_extra(s.row_kind.get(r), c)))  # fmt: skip
+                continue
+            ws.table[r][c] = cell._replace(format=book.restyle(cell.format, None, bottom=1, bottom_color=BODY_LINE))
+    for (r, c), role in list(s.roles.items()):
+        if role != "subtitle" or c != 0:
+            continue
+        span = max([_last_col(ws, rr) for rr in range(r, r + 4) if rr in ws.table] or [0])
+        for cc in range(0, span + 1):
+            cell = ws.table[r].get(cc)
+            if cell is None:
+                ws.write_blank(r, cc, None, book.fmt("label", "gen", top=2, top_color=SUB_FONT))
+            elif not _is_input(book, s, r, cc, cell):
+                ws.table[r][cc] = cell._replace(format=book.restyle(cell.format, None, top=2, top_color=SUB_FONT))
+
+
+def _head_span(s: Sheet, r: int, below: dict) -> tuple[int, int]:
+    """The columns a header row's style covers. A row marked by style_row (DCF period row) or made of header cells only:
+    from column A (when the body below has names) to the last cell, as before. A row whose header cells head a side table
+    while the left part holds another table's data (Inputs MRP row + the SRP quote table head, Forecast CAGR row + the
+    achievement table head - X1 F14): from the first header cell of the run to the end of the row."""
+    row = s.ws.table[r]
+    heads = sorted(c for c in row if s.roles.get((r, c)) == "header")
+    full = (0 if (0 in below or 0 in row) else min(row)), _last_col(s.ws, r)
+    if r in s.row_explicit or not heads:
+        return full
+    first = heads[0]
+    while first - 1 >= 0 and first - 1 in row and s.roles.get((r, first - 1)) == "header":
+        first -= 1
+    left_data = [c for c in row if c < first and (_is_value(row[c]) or s.roles.get((r, c)) == "input")]
+    return (first, full[1]) if left_data else full
+
+
+def _row_extra(kind: str | None, c: int) -> dict:
+    if kind == "total":
+        return {"bold": True, "bg_color": TOTAL_FILL, "top": 1, "top_color": TOTAL_LINE}
+    if kind == "subtotal":
+        return {"bold": True, "top": 1, "top_color": TOTAL_LINE}
+    if kind == "result":
+        return {"bold": True, "bg_color": RESULT_FILL, **({"font_color": RESULT_FONT} if c == 0 else {})}
+    return {}
+
+
+def _style_row(book: Book, s: Sheet, r: int, kind: str, last: int) -> None:
+    """Total: bold, warm fill, thin top line. Subtotal: bold, thin top line. Result: bold, light orange fill, the name in
+    dark orange (formula fonts keep the link / formula colour rule)."""
+    ws = s.ws
+    for c in range(0, last + 1):
+        cell = ws.table[r].get(c)
+        ex = _row_extra(kind, c)
+        if cell is None:
+            ws.write_blank(r, c, None, book.fmt("label", "gen", **ex))
+            continue
+        if _is_input(book, s, r, c, cell):
+            continue
+        if s.roles.get((r, c)) in ("calc", "link", "engine") and "font_color" in ex:
+            ex = {k: v for k, v in ex.items() if k != "font_color"}
+        ws.table[r][c] = cell._replace(format=book.restyle(cell.format, None, **ex))
+
+
+def _free_cols(ws, r: int, start: int, n: int) -> int:
+    """First column >= start with n empty cells in row r."""
+    row = ws.table.get(r) or {}
+    c = start
+    while any((c + i) in row for i in range(n)):
+        c += 1
+    return c
+
+
+def _title_end(s: Sheet) -> int:
+    """The column after the row-1 title as Excel draws it (14 pt bold spills over empty cells)."""
+    t = s.texts.get((0, 0)) or s.texts.get((0, 1)) or ""
+    need, c, acc = disp_width(t, 14) + 2, 0, 0.0
+    while acc < need and c < 30:
+        acc += (s.ws.col_info.get(c) or [8.43])[0] or 8.43
+        c += 1
+    return c
+
+
+def _sheet_check(book: Book, s: Sheet) -> None:
+    """Items 9 · 34 · 35: row 1 right of the title - 「전체 점검」 + =MasterCheck (OK / ERR, green), then a 「목차」 link to
+    Guide. Never over an existing cell (Checks has its own in C3: only the link)."""
+    if s.name in ("Cover", "Guide"):
+        return
+    ws = s.ws
+    c0 = _free_cols(ws, 0, _title_end(s), 3)
+    if s.name not in NO_SHEET_CHECK:
+        ws.write_string(0, c0, "전체 점검", book.fmt("bold", "gen", align="right"))
+        s.texts[(0, c0)] = "전체 점검"
+        s.fx(0, c0 + 1, "=MasterCheck", "gen", bold=True)
+        nm = book.reg.names.get("MasterCheck")
+        mc = book.cached.get(f"{nm[0]}!{nm[1].replace('$', '')}") if nm else None
+        if mc is not None and book.cached.get(f"{s.name}!{a1(0, c0 + 1)}") is None:
+            # a sheet the recalculation does not cover (Judgements) still stores the model's OK / ERR, not 0
+            cell = ws.table[0][c0 + 1]
+            ws.table[0][c0 + 1] = cell._replace(value=mc)
+        rng = a1(0, c0 + 1)
+        status_colours(book, ws, f"{rng}:{rng}")
+        link_c = c0 + 2
+        book.reg.sheet_check[s.name] = (a1(0, c0 + 1), a1(0, link_c))
+    else:
+        link_c = c0
+        book.reg.sheet_check[s.name] = (None, a1(0, link_c))
+    ws.write_url(0, link_c, "internal:'Guide'!A1", book.fmt("label", "gen", font_color="#0563C1", underline=1), string="목차")
+    s.texts[(0, link_c)] = "목차"
+
+
+def status_colours(book: Book, ws, rng: str) -> None:
+    """Item 35: OK / N/M light green, WARN / DIFF light orange, ERR light red (text contrast >= 4.5:1)."""
+    ok = book.wb.add_format({"bg_color": OK_FILL, "font_color": OK_TEXT})
+    warn = book.wb.add_format({"bg_color": WARN_FILL, "font_color": WARN_TEXT})
+    err = book.wb.add_format({"bg_color": ERR_FILL, "font_color": ERR_TEXT})
+    for v, f in (('"OK"', ok), ('"N/M"', ok), ('"ERR"', err), ('"WARN"', warn), ('"DIFF"', warn)):
+        ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": v, "format": f})
+
+
+def _first_header(s: Sheet) -> int | None:
+    hs = [r for r, k in s.row_kind.items() if k == "header"]
+    return min(hs) if hs else None
+
+
+def _number_widths(ws) -> dict[int, float]:
+    """Item 37: the width each column needs for its numbers as shown (digits + thousands commas + the bracket / 「_)」
+    padding; % and x cells a few characters). Values: written numbers and the cached values of formulas."""
+    need: dict[int, float] = {}
+    for _r, c, cell in _cells(ws):
+        k = _kind(cell)
+        v = cell.number if k == "Number" else (getattr(cell, "value", None) if k == "Formula" else None)
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v or abs(v) == float("inf"):
+            continue
+        f = cell.format.num_format if cell.format is not None else ""
+        f = f if isinstance(f, str) else ""
+        if "%" in f:
+            w = len(f"{abs(v) * 100:,.2f}") + 3
+        elif '"x"' in f or f.startswith("0.0"):
+            w = len(f"{abs(v):,.4f}") + 2
+        elif f.startswith("#,##0"):
+            t = f"{abs(v):,.0f}"
+            w = len(t) - 0.5 * t.count(",") + 2.5
+        else:
+            continue
+        need[c] = max(need.get(c, 0), w + 1)
+    return need
+
+
+def _view_print(book: Book, s: Sheet) -> None:
+    """Items 10 · 11 · 12 · 20 · 21 · 37 · 39."""
+    ws = s.ws
+    # 10 freeze: the sheet's own choice, else the first header row (+ the name column on period sheets)
+    if not ws.panes and s.name not in NO_FREEZE:
+        h = _first_header(s)
+        row = (h + 1) if h is not None and h <= 12 else 2
+        ws.freeze_panes(row, 1 if s.name in FREEZE_NAME_COL else 0)
+    frow = ws.panes[0] if ws.panes else 1
+    # 11 print: landscape A4, one page wide, header rows repeated, used range, narrow margins
+    ws.set_landscape()
+    ws.set_paper(9)
+    ws.fit_to_pages(1, 0)
+    ws.set_margins(left=0.25, right=0.25, top=0.4, bottom=0.5)  # F13: 유니셈 public 41 -> 39 pages (Excel PDF)
+    # repeat the frozen head rows; a sheet frozen far down (Forecast: its period table starts near row 48) repeats only
+    # the title and note rows - otherwise those ~47 rows would fill every printed page
+    ws.repeat_rows(0, max(frow - 1, 0) if frow <= 12 else 1)
+    ws.print_area(0, 0, max(ws.dim_rowmax or 0, 0), max(ws.dim_colmax or 0, 0))
+    # 12 footer (no creation date: the same inputs give the same file content)
+    left = book.footer_left.replace("&", "&&")
+    ws.set_footer(f"&L&8{left}&C&8&P / &N&R&8&A", margin=0.25)
+    ws.set_zoom(85)  # 20
+    ws.set_selection(0, 0, 0, 0)  # 21
+    # 37 widths: one width for the period columns, name / description columns at most 40
+    if s.period_cols:
+        a, b = s.period_cols
+        w = max(((ws.col_info.get(c) or [12])[0] or 12) for c in range(a, b + 1))
+        ws.set_column(a, b, w)
+    for c, need in _number_widths(ws).items():  # no 「####」: a column at least as wide as its longest number
+        info = ws.col_info.get(c)
+        cur = (info[0] if info and info[0] else 8.43) if info else 8.43
+        if need > cur and not (info and info[2]):  # a hidden column stays hidden
+            ws.set_column(c, c, min(need, MAX_W), info[1] if info else None)
+    if s.name not in WIDE_TEXT_OK:
+        for c, info in list(ws.col_info.items()):
+            if info and info[0] and info[0] > MAX_W:
+                ws.set_column(c, c, MAX_W)
+    # 39 heights: a little taller title row, body rows 18 pt unless they wrap (Excel fits wrapped rows itself)
+    ws.set_row(0, 24)
+    for r, row in ws.table.items():
+        if r == 0 or s.row_kind.get(r) == "header":
+            continue
+        wraps = any((s.roles.get((r, c)) == "wrap") for c in row)
+        if not wraps and r not in ws.set_rows:
+            ws.set_row(r, 18)
+
+
+STYLE_KEY = [  # item 6: role, words, extra format of the sample cell
+    ("input", "입력 — 바꿔도 되는 칸(파란 글씨 · 노란 바탕)", {}),
+    ("calc", "같은 시트 계산(검정 글씨, 수식)", {}),
+    ("link", "다른 시트 연결(초록 글씨, 수식)", {}),
+    ("engine", "앱 계산값(회색 바탕, 수식 아님 — 대조용)", {}),
+    ("check", "점검 칸(OK = 초록 바탕, WARN = 주황, ERR = 빨강)", {}),
+    ("total", "합계 줄(굵게, 옅은 바탕, 위 가는 선)", {}),
+    ("result", "결과 줄(굵게, 옅은 주황 바탕)", {}),
+]
+EXCEL_NOTE = (
+    "민감도 표(데이터 표)는 Microsoft Excel에서 계산됩니다. 구글 시트 · LibreOffice에서는 비어 있거나 오류로 보일 수 있습니다."
+)
+
+
+def guide_tail(book: Book, g: Sheet) -> None:
+    """Guide rows after the sheet map: the Excel note (24), the style key (6) and 「시트별 설명」 - every shortened text with
+    its cell (15 · 30). Written last, below everything (no formula or name reads Guide)."""
+    ws = g.ws
+    r = (ws.dim_rowmax or 0) + 2
+    ws.write_string(r, 1, "엑셀에서 여세요", book.fmt("bold", "gen"))
+    ws.write_string(r, 2, EXCEL_NOTE, book.fmt("wrap", "gen"))
+    g.texts[(r, 2)] = EXCEL_NOTE
+    r += 2
+    ws.write_string(r, 1, "서식 키", book.fmt("subtitle", "gen"))
+    g.roles[(r, 1)] = "subtitle"
+    g.texts[(r, 1)] = "서식 키"
+    r += 1
+    for role, words, _ex in STYLE_KEY:
+        if role == "check":
+            ws.write_string(r, 1, "OK", book.fmt("bold", "gen", bg_color=OK_FILL, font_color=OK_TEXT, align="center"))
+        elif role == "total":
+            ws.write_number(r, 1, 1234, book.fmt("calc", "mn", **_row_extra("total", 1)))
+        elif role == "result":
+            ws.write_number(r, 1, 1234, book.fmt("calc", "mn", **_row_extra("result", 1)))
+        else:
+            ws.write_number(r, 1, 1234, book.fmt(role, "mn"))
+        ws.write_string(r, 2, words, book.fmt("label", "gen"))
+        g.texts[(r, 2)] = words
+        g.roles[(r, 1)] = f"key:{role}"
+        r += 1
+    long = book.reg.long_text
+    if long:
+        r += 1
+        ws.write_string(r, 1, "시트별 설명", book.fmt("subtitle", "gen"))
+        g.texts[(r, 1)] = "시트별 설명"
+        ws.write_string(r, 2, "칸에는 줄인 글을 두고, 원래 글을 여기 모았습니다(시트 · 칸 · 원문).", book.fmt("note", "gen"))
+        r += 1
+        for sh, cell, t in long:
+            ws.write_url(r, 1, f"internal:'{sh}'!{cell}", book.fmt("label", "gen", font_color="#0563C1", underline=1),
+                         string=f"{sh}!{cell}")  # fmt: skip
+            ws.write_string(r, 2, t, book.fmt("wrap", "gen"))
+            g.texts[(r, 2)] = t
+            g.roles[(r, 2)] = "wrap"
+            r += 1
+    ws.print_area(0, 0, r, 2)

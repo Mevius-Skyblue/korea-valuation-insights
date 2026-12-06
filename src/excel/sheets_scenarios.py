@@ -18,9 +18,13 @@ def scenarios(c: Ctx):
     srps = d["rates"]["srp_list"]
     ns = len(srps)
     s.widths({0: 30, **{j: 12 for j in range(1, 20)}})
-    s.text(0, 0, "Scenarios — 시나리오 × SRP (가정 하의 추정 내재가치, 예시)", "title")
+    s.text(0, 0, "시나리오 × SRP — 추정 내재가치", "title")  # X1 14
     s.text(
-        1, 0, "A 표·C·D 데이터 표는 살아 있는 수식(Scen_Calc, 엑셀 What-If). 회색 표는 엔진 계산값(수식 아님) — 대조용", "note"
+        1,
+        0,
+        "A 표·C·D 데이터 표는 살아 있는 수식(Scen_Calc, 엑셀 What-If). 회색 표는 엔진 계산값(수식 아님) — 대조용",
+        "note",
+        short="A·C·D 데이터 표는 수식, 회색 표는 앱 계산값(대조용)",
     )
     cells = c.layout["scen_cells"]
     r = 3
@@ -28,7 +32,7 @@ def scenarios(c: Ctx):
     for title, key, kind in (
         ("A-1. 주당 가치(원, Gordon) — 살아 있는 수식", "ps", "won"),
         ("A-2. WACC", "wacc", "pct3"),
-        ("A-3. RONIC(적용)", "ronic", "pct"),
+        ("A-3. RONIC(적용)", "ronic", "pct3"),  # X1 F15
         ("A-4. 영구가치 비중", "tv", "pct1"),
     ):
         s.text(r, 0, title, "subtitle")
@@ -108,9 +112,9 @@ def scenarios(c: Ctx):
         c.layout["reverse_cells"] = {m: f"Scenarios!{a1(r + 2 + i, 1, True)}" for i, m in enumerate(gr["reverse_margins"])}
         r += 3 + len(gr["reverse_margins"])
         s.text(r, 0, "F. 재현값(엔진)", "subtitle")
-        s.text(r + 1, 0, "C2(RONIC 출발점 mixed) 기본·SRP 0% 주당")
+        s.text(r + 1, 0, "C2(RONIC 출발점 혼합) 기본·SRP 0% 주당")
         s.eng(r + 1, 1, e["c2_base"], "won")
-        s.text(r + 1, 2, "Inputs의 RONIC 출발점을 mixed로 바꾸면 A 표 기본·SRP 0%가 이 값과 같아야 한다", "note")
+        s.text(r + 1, 2, "Inputs의 RONIC 출발점을 혼합으로 바꾸면 A 표 기본·SRP 0%가 이 값과 같아야 한다", "note")
         s.text(r + 2, 0, "연결 교차 확인 주당(기본·SRP 0%)")
         s.eng(r + 2, 1, e["cross"]["per_share"], "won")
         s.engine_range(r + 1, 1, r + 2, 1)
@@ -141,6 +145,19 @@ def scenarios(c: Ctx):
         c.layout["cross_engine"] = None
         r += 2 + len(items)
     _rf_srp(c, s, r)
+
+
+def highlight_base(c: Ctx, s, hr: int, c0: int, nr: int, nc: int, row_base: str, col_base: str) -> None:
+    """X1 13: the sensitivity cell whose row head equals the base row input AND whose column head equals the base column
+    input gets the result fill + bold (conditional format: it follows a changed input). Heads: column c0 (rows below hr)
+    and row hr (columns right of c0); ABS(head − base) < 1E-9 avoids a float mismatch."""
+    from src.excel.writer import RESULT_FILL, col
+
+    f = c.book.wb.add_format({"bg_color": RESULT_FILL, "bold": True})
+    rng = f"{a1(hr + 1, c0 + 1)}:{a1(hr + nr, c0 + nc)}"
+    crit = f"=AND(ABS(${col(c0)}{hr + 2}-{row_base})<1E-9,ABS({col(c0 + 1)}${hr + 1}-{col_base})<1E-9)"
+    s.ws.conditional_format(rng, {"type": "formula", "criteria": crit, "format": f})
+    c.layout.setdefault("dt_highlight", []).append({"sheet": s.name, "range": rng, "criteria": crit})
 
 
 def _rf_srp(c: Ctx, s, r):
@@ -182,6 +199,8 @@ def _rf_srp(c: Ctx, s, r):
     c.range_name("DT_G_Left", "Scenarios", a1(hr + 1, 0), a1(hr + nr, 0))
     c.book.reg.datatables.append({"sheet": "Scenarios", "first": first, "ref": f"{first}:{last}", "r1": srp_cell, "r2": rf_cell})
     ec0 = nc + 2
+    for cc in (0, ec0):  # X1 13: live table and engine table, base = the model's Rf and the selected SRP
+        highlight_base(c, s, hr, cc, nr, nc, "Rf", "SRP_Sel")
     s.text(hr, ec0, "엔진(기본 시나리오)", "header")
     for j, sv in enumerate([*srps, cite]):
         s.eng(hr, ec0 + 1 + j, sv, "pct")
@@ -389,6 +408,13 @@ def _data_tables(c: Ctx, s, r) -> int:
         )
         # engine grid (same layout) and difference
         ec0 = nc + 2
+        base = {"C": ("GEff", "WACC"), "M": ("MRP", "SRP_Sel")}.get(key)
+        if key == "D" and not cap:
+            ss = c.layout["shift_sel"]
+            base = (ss["growth_shift"], ss["margin_shift"])
+        if base:  # X1 13 (the RF growth path is not uniform: no D cell equals the base model, as `ctr` below)
+            for cc in (0, ec0):
+                highlight_base(c, s, hr, cc, nr, nc, *base)
         s.text(hr, ec0, "엔진(기본·SRP 0%)", "header")
         for j, (_, v) in enumerate(top_vals):
             s.eng(hr, ec0 + 1 + j, eng_top[j] if eng_top else v, tfmt)

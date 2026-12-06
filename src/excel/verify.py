@@ -255,7 +255,7 @@ def run(cfg_path: str = "config/valuation_rf.yaml", path: Path | None = None, d:
     res["g"] = g_table(m, d)
     if d["type"] == "scenario_capex":  # C2 reproduction through the RONIC start switch (RF: only rule that differs)
         v2 = m.calc(
-            {"RonicStart": "mixed", "ScenSel": d["excel"]["scenario_labels"]["base"], "SRP_Sel": d["rates"]["srp_list"][0]},
+            {"RonicStart": "혼합", "ScenSel": d["excel"]["scenario_labels"]["base"], "SRP_Sel": d["rates"]["srp_list"][0]},
             outputs=["PerShare"],
         )
         res["c2"] = (m.value(v2, "PerShare"), d["engine"]["c2_base"])
@@ -320,7 +320,7 @@ def report_md(res: dict, d: dict) -> str:
     c2 = res["c2"]
     if c2:
         out.append(
-            f"\n- C2 재현(RONIC 출발점 mixed, 기본, SRP 0%): 엑셀 {c2[0]:,.2f}원 / 엔진 {c2[1]:,.2f}원 / 차이 {abs(c2[0] - c2[1]):.1e}"
+            f"\n- C2 재현(RONIC 출발점 혼합, 기본, SRP 0%): 엑셀 {c2[0]:,.2f}원 / 엔진 {c2[1]:,.2f}원 / 차이 {abs(c2[0] - c2[1]):.1e}"
         )
     if res.get("rf10"):
         out.append(
@@ -361,7 +361,7 @@ if __name__ == "__main__":
 
 def unit_scan(path: Path) -> dict:
     """P4-X: every numeric cell whose size does not fit its unit (number format / row unit label).
-    백만원 (#,##0.0) >= 1e8 (100조원), 원 (#,##0) >= 1e7 per share-like rows or 0 < |v| < 1, % > 500%, 배 > 1,000.
+    백만원 (#,##0_);…, X1 — before #,##0.0) >= 1e8 (100조원), 원 (#,##0) >= 1e7 per share-like rows or 0 < |v| < 1, % > 500%, 배 > 1,000.
     Returns suspects and, for transparency, where the 원 <-> 백만원 conversion (MnToWon) is used."""
     import openpyxl
 
@@ -382,10 +382,13 @@ def unit_scan(path: Path) -> dict:
                 label = str(ws.cell(c.row, 1).value or "")
                 unit = str(ws.cell(c.row, 2).value or "") + str(ws.cell(c.row, 3).value or "")
                 why = None
-                if f.startswith("#,##0.0;"):
+                # X1: 백만원 and 원 look the same (#,##0_);(#,##0);…); a 원 format ends with the text section 「;@」
+                mn_fmt = f.startswith("#,##0.0;") or (f.startswith("#,##0_);") and f.count(";") == 2)
+                won_fmt = f.startswith("#,##0;[Red]") or (f.startswith("#,##0_);") and f.endswith(";@"))
+                if mn_fmt:
                     if abs(v) >= 1e8:
                         why = "백만원 칸인데 1e8 이상(100조원 이상)"
-                elif f.startswith("#,##0;[Red]"):
+                elif won_fmt:
                     if abs(v) >= 1e7 and ("주당" in label or "종가" in label or "VWAP" in label or "원" in unit):
                         why = "원(주당) 칸인데 1e7 이상"
                     elif 1e-6 < abs(v) < 1:  # below 1e-6 = floating noise in difference tables

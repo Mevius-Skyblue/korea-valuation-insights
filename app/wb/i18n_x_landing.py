@@ -49,8 +49,8 @@ KO: dict[str, str] = {
     "landing.r1d": "DART 공시에서 재무제표를 가져와 원문 숫자와 하나하나 맞춰 보고, 업종과 규모가 비슷한 상장사(Peer)를 골라 배수를 계산해요.",
     "landing.r2t": "결과를 바꾸는 판단만 골라서",
     "landing.r2d": "DCF와 상대가치를 계산한 뒤, 주당가치를 크게 움직이는 가정부터 보여 드려요. 후보를 고르면 결과가 어떻게 바뀌는지 저장하기 전에 미리 볼 수 있어요.",
-    "landing.r3t": "확정하면 엑셀 모델까지 한 번에",
-    "landing.r3d": "수식이 살아 있는 엑셀 모델과 보고서 초안이 바로 만들어져요. 1쪽 요약도 버튼 한 번이면 받을 수 있고, 엑셀 값과 계산 결과가 맞는지도 자동으로 확인해 드려요.",
+    "landing.r3t": "재무 모델링까지 한 번에",
+    "landing.r3d": "가정 하나만 바꿔도 주당가치까지 다시 계산되는 엑셀 모델과 보고서 초안이 바로 만들어져요. 1쪽 요약도 버튼 한 번이면 받을 수 있고, 엑셀 값과 계산 결과가 맞는지도 자동으로 확인해 드려요.",
     "landing.v3tag": "확정 버튼 한 번",
     "landing.guide_note": "화면마다 어떻게 쓰는지 더 궁금하다면 이용 안내를 확인해 보세요.",
     "landing.guide_link": "이용 안내 보기 →",
@@ -79,7 +79,7 @@ KO: dict[str, str] = {
     "landing.q5": "모든 상장사를 볼 수 있나요?",
     "landing.a5": "공개판에서는 190곳을 볼 수 있어요. 은행이나 보험사처럼 이 방식으로는 제대로 평가하기 어려운 회사도 목록에는 있는데, 그런 회사는 숫자 대신 그 이유를 보여 드려요.",
     "landing.q6": "엑셀 파일은 어떻게 받나요?",
-    "landing.a6": "회사를 열고 필요한 판단을 저장한 다음 「확정·내보내기」를 누르면 엑셀 모델과 보고서 초안을 내려받을 수 있어요. 1쪽 요약은 같은 화면에서 버튼을 한 번 더 누르면 만들어져요. 엑셀에는 수식이 그대로 살아 있어서 숫자를 직접 바꿔 보셔도 돼요.",
+    "landing.a6": "회사를 열고 필요한 판단을 저장한 다음 「확정·내보내기」를 누르면 엑셀 모델과 보고서 초안을 내려받을 수 있어요. 1쪽 요약은 같은 화면에서 버튼을 한 번 더 누르면 만들어져요. 엑셀은 칸마다 수식으로 이어져 있어서 가정 숫자를 직접 바꿔 보셔도 돼요.",
     # closing call (dark band)
     "landing.cta_title": "지금 바로 회사를 찾아보세요",
     "landing.cta_sub": "궁금한 회사 이름을 넣어 보면 바로 초안을 볼 수 있어요.",
@@ -99,7 +99,7 @@ KO: dict[str, str] = {
     "ex.pdf_dl": "1쪽 요약 내려받기(.pdf)",
     "pdf.need_input": "공개판에서는 시세를 입력하면 만들 수 있습니다.",
     "pdf.fail": "1쪽 요약을 만들지 못했습니다: {e}",
-    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 표지: 평가대상, 평가기준일, 재무 기준일, 현재 선택 9,674원, 전체 점검 OK",
+    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 예측 표(뒤)와 DCF 표(앞): 2H26E~2029E 매출 · 영업이익 · FCFF, 할인 · 영구가치 · 기업가치",
 }
 
 EN: dict[str, str] = {
@@ -139,8 +139,8 @@ EN: dict[str, str] = {
     "landing.r1d": "Financial statements are pulled from DART and checked line by line against the original figures, and listed companies of similar industry and size are picked for the multiples.",
     "landing.r2t": "Only the calls that change the answer",
     "landing.r2d": "After DCF and relative value are computed, you see the assumptions that move the per-share value most — and what each option does to the result before you save it.",
-    "landing.r3t": "Confirm, and the Excel model is ready",
-    "landing.r3d": "A live-formula Excel model and a report draft are built right away, the one-page summary is one more click, and the Excel values are checked against the engine.",
+    "landing.r3t": "Financial modelling, in one go",
+    "landing.r3d": "A fully linked Excel model (change one assumption and everything down to the per-share value recalculates) and a report draft are built right away. The one-page summary is one more click, and the Excel values are checked against the app’s calculation.",
     "landing.v3tag": "One click to confirm",
     "landing.guide_note": "Want a closer look at each screen? The guide has you covered.",
     "landing.guide_link": "Open the guide →",
@@ -167,7 +167,7 @@ EN: dict[str, str] = {
     "landing.q5": "Can I see every listed company?",
     "landing.a5": "The public version has 190 companies. Banks, insurers and others this method can’t value properly are still listed — you’ll just see the reason instead of a number.",
     "landing.q6": "How do I get the Excel file?",
-    "landing.a6": "Open a company, save the judgements you want, then hit “Confirm & export” to download the Excel model and a report draft. The one-page summary is one more click on the same screen. The formulas stay live, so you can change the numbers yourself.",
+    "landing.a6": "Open a company, save the judgements you want, then hit “Confirm & export” to download the Excel model and a report draft. The one-page summary is one more click on the same screen. Every cell is formula-linked, so you can change the assumptions yourself.",
     "landing.cta_title": "Find a company now",
     "landing.cta_sub": "Type in a company you’re curious about and the draft is ready.",
     "landing.cta_ex": "Start with an example →",

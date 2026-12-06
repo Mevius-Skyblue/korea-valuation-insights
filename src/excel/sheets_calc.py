@@ -27,12 +27,13 @@ def nm_unless_number(formula: str, dep: str) -> str:
 def wacc_sheet(c: Ctx):
     d, s = c.d, c.sheet("WACC")
     s.widths({0: 20, 1: 10, 2: 9, 3: 9, 4: 9, 5: 9, 6: 8, 7: 10, 8: 10, 9: 10, 10: 10, 11: 10, 12: 11, 13: 11, 14: 11})
-    s.text(0, 0, "WACC — 피어 베타 → 할인율", "title")
+    s.text(0, 0, "WACC — 피어 베타에서 할인율", "title")  # X1 14
     s.text(
         1,
         0,
         "원 β → Blume(0.67 β + 0.33) → Hamada 언레버(회사별 기간평균 D/E, t 22%) → 포함 피어 중앙값. 회귀 결과는 한국거래소 통계정보 기반",
         "note",
+        short="원 β → Blume → Hamada 언레버 → 피어 중앙값(한국거래소 통계정보)",
     )
     if d.get("public"):  # P7-C1 public mode: beta aggregates (Inputs 표 B), no per-peer rows
         r = 4
@@ -252,14 +253,14 @@ def wacc_sheet(c: Ctx):
 
 DCF_ROWS = [
     ("label", "기간", "", "gen"),
-    ("year", "연도", "", "year"),
+    ("year", "연도", "", "yearE"),
     ("f", "기간 비율", "", "ratio"),
     ("end", "종료일", "", "date"),
     ("fcff", "FCFF", "백만원", "mn"),
     ("t_end", "기간 말까지 연수(할인 기준일부터)", "년", "ratio"),
-    ("t", "할인 연수(mid-year면 기간 중앙)", "년", "ratio"),
-    ("df", "할인계수 (1 + WACC)^−t", "", "ratio"),
-    ("pv", "현재가치(6/30)", "백만원", "mn"),
+    ("t", "할인 연수(년)", "년", "ratio"),  # X1 30: short names, the method is in Guide 「DCF 줄 계산」
+    ("df", "할인계수", "", "ratio"),
+    ("pv", "현재가치", "백만원", "mn"),
 ]
 
 
@@ -269,13 +270,14 @@ def dcf_sheet(c: Ctx):
     F = c.layout["fc_rows"]
     s.widths({0: 42, 1: 9, 2: 14, 3: 40, **{C_FIRST + j: 12 for j in range(1, n)}})
     s.ws.set_column(C_FIRST, C_FIRST, 14)
-    s.text(0, 0, "DCF — 할인·영구가치·EV (선택한 시나리오·SRP)", "title")
+    s.text(0, 0, "DCF — 할인 · 영구가치 · EV", "title")  # X1 14
     bs_, ao_ = d["meta"]["bs_date"][5:].replace("-", "/").lstrip("0"), d["meta"]["as_of"][5:].replace("-", "/").lstrip("0")
     s.text(
         1,
         0,
         f"할인 기준일 {bs_}(재무상태표) → mid-year 할인 → EV를 평가기준일 {ao_}로 이월. 순현금은 {bs_} 장부(이월 안 함)",
         "note",
+        short=f"할인 기준일 {bs_} → mid-year 할인 → 평가기준일 {ao_}로 이월",
     )
     top = 3
     R = {k: top + i for i, (k, *_r) in enumerate(DCF_ROWS)}
@@ -283,6 +285,10 @@ def dcf_sheet(c: Ctx):
         s.text(R[k], 0, lab)
         if unit:
             s.text(R[k], 1, unit, "note")
+    s.style_row(R["label"], "header")  # X1 7 · 10: the period head row (read from Forecast, so it stays green-on-light)
+    s.style_row(R["pv"], "total")
+    s.period_cols = (C_FIRST, C_FIRST + n - 1)
+    s.ws.freeze_panes(R["label"] + 1, 1)
     lab_row = F["k"] - 1
     for j in range(C_FIRST, C_FIRST + n):
         X = lambda k: a1(R[k], j)  # noqa: E731, B023
@@ -311,7 +317,7 @@ def dcf_sheet(c: Ctx):
             None,
             "",
         ),
-        ("n26n", f"  NOPAT FY{d['meta']['ltm_year']} (normal 규칙)", None, "mn", None, ""),
+        ("n26n", f"  NOPAT FY{d['meta']['ltm_year']} (정상 규칙)", None, "mn", None, ""),
         (
             "fy26",
             f"FY{d['meta']['ltm_year']} EBIT(혼합 = 1H 실적 + 2H 정상)",
@@ -320,7 +326,7 @@ def dcf_sheet(c: Ctx):
             None,
             "",
         ),
-        ("n26m", f"  NOPAT FY{d['meta']['ltm_year']} (mixed 규칙)", None, "mn", None, ""),
+        ("n26m", f"  NOPAT FY{d['meta']['ltm_year']} (혼합 규칙)", None, "mn", None, ""),
         ("n26", "출발 NOPAT(선택 규칙)", None, "mn", None, "Inputs의 RONIC 출발점 규칙"),
         ("e32", "명시 마지막 연도 EBIT", f"=INDEX({fr('ebit')},{end_idx})", "mn", None, ""),
         ("n32", "  NOPAT", None, "mn", None, ""),
@@ -351,7 +357,7 @@ def dcf_sheet(c: Ctx):
     fm = {
         "n26n": f"={A('e26')}-{tax_of(A('e26'))}",
         "n26m": f"={A('fy26')}-{tax_of(A('fy26'))}",
-        "n26": f'=IF(RonicStart="normal",{A("n26n")},{A("n26m")})',
+        "n26": f'=IF(RonicStart="정상",{A("n26n")},{A("n26m")})',
         "n32": f"={A('e32')}-{tax_of(A('e32'))}",
         "rcalc": f"=IF({A('reinv')}>0,({A('n32')}-{A('n26')})/{A('reinv')},0)",
         "ronic": ronic_formula(d, A("reinv"), A("rcalc"), "WACC", "GEff"),
@@ -370,14 +376,14 @@ def dcf_sheet(c: Ctx):
         ("ebitX", "다음 해 EBIT", None, "mn", None, ""),
         ("nopX", "다음 해 NOPAT", None, "mn", None, ""),
         ("fcfX", "다음 해 FCF = NOPAT × (1 − g ÷ RONIC)", None, "mn", None, ""),
-        ("tv", "영구가치 TV(Gordon, mid-year면 × (1+WACC)^0.5)", None, "mn", "TV_Gordon", ""),
+        ("tv", "영구가치(Gordon)", None, "mn", "TV_Gordon", ""),
         ("tN", "마지막 기간 말까지 연수", f"={a1(R['t_end'], last)}", "ratio", None, ""),
         ("pvtv", "영구가치 현재가치", None, "mn", None, ""),
-        ("pvsum", "명시·체감 FCFF 현재가치 합", f"=SUM({a1(R['pv'], C_FIRST)}:{a1(R['pv'], last)})", "mn", None, ""),
+        ("pvsum", "예측 기간 현재가치 합", f"=SUM({a1(R['pv'], C_FIRST)}:{a1(R['pv'], last)})", "mn", None, ""),
         ("ev630", "EV(할인 기준일 6/30)", None, "mn", "EV_630", ""),
         ("days", "이월 일수(평가기준일 − 할인 기준일)", "=ValDate-DiscDate", "int", None, ""),
-        ("ev930", "EV(평가기준일, × (1+WACC)^(일수 ÷ 365))", None, "mn", "EV_930", ""),
-        ("tvshare", "영구가치 비중(PV TV ÷ EV)", None, "pct1", "TVShare", ""),
+        ("ev930", "기업가치(EV, 평가기준일)", None, "mn", "EV_930", ""),
+        ("tvshare", "영구가치 비중", None, "pct1", "TVShare", ""),
         ("dnaE", "명시 마지막 연도 D&A", f"=INDEX({fr('dna')},{end_idx})", "mn", None, ""),
         ("revE", "명시 마지막 연도 매출", f"=INDEX({fr('rev')},{end_idx})", "mn", None, ""),
         (
@@ -428,11 +434,16 @@ def dcf_sheet(c: Ctx):
         "tvsx": f"={B('pvx')}/{B('evx630')}",
         "gimp": f"=({B('tvx')}/{mid}*WACC-{B('fcfX')}/(1+GEff))/({B('tvx')}/{mid}+{B('fcfX')}/(1+GEff))",
     }
-    if d.get("public") or d.get("no_peer"):  # P7-X2a: peer EV/EBITDA median hidden (few peers); KVI2 R6-1b: or absent (no peer) -> Exit rows N/M
+    if d.get("public") or d.get(
+        "no_peer"
+    ):  # P7-X2a: peer EV/EBITDA median hidden (few peers); KVI2 R6-1b: or absent (no peer) -> Exit rows N/M
         for k in ("tvx", "pvx", "evx630", "evx930", "tvsx", "gimp"):
             fm2[k] = nm_unless_number(fm2[k], B("exitm"))
     for k, lab, f, kind, nm, note in items2:
         _vlist(s, V2[k], lab, f or fm2[k], kind, "백만원" if kind == "mn" else "", nm, note, bold=k in ("ev930", "tv"))
+    # X1 7: subtotal / total / result rows by key (the same rows on SOTP and 0-peer files)
+    for k, kind in (("pvtv", "subtotal"), ("pvsum", "subtotal"), ("ev630", "total"), ("ev930", "result")):
+        s.style_row(V2[k], kind)
     c.layout["dcf_vals"] = {**V, **V2}
     r = max(V2.values()) + 2
     s.text(r, 0, "영구가치 교차 확인 (Gordon vs Exit, 같은 명시·체감 현금흐름)", "subtitle")
@@ -463,12 +474,13 @@ def bridge_sotp(c: Ctx):
     sub = d["market"]["sub_name"]
     s.widths({0: 46, 1: 9, 2: 15, 3: 50, **{C_FIRST + j: 12 for j in range(1, 8)}})
     s.ws.set_column(C_FIRST, C_FIRST, 15)
-    s.text(0, 0, "Bridge — EV → 주식가치 → 주당 (SOTP)", "title")
+    s.text(0, 0, "브리지 — EV에서 주당 가치(SOTP)", "title")  # X1 14
     s.text(
         1,
         0,
         "SOTP = 모회사 사업 EV(DCF) + 상장 종속회사 지분 × 시가총액 + 모회사 순현금(리스부채 포함 차입금 차감) + 비영업자산 − 본사 공통비",
         "note",
+        short="SOTP = 모회사 EV + 종속회사 지분 시가 + 순현금 등",
     )
     r = 3
     rows = [
@@ -540,7 +552,9 @@ def bridge_sotp(c: Ctx):
         "eqx": "=EVExit_930+BridgeAdj",
         "psx": f"={A('eqx')}*MnToWon/Shares",
     }
-    if d.get("public") or d.get("no_peer"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
+    if d.get("public") or d.get(
+        "no_peer"
+    ):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
         fm["eqx"] = nm_unless_number(fm["eqx"], "EVExit_930")
         fm["psx"] = nm_unless_number(fm["psx"], A("eqx"))
     for kk, lab, f, kind, nm, note in rows:
@@ -555,6 +569,8 @@ def bridge_sotp(c: Ctx):
             note,
             bold=kk in ("equity", "ps"),
         )
+    s.style_row(V["equity"], "total")  # X1 7: equity value = total row, per share (Gordon) = result row
+    s.style_row(V["ps"], "result")
     c.layout["bridge_vals"] = V
     r = V["inv"] + 2
 
@@ -756,15 +772,18 @@ def bridge_cons(c: Ctx):
     h1 = f"H1{L}"
     k = lambda a: fs[("CFS", h1, a)]  # noqa: E731
     s.widths({0: 50, 1: 9, 2: 15, 3: 56})
-    from src.report.wording import basis_word, path_words  # KVI2 R6-1a ⑦: one source (meta.fs_div)
+    from src.report.wording import basis_word  # KVI2 R6-1a ⑦: one source (meta.fs_div)
 
     bw = basis_word(d["meta"].get("fs_div"))
-    s.text(0, 0, f"Bridge — EV → 주식가치 → 주당 · {d.get('structure_words') or path_words(False, False, False, d['meta'].get('fs_div'))}", "title")
+    sw = d.get("structure_words") or ""
+    tag = "(SOTP)" if sw.startswith("SOTP") else ""  # X1 F16: the SOTP tag as on the RF Bridge (full words: Cover 평가 구조)
+    s.text(0, 0, f"브리지 — EV에서 주당 가치{tag}", "title")  # X1 14
     s.text(
         1,
         0,
         "주식가치 = EV − 순차입금(차입금 + 리스부채 − 현금성) + 비영업자산 − 비지배지분(장부). 현금성·비영업은 FS_Hist 줄 분류(peer_p3 규칙)",
         "note",
+        short="주식가치 = EV − 순차입금 + 비영업자산 − 비지배지분",
     )
     r = 3
     aff = bool(d.get("affiliate"))
@@ -900,7 +919,9 @@ def bridge_cons(c: Ctx):
         (
             "eqx",
             "주식가치(Exit 영구가치)",
-            nm_unless_number("=EVExit_930+BridgeAdj", "EVExit_930") if d.get("public") or d.get("no_peer") else "=EVExit_930+BridgeAdj",
+            nm_unless_number("=EVExit_930+BridgeAdj", "EVExit_930")
+            if d.get("public") or d.get("no_peer")
+            else "=EVExit_930+BridgeAdj",
             "mn",
             None,
             "",
@@ -938,7 +959,9 @@ def bridge_cons(c: Ctx):
         "ps": f"={A('equity')}*MnToWon/Shares",
         "psx": f"={A('eqx')}*MnToWon/Shares",
     }
-    if d.get("public") or d.get("no_peer"):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
+    if d.get("public") or d.get(
+        "no_peer"
+    ):  # P7-X2a: Exit value N/M when the peer EV/EBITDA median is hidden (KVI2 R6-1b: or absent)
         fm["psx"] = nm_unless_number(fm["psx"], A("eqx"))
     for kk, lab, f, kind, nm, note in rows:
         _vlist(
@@ -952,6 +975,8 @@ def bridge_cons(c: Ctx):
             note,
             bold=kk in ("equity", "ps"),
         )
+    s.style_row(V["equity"], "total")  # X1 7: equity value = total row, per share (Gordon) = result row
+    s.style_row(V["ps"], "result")
     c.layout["bridge_vals"] = V
     r = max(V.values()) + 2
     s.text(r, 0, "구조 판단 규칙 (config/valuation_rules.yaml structure)", "subtitle")
@@ -996,8 +1021,14 @@ def scen_calc(c: Ctx):
     d, s = c.d, c.sheet("Scen_Calc")
     n = c.layout["n"]
     s.widths({0: 40, 1: 9, 2: 13, **{C_FIRST + j: 12 for j in range(n)}})
-    s.text(0, 0, "Scen_Calc — 시나리오 4 × SRP 3 (Forecast·DCF와 같은 수식, 시나리오 고정)", "title")
-    s.text(1, 0, "Scenarios 시트 표의 계산. 할인 연수는 DCF 시트와 같은 행을 쓴다. 주식가치 = EV + Bridge의 EV 밖 항목", "note")
+    s.text(0, 0, "시나리오별 계산 — 시나리오 × SRP", "title")  # X1 14
+    s.text(
+        1,
+        0,
+        "Scenarios 시트 표의 계산. 할인 연수는 DCF 시트와 같은 행을 쓴다. 주식가치 = EV + Bridge의 EV 밖 항목",
+        "note",
+        short="Scenarios 표의 계산(할인 연수는 DCF와 같은 행)",
+    )
     keys, labels = d["excel"]["scenarios"], d["excel"]["scenario_labels"]
     prow, pcol = c.layout["param_rows"], c.layout["param_cols"]
     D = c.layout["dcf_rows"]
@@ -1047,7 +1078,7 @@ def scen_calc(c: Ctx):
         V = {kk: rr + i for i, (kk, *_x) in enumerate(sc)}
         A = lambda kk: a1(V[kk], 2)  # noqa: E731, B023
         fm = {
-            "n26": f'=IF(RonicStart="normal",{A("e26")}-{tax_of(A("e26"))},{A("fy26")}-{tax_of(A("fy26"))})',
+            "n26": f'=IF(RonicStart="정상",{A("e26")}-{tax_of(A("e26"))},{A("fy26")}-{tax_of(A("fy26"))})',
             "n32": f"={A('e32')}-{tax_of(A('e32'))}",
             "rcalc": f"=IF({A('reinv')}>0,({A('n32')}-{A('n26')})/{A('reinv')},0)",
             "tkd": "=T_Kd" if d["kd_tax_base"] == "ltm_pretax" else f'=INDEX(TaxRate,COUNTIF(TaxTo,"<"&{A("e32")})+1)',

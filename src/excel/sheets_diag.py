@@ -14,6 +14,17 @@ from src.excel.context import Ctx
 from src.excel.writer import a1
 from src.workbench import display as DS  # KVI2 R3-9: the display dictionary of judgement texts
 
+
+def period_a(period, year) -> str:
+    """X1 8: an actual period label - 「2021A」 for a full year, 「1H26A」 for a half (was 「FY2021」 · 「H12026」)."""
+    p, y = str(period), str(year)
+    if p == "FY":
+        return f"{y}A"
+    if p.startswith("H") and p[1:].isdigit():
+        return f"{p[1:]}H{y[2:]}A"
+    return f"{p}{y}"
+
+
 SRC = "자동 진단 규칙"  # KVI2 R3-10 (1-C 51): was the config / code path
 
 
@@ -36,7 +47,7 @@ def diagnostics(c: Ctx):
     sig = dg.get("signals") or {}
     labels = d["excel"]["scenario_labels"]
     s.widths({0: 46, 1: 16, 2: 16, 3: 16, 4: 44, 5: 16, 6: 12})
-    s.text(0, 0, "Diagnostics — 결과 신뢰도 진단과 사람 판단 우선순위 (값은 바꾸지 않음)", "title")
+    s.text(0, 0, "결과 신뢰도 진단 · 판단 우선순위", "title")  # X1 14
     s.text(
         1,
         0,
@@ -297,7 +308,7 @@ def diagnostics(c: Ctx):
     for j, h in enumerate(["기간", "D&A", "출처", "추정"]):
         s.text(r + 1, j, h, "header")
     for i, x in enumerate(dna):
-        s.text(r + 2 + i, 0, f"{x['period']}{x['year']}")
+        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]), was=f"{x['period']}{x['year']}")  # X1 8 · F19
         s.eng(r + 2 + i, 1, x["total"], "mn")
         s.text(r + 2 + i, 2, x["source"][:90], "wrap")
         s.text(r + 2 + i, 3, "추정" if x["estimated"] else "")
@@ -377,7 +388,7 @@ def diagnostics(c: Ctx):
     for j, h in enumerate(["기간", "금액", "원문 줄", "API 줄(접수번호)"]):
         s.text(r + 1, j, h, "header")
     for i, x in enumerate(mt):
-        s.text(r + 2 + i, 0, f"{x['period']}{x['year']}")
+        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]), was=f"{x['period']}{x['year']}")  # X1 8 · F19
         s.eng(r + 2 + i, 1, x["amount"] / 1e6, "mn")
         s.text(r + 2 + i, 2, x["text_label"])
         s.text(r + 2 + i, 3, f"{x['api_label']}({x['rcept']})", "wrap")
@@ -394,12 +405,13 @@ def judgements(c: Ctx):
     wb = d["workbench"]
     s = c.sheet("Judgements")
     s.widths({0: 6, 1: 30, 2: 22, 3: 18, 4: 18, 5: 40, 6: 8, 7: 20})
-    s.text(0, 0, f"Judgements — 사람 판단 반영 내역 (평가 세션 {wb.get('session_id')}, 확정 v{wb.get('version')})", "title")
+    s.text(0, 0, f"사람 판단 반영 내역 — 확정 v{wb.get('version')}", "title")  # X1 14 (the session id moved to row 2)
     s.text(
         1,
         0,
-        "자동 초안 값 → 사람 확정값. 확정값은 Inputs '사람 확정값' 또는 각 입력 칸에 들어가 계산 시트가 읽는다(살아 있는 수식)",
+        f"평가 세션 {wb.get('session_id')} · 자동값 → 사람 확정값(입력 칸에 들어가 수식으로 계산)",
         "note",
+        keep=True,
     )
     for j, h in enumerate(["#", "항목", "가정", "자동값", "확정값", "이유", "버전", "시각"]):
         s.text(3, j, h, "header")

@@ -69,7 +69,7 @@ def _vlist(s, r, label, formula, kind, unit="", name=None, note="", bold=False):
 
 FC_ROWS = [  # key, label, unit, kind
     ("k", "기간 순번", "", "int"),
-    ("year", "연도", "", "year"),
+    ("year", "연도", "", "yearE"),  # X1 8: forecast years shown 「2027E」 (value unchanged)
     ("stage", "구간", "", "gen"),
     ("start", "시작일", "", "date"),
     ("end", "종료일", "", "date"),
@@ -77,7 +77,7 @@ FC_ROWS = [  # key, label, unit, kind
     ("explicit", "명시 구간(1/0)", "", "int"),
     ("g", "매출 성장률", "%", "pct"),
     ("rev_fy", "회계연도 매출", "백만원", "mn"),
-    ("rev", "기간 매출", "백만원", "mn"),
+    ("rev", "매출", "백만원", "mn"),  # X1 30: practitioner row names (Excel only; Guide keeps the method)
     ("ebit", "영업이익(EBIT)", "백만원", "mn"),
     ("fy_ebit", "회계연도 영업이익(과세표준)", "백만원", "mn"),
     ("maint", "유지 CAPEX", "백만원", "mn"),
@@ -85,13 +85,13 @@ FC_ROWS = [  # key, label, unit, kind
     ("dep_m", "유지 CAPEX 상각", "백만원", "mn"),
     ("dep_b", "신규 공장 상각", "백만원", "mn"),
     ("dep_old", "기존 자산 D&A(FY2025 수준)", "백만원", "mn"),
-    ("dna", "D&A 합계", "백만원", "mn"),
+    ("dna", "(+) 감가상각비(D&A)", "백만원", "mn"),
     ("gcapex", "성장 CAPEX(시설자금)", "백만원", "mn"),
-    ("capex", "CAPEX 합계", "백만원", "mn"),
+    ("capex", "(−) CAPEX", "백만원", "mn"),
     ("nwc", "순운전자본(기말)", "백만원", "mn"),
-    ("dnwc", "ΔNWC(증가 = 유출)", "백만원", "mn"),
+    ("dnwc", "(−) 순운전자본 증가", "백만원", "mn"),
     ("tax_rate", "실효세율(누진, 회계연도 과세표준)", "%", "pct"),
-    ("tax", "법인세", "백만원", "mn"),
+    ("tax", "(−) 법인세", "백만원", "mn"),
     ("nopat", "NOPAT", "백만원", "mn"),
 ]
 
@@ -99,14 +99,8 @@ FC_ROWS = [  # key, label, unit, kind
 FC_ROWS_MECH = [r for r in FC_ROWS if r[0] not in ("maint", "cum_maint", "dep_m", "dep_b", "dep_old", "gcapex")]
 
 
-FC_ROWS_MECH = [
-    (k, "D&A = 매출 × 과거 3년 D&A/매출", u, kd)
-    if k == "dna"
-    else (k, "CAPEX = 매출 × 과거 3년 CAPEX/매출", u, kd)
-    if k == "capex"
-    else (k, lab, u, kd)
-    for k, lab, u, kd in FC_ROWS_MECH
-]
+# X1 30 (user 2026-12-04): the mechanical path keeps the same short names; the method (D&A, CAPEX = revenue × the past
+# 3-year ratio) is written once in Guide 「예측 줄 계산」
 
 
 FC_TAIL_MAIN = [

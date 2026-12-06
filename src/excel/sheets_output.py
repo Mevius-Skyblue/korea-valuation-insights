@@ -52,7 +52,7 @@ def peers(c: Ctx):
     pre = any("ebitda_pre" in p for p in d["peers"])
     s.widths({0: 16, 1: 9, 2: 6, **{j: 11 for j in range(3, 28)}})
     bw = basis_word(d["meta"].get("fs_div"))  # KVI2 R6-1a ⑦: the basis word of the auto draft from meta.fs_div
-    s.text(0, 0, "Peers — 피어 배수 (LTM, " + ("SOTP 구조로" if cap else f"{bw} 브리지로") + " 주당 환산)", "title")
+    s.text(0, 0, "피어 배수(LTM) — " + ("SOTP로" if cap else f"{bw} 브리지로") + " 환산", "title")  # X1 14
     s.text(
         1,
         0,
@@ -203,7 +203,12 @@ def _peers_public(c: Ctx, s, cap: bool):
     """Public mode: n and quartile multiples are Inputs cells (PC aggregates); the per-share formulas are the same as PC mode."""
     d = c.d
     # KVI2 R6-1b: A3 holds the one peer wording (name PeerWords, quoted by the report) - the public note goes one row below
-    s.text(3 if d.get("peer_words") else 2, 0, "공개판: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둡니다", "note")
+    s.text(
+        3 if d.get("peer_words") else 2,
+        0,
+        "공개판: 피어별 시가총액·배수는 표시하지 않고 사분위 배수만 입력 칸(Inputs 표 P)으로 둡니다",
+        "note",
+    )
     M = _peer_metrics(c, s, 4)
     r = M.pop("_next")
     s.text(r, 0, "배수 요약 → 주당 가치", "subtitle")
@@ -336,7 +341,7 @@ def premium(c: Ctx):
     d, s = c.d, c.sheet("Premium")
     s.widths({0: 46, 1: 9, 2: 14, 3: 14, 4: 14, 5: 14, 6: 40})
     if d["premium"].get("withheld"):  # P7-C3 public deployment: no premium aggregates, no block price
-        s.text(0, 0, "Premium — 공개 배포에서는 비공개", "title")
+        s.text(0, 0, "경영권 프리미엄 — 공개판 비공개", "title")  # X1 14
         s.text(1, 0, d["premium"]["note"] + ". 블록 1주당 가격·D6 적용 규칙은 PC 모드에서 계산한다", "note")
         r = 3
         s.text(r, 0, "상증법 최대주주 할증 비교 (⚠️ 원문 미확인, 중소·일정 중견기업 제외 가능)", "subtitle")
@@ -345,7 +350,7 @@ def premium(c: Ctx):
         _v(s, r + 3, "할증 제외(VWAP)", "=VWAP20", "won", "원")
         s.text(r + 4, 0, "VWAP·종가는 사용자 입력 값(공개판)", "note")
         return
-    s.text(0, 0, "Premium — 지배 블록 1주당 가격 범위 (경영권 프리미엄 DB 집계값)", "title")
+    s.text(0, 0, "경영권 프리미엄 — 블록 1주당 범위", "title")  # X1 14
     s.text(
         1,
         0,
@@ -459,12 +464,12 @@ def premium(c: Ctx):
 ENGINE_METRICS = [
     ("per_share", "주당 가치(원, Gordon)", "won", "PerShare"),
     ("wacc", "WACC", "pct3", "WACC"),
-    ("ronic", "RONIC", "pct", "RONIC"),
+    ("ronic", "RONIC", "pct3", "RONIC"),  # X1 F15: rates two decimals (pct3 -> 0.00%)
     ("tv_share", "영구가치 비중", "pct1", "TVShare"),
     ("implied_multiple", "Gordon 함의 EV/EBITDA", "x", "ImpliedMultiple"),
     ("per_share_exit", "주당 가치(원, Exit)", "won", "PerShareExit"),
     ("ev930", "EV(평가기준일, 백만원)", "mn", "EV_930"),
-    ("implied_g", "Exit 함의 영구성장률", "pct", "ImpliedG_Exit"),
+    ("implied_g", "Exit 함의 영구성장률", "pct3", "ImpliedG_Exit"),
     ("tv_share_exit", "영구가치 비중(Exit)", "pct1", "TVShare_Exit"),
 ]
 
@@ -477,7 +482,7 @@ def football(c: Ctx):
     keys, labels = d["excel"]["scenarios"], d["excel"]["scenario_labels"]
     ns = len(d["rates"]["srp_list"])
     s.widths({0: 20, 1: 26, 2: 12, 3: 12, 4: 12, 5: 6, 6: 6, 7: 60})
-    s.text(0, 0, "Football — 방법별 주당 범위 (원, 가정 하 추정·참고 범위)", "title")
+    s.text(0, 0, "방법별 주당 범위(원)", "title")  # X1 14
     s.text(
         1,
         0,
@@ -632,12 +637,13 @@ def convergence(c: Ctx):
     e = d["engine"]["convergence"]
     labels = d["excel"]["scenario_labels"]
     s.widths({0: 46, 1: 14, 2: 14, 3: 14, 4: 8, 5: 22, 6: 50})
-    s.text(0, 0, "Convergence — 수렴 시험 (사전 고정 기준)", "title")
+    s.text(0, 0, "수렴 시험(사전 고정 기준)", "title")  # X1 14
     s.text(
         1,
         0,
         "판정 = 엔진 기록값(회색). 아래 '살아 있는 모델'은 같은 기준을 지금 엑셀 값으로 다시 계산한 것 — 일치 여부는 Checks INFO",
         "note",
+        short="판정 = 앱 계산 기록값(회색), 아래는 엑셀 재계산",
     )
     s.text(3, 0, "기준(사전 고정)", "bold")
     s.text(3, 1, d.get("convergence_rule") or RF_CONV_RULE, "wrap")
@@ -649,7 +655,7 @@ def convergence(c: Ctx):
             "C2 — 사전 고정 1차 판정",
             e["c2"],
             e["n5"] or e["n10"],
-            "보완 전 피어 표(EBITDA n=5)" if e["n5"] else "P3-B2/C1 규칙(RONIC 출발점 mixed)",
+            "보완 전 피어 표(EBITDA n=5)" if e["n5"] else "P3-B2/C1 규칙(RONIC 출발점 혼합)",
         ),
         ("C3 — 공통 규칙 수정 후", e["c3"], e["n10"], "D&A 보완 후 피어 표" if e["n5"] else "P3-C3 공통 규칙"),
     ]
@@ -752,13 +758,14 @@ def convergence(c: Ctx):
 def checks(c: Ctx):
     d, s = c.d, c.sheet("Checks")
     s.widths({0: 5, 1: 56, 2: 9, 3: 16, 4: 16, 5: 8, 6: 50})
-    s.text(0, 0, "Checks — 모델 점검", "title")
+    s.text(0, 0, "모델 점검", "title")  # X1 14
     s.text(
         1,
         0,
         "ERR(또는 이 표 안 수식 오류)가 하나라도 있으면 전체 점검 = ERR. WARN은 주의 표시, INFO는 엔진 값 대조(입력을 바꾸면 "
         "달라지는 것이 정상). N/M = 양쪽 모두 숫자가 아님(일치), 한쪽만 N/M이면 DIFF",
         "note",
+        short="ERR이 하나라도 있으면 전체 점검 = ERR",
     )
     for j, h in enumerate(["#", "항목", "상태", "값", "기준·비교", "종류", "설명"]):
         s.text(4, j, h, "header")
@@ -925,7 +932,8 @@ def checks(c: Ctx):
     # both), so these checks were blind in the engine reconciliation
     for sh in err_sheets:
         ws = c.sheet(sh).ws
-        rng = f"{sh}!$A$1:{a1(max(ws.dim_rowmax or 1, 1), max(ws.dim_colmax or 1, 1), True)}"
+        # X1 9: from row 2 - row 1 holds only the title and the sheet's 「전체 점검」 cell (=MasterCheck: no circle)
+        rng = f"{sh}!$A$2:{a1(max(ws.dim_rowmax or 1, 1), max(ws.dim_colmax or 1, 1), True)}"
         add(
             f"수식 오류 0개: {sh}",
             f'=IF(SUMPRODUCT(ISERROR({rng})*1)=0,"OK","ERR")',
@@ -963,12 +971,12 @@ def checks(c: Ctx):
         kind = {
             "per_share": "won",
             "wacc": "pct3",
-            "ronic": "pct",
+            "ronic": "pct3",
             "tv_share": "pct1",
             "implied_multiple": "x",
             "per_share_exit": "won",
             "ev930": "mn",
-            "implied_g": "pct",
+            "implied_g": "pct3",
             "tv_share_exit": "pct1",
         }[m]
         # D3-F1: N/M on both sides (implied multiple when the terminal EBITDA <= 0, an Exit value with the peer median
@@ -1032,7 +1040,7 @@ def checks(c: Ctx):
             "info",
         )
     base_lab = labels["base"]
-    base_sel = f'AND(ScenSel="{base_lab}",SRP_Sel=SRP_1,RonicStart="normal",RfTenor=5)'
+    base_sel = f'AND(ScenSel="{base_lab}",SRP_Sel=SRP_1,RonicStart="정상",RfTenor=5)'
     for dt in c.layout.get("dt", []):
         add(
             f"데이터 표 {dt['key']}: 엑셀 계산 값 − 엔진 격자 최대 차이(기본·SRP 0%일 때만)",
@@ -1071,8 +1079,8 @@ def checks(c: Ctx):
         )
     if c.layout.get("c2_engine"):
         add(
-            "엔진 대조: C2 재현(RONIC mixed·기본·SRP 0%일 때만)",
-            f'=IF(AND(ScenSel="{base_lab}",SRP_Sel=SRP_1,RonicStart="mixed",RfTenor=5),{num_match([("PerShare", c.layout["c2_engine"])], 1)},"N/A")',
+            "엔진 대조: C2 재현(RONIC 혼합·기본·SRP 0%일 때만)",
+            f'=IF(AND(ScenSel="{base_lab}",SRP_Sel=SRP_1,RonicStart="혼합",RfTenor=5),{num_match([("PerShare", c.layout["c2_engine"])], 1)},"N/A")',
             "=PerShare",
             f"={c.layout['c2_engine']}",
             "info",
@@ -1121,14 +1129,9 @@ def checks(c: Ctx):
         f'&IF(SUMPRODUCT(ISERROR({tab})*1)>0," / 수식 오류 "&SUMPRODUCT(ISERROR({tab})*1),"")',
         "gen",
     )
-    green = c.book.wb.add_format({"bg_color": "#C6EFCE", "font_color": "#006100"})
-    red = c.book.wb.add_format({"bg_color": "#FFC7CE", "font_color": "#9C0006"})
-    amber = c.book.wb.add_format({"bg_color": "#FFEB9C", "font_color": "#9C5700"})
+    from src.excel.writer import status_colours  # X1 35: one colour rule for every check cell
+
     for rng in ("C3:C3", f"C{r0 + 1}:C{r1 + 1}"):
-        s.ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": '"OK"', "format": green})
-        s.ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": '"N/M"', "format": green})
-        s.ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": '"ERR"', "format": red})
-        s.ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": '"WARN"', "format": amber})
-        s.ws.conditional_format(rng, {"type": "cell", "criteria": "==", "value": '"DIFF"', "format": amber})
+        status_colours(c.book, s.ws, rng)
     c.layout["checks_rows"] = (r0, r1)
     c.range_name("CheckTable", "Checks", a1(r0, 1), a1(r1, 5))

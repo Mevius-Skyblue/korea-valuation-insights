@@ -24,6 +24,13 @@ from src.excel.writer import a1, col
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦: the statement-basis word from meta.fs_div
 
 
+def fy_year(c: Ctx, div: str, y: int) -> str:
+    """X1 19: the FS_Hist year cell of a full year (a number shown 「2025A」) instead of the year typed into a formula; the
+    year itself when that column is not there (same value)."""
+    fy = c.layout.get("fs_year") or {}
+    return fy.get((div, f"FY{y}")) or next((v for (dv, k), v in fy.items() if k == f"FY{y}"), str(y))
+
+
 def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
     """Write the period rows from `top`. P: formula refs rev26, gvec, glast, margin, gt, opflag, op26."""
     n = n_periods(c.d)
@@ -42,6 +49,9 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
         s.text(R[k], 0, lab)
         if unit:
             s.text(R[k], 1, unit, "note")
+    s.style_row(R["nopat"], "subtotal")  # X1 7: NOPAT subtotal, FCFF total (found by row key)
+    if "fcff" in R:
+        s.style_row(R["fcff"], "total")
     # opening column
     s.const(R["k"], C_OPEN, 0, "int")
     if not mech:
@@ -142,12 +152,11 @@ def forecast(c: Ctx):
     d, s = c.d, c.sheet("Forecast")
     n = n_periods(d)
     s.widths({0: 36, 1: 9, 2: 13, **{C_FIRST + j: 12 for j in range(n)}})
-    s.text(
+    s.period_cols = (C_FIRST, C_FIRST + n - 1)  # X1 37: one width for the period columns
+    s.text(  # X1 14: a short Korean title (the tab name stays English: formulas use it)
         0,
         0,
-        "Forecast — "
-        + ("모회사 사업 예측" if d["type"] == "scenario_capex" else f"{basis_word(d['meta'].get('fs_div'))} 예측(기계적 경로)")
-        + " (선택한 시나리오, 백만원)",
+        "예측 — " + ("모회사" if d["type"] == "scenario_capex" else basis_word(d["meta"].get("fs_div"))) + ", 선택한 시나리오",
         "title",
     )
     s.fx(1, 0, '="선택 시나리오: "&ScenSel&"   (2H26~"&ExplicitEnd&" 명시, 이후 "&FadeYears&"년 체감 → 영구)"', "gen")
@@ -190,7 +199,8 @@ def forecast(c: Ctx):
     s.ws.freeze_panes(r + 1, 3)
     R = forecast_rows(c, s, r + 1, P, main=True)
     for j in range(C_FIRST, C_FIRST + n):
-        s.fx(r, j, f'=IF({a1(R["k"], j)}=1,"2H"&RIGHT({a1(R["year"], j)},2),""&{a1(R["year"], j)})', "gen")
+        # X1 8: forecast periods read 「2H26E」 · 「2027E」 (DCF row 4 reads this row and follows)
+        s.fx(r, j, f'=IF({a1(R["k"], j)}=1,"2H"&RIGHT({a1(R["year"], j)},2),""&{a1(R["year"], j)})&"E"', "gen")
     c.layout["fc_rows"] = R
     c.layout["n"] = n
     lp = (d.get("v2") or {}).get("start") == "ltm"
@@ -224,7 +234,9 @@ def _plan_check(c: Ctx, s, r):
     if d["type"] == "scenario_capex":
         o = lambda a, k: fs[("OFS", k, a)]  # noqa: E731
         y0, y1 = d["hist_years"][0], d["hist_years"][-1]
-        hist_cagr = f"=({o('revenue', f'FY{y1}')}/{o('revenue', f'FY{y0}')})^(1/({y1}-{y0}))-1"
+        hist_cagr = (
+            f"=({o('revenue', f'FY{y1}')}/{o('revenue', f'FY{y0}')})^(1/({fy_year(c, 'OFS', y1)}-{fy_year(c, 'OFS', y0)}))-1"
+        )
         ny = d["nwc_years"]
         hist_m = "=AVERAGE(" + ",".join(f"{o('operating_income', f'FY{y}')}/{o('revenue', f'FY{y}')}" for y in ny) + ")"
         rev_last = o("revenue", f"FY{L - 1}")
@@ -366,7 +378,7 @@ def _base_capex(c: Ctx, s, r):
     r += 1
     hy = d["hist_years"]
     for j, y in enumerate(hy):
-        s.text(r, 2 + j, f"FY{y}", "header")
+        s.text(r, 2 + j, f"{y}A", "header")  # X1 8: actual years 「2023A」
     s.text(r, 2 + len(hy), "값", "header")
     r += 1
     s.text(r, 0, "CAPEX ÷ 매출 (유형 + 무형 취득)")
@@ -378,7 +390,7 @@ def _base_capex(c: Ctx, s, r):
     r += 2
     ny = d["nwc_years"]
     for j, y in enumerate(ny):
-        s.text(r, 2 + j, f"FY{y}", "header")
+        s.text(r, 2 + j, f"{y}A", "header")  # X1 8: actual years 「2023A」
     s.text(r, 2 + len(ny), "평균", "header")
     r += 1
     days = [
@@ -434,7 +446,7 @@ def _base_mech(c: Ctx, s, r):
     s.text(r, 0, f"기초 비율 — {basis_word(d['meta'].get('fs_div'))} 과거 값(FS_Hist), 과거 3년 평균", "subtitle")
     r += 1
     for j, y in enumerate(av):
-        s.text(r, 2 + j, f"FY{y}", "header")
+        s.text(r, 2 + j, f"{y}A", "header")  # X1 8: actual years 「2023A」
     s.text(r, 2 + len(av), "평균", "header")
     r += 1
     # P7-B2 B2-F5: a year without D&A is text -> AVERAGE skips it, as the engine's mean skips NaN
@@ -508,7 +520,7 @@ def _base_mech(c: Ctx, s, r):
         s,
         r,
         f"매출 5년 CAGR(FY{y0} → FY{y1})",
-        f"=({o('revenue', f'FY{y1}')}/{o('revenue', f'FY{y0}')})^(1/({y1}-{y0}))-1",
+        f"=({o('revenue', f'FY{y1}')}/{o('revenue', f'FY{y0}')})^(1/({fy_year(c, 'CFS', y1)}-{fy_year(c, 'CFS', y0)}))-1",
         "pct",
         "%",
         "CAGR",
@@ -721,6 +733,7 @@ def _params_mech(c: Ctx, s, r):
         for j in range(len(keys)):
             s.fx(rr, 2 + j, f"=Inputs!{a1(st['rows'][pk], st['col0'] + j)}", "pct")
         s.fx(rr, sel_c, f"=IF(ISNUMBER({ovr}),{ovr},INDEX({a1(rr, 2)}:{a1(rr, 1 + len(keys))},ScenIdx))", "pct")
+        c.layout.setdefault("shift_sel", {})[pk] = f"Forecast!{a1(rr, sel_c, True)}"  # X1 13: the D table's base heads
     r += len(rows)
     v2 = bool(d.get("v2"))  # P7-B2b: v2 base values (auto drafts)
     der = [
