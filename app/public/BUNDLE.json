@@ -1,7 +1,7 @@
 {
  "format": "kvi-public-bundle/1",
- "source_commit": "6f9ec71",
- "snapshot_set": "eac0ed5359169f7368bd9d56e419ca0fc77920ca3b0192b389727fe7c15f1412",
+ "source_commit": "2c31e52",
+ "snapshot_set": "72dba4b915272364f31677b3ab34d9884c122a232c21a26f8a642a82d6ec6ab0",
  "companies": {
   "evaluable": 158,
   "out_of_scope": 32
