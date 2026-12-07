@@ -53,6 +53,29 @@ def add_data_tables(path: Path, sheet_index: int, tables: list[dict]) -> None:
     _rewrite(path, path, fn)
 
 
+_IGN = re.compile(r"<ignoredErrors>(.*?)</ignoredErrors>", re.S)
+_IGN_ONE = re.compile(r'<ignoredError sqref="([^"]+)"((?:\s+\w+="1")+)\s*/>')
+
+
+def merge_ignored_errors(path: Path) -> None:
+    """KVI2 X2 item 11: XlsxWriter writes one <ignoredError> element per warning type, all with the same range; Excel
+    then honours only one of them (the 「number stored as text」 triangles stayed - installed Excel picture). Excel's
+    own files carry ONE element per range with every type as an attribute, so the elements are merged by range."""
+
+    def fn(name, xml):
+        m = _IGN.search(xml)
+        if not m:
+            return xml
+        by: dict[str, list[str]] = {}
+        for sq, attrs in _IGN_ONE.findall(m.group(1)):
+            by.setdefault(sq, [])
+            by[sq] += [a for a in attrs.split() if a not in by[sq]]
+        body = "".join(f'<ignoredError sqref="{sq}" {" ".join(a)}/>' for sq, a in by.items())
+        return xml[: m.start()] + f"<ignoredErrors>{body}</ignoredErrors>" + xml[m.end() :]
+
+    _rewrite(path, path, fn)
+
+
 def strip_data_tables(src: Path, dst: Path) -> bool:
     """Copy without the data-table formulas (cached values stay). Returns True if anything was removed."""
     found = []

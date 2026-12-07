@@ -130,6 +130,7 @@ def cover(c: Ctx):
         ("생성", "평가 설정에서 자동으로 만든 엑셀 모델입니다. 결과 확인: Checks 시트의 전체 점검"),  # KVI2 R3-10 (1-C 51)
     ]
     rule = {"bottom": 1, "bottom_color": V4_LINE_IN}
+    c.layout["cover_rows"] = {k: 4 + i for i, (k, _v) in enumerate(rows)}  # KVI2 X2: the Summary links these rows
     for i, (k, v) in enumerate(rows):
         s.text(4 + i, 1, k, "label", font_color=V4_TEXT2, **rule)
         s.text(4 + i, 2, v, "wrap", keep=True, font_color=V4_TEXT, **rule)  # X1 15: the cover reads as a page (exception)
@@ -145,6 +146,7 @@ def cover(c: Ctx):
     if DS.products_input_hold(gd, d.get("workbench")):  # KVI2 R6-0: the headline label (formulas and values unchanged)
         why = "; ".join(DS.plain_words(x["text"]) for x in (gd or {}).get("reasons") or [] if x.get("key") in DS.INPUT_KEYS)
         s.text(18, 1, "대표값", "bold", font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG)
+        c.layout["cover_rows"]["hold"] = 18
         s.text(
             18, 2, f"{DS.INPUT_LABEL_LONG} — 입력 데이터 이상" + (f"({why})" if why else "") + ". 위 주당 가치는 보류 전 계산값",
             "wrap", keep=True, font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG, bold=True,
@@ -159,10 +161,13 @@ def cover(c: Ctx):
 
 def guide(c: Ctx):
     s = c.sheet("Guide")
-    s.widths({0: 3, 1: 16, 2: 95})
+    s.widths({0: 3, 1: 23, 2: 95})  # KVI2 X2 item 10: 「외부평가 의견서 참고값」 fits
     s.text(1, 1, "모델 안내", "title")
     rows = [
-        ("시트 지도", ""),
+        ("시트 지도 — 본 모델", ""),  # KVI2 X2 item 6: the map in the sheet order (context.SHEETS), two groups
+        ("Cover", "표지: 평가 대상 · 기준일 · 평가 구조 · 현재 선택 · 사람이 작성할 칸"),
+        ("Summary", "요약: 주당가치 · 방법별 범위 · 핵심 가정 · 기업가치 → 주식가치 · 점검을 한 쪽에(모두 다른 시트를 가리키는 수식)"),
+        ("Guide", "이 안내: 시트 지도 · 색 규칙 · 읽는 법 · 서식 키 · 시트별 설명"),
         ("Inputs", "모든 입력값(파란 글씨·노란 바탕). 출처·기준일·상태(✅/🔸/⚠️) 열. 시나리오·SRP·RONIC 규칙 선택 칸이 맨 위"),
         (
             "FS_Hist",
@@ -187,12 +192,16 @@ def guide(c: Ctx):
         ("Premium", "시총 백분위와 적용 규칙(방법·이유) → 20일 VWAP × (1+프리미엄) 블록 1주당 범위, 상증법 할증 비교"),
         (
             "Scenarios",
-            f"시나리오 {len(c.d['excel']['scenarios'])} × SRP 3 표(살아 있는 수식, Scen_Calc), 데이터 표 2개(WACC×g, 성장×이익률, 엑셀 What-If), 역DCF(엔진 값)",
+            f"시나리오 {len(c.d['excel']['scenarios'])} × SRP 3 표(살아 있는 수식, Scen_Calc), 데이터 표 4개(WACC×g, 성장×이익률, MRP×SRP, Rf×SRP — 엑셀 What-If), 역DCF(엔진 값)",
         ),
-        ("Scen_Calc", "Scenarios 표를 계산하는 시나리오별 블록(Forecast와 같은 수식, 시나리오 고정)"),
         ("Football", "방법별 주당 범위 그림(수식 셀 참조) + 기준일 종가 선"),
+        ("시트 지도 — 부록", ""),
+        ("Scen_Calc", "Scenarios 표를 계산하는 시나리오별 블록(Forecast와 같은 수식, 시나리오 고정)"),
         ("Convergence", "수렴 시험(사전 고정 기준): 엔진 기록 판정(1차 판정, 공통 규칙 수정 후 판정)과 살아 있는 모델 재계산"),
         ("Checks", "항목별 점검과 전체 점검(전부 OK면 OK). INFO는 엔진 대조(입력을 바꾸면 달라지는 것이 정상)"),
+        ("Diagnostics", "신뢰도 진단: 대표값 판정(보류 사유) · 신호등 · 원인 분해 · 감가상각 출처 등 앱 계산 기록(표시만)"),
+        *([("Judgements", "확정한 세션의 사람 판단 표(항목 · 선택 · 사유)")] if "Judgements" in c.S else []),
+        ("접힌 줄", "Forecast · Scenarios의 보조 표와 아래 「시트별 설명」은 묶어서 접어 두었습니다. 접힌 줄은 제목 옆 + 단추로 펼칩니다"),
         ("", ""),
         (
             "색 규칙",
@@ -1702,7 +1711,8 @@ def _beta_public(c: Ctx, s, r):
     s.text(r + 4, 0, "R² 중앙값(포함 피어)")
     few = pubcut.few_peers(b["n"]) or b["n"] == 0  # P7-X2a: R² median of fewer than 5 peers not shown
     s.inp(r + 4, 1, pubcut.FEW_PEERS if few and b["r2_median"] is None else b["r2_median"], "beta", name="BetaPubR2")
-    s.text(r + 2, 2, f"PC 엔진 집계(βu 출처 {b['src']}). 회귀는 한국거래소 통계정보 기반 계산값", "wrap")
+    src = BETA_SRC_WORDS.get(b["src"], b["src"])  # KVI2 X2 item 8: the app's words (assume_tab), not the code
+    s.text(r + 2, 2, f"PC 엔진 집계(βu 출처: {src}). 회귀는 한국거래소 통계정보 기반 계산값", "wrap")
     if b["src"] == pubcut.BETA_SRC:
         s.text(
             r + 3,
@@ -1824,6 +1834,10 @@ def _peer_table(c: Ctx, s, r):
 
 # ---------------------------------------------------------------- FS_Hist
 
+BETA_SRC_WORDS = {  # βu source codes -> the words the app shows (app/wb/i18n_ko.py at.b.*)
+    "peer": "Peer 중앙값", "override": "사람 확정값", "public_few_peers": "공개판 Peer 부족 → 시장 평균 1.0",
+    "market_1": "시장 평균 1.0", "target_own": "대상 자기 회귀",
+}  # fmt: skip
 FS_LABELS = {
     "revenue": "매출액",
     "cogs": "매출원가",
@@ -1847,6 +1861,10 @@ FS_LABELS = {
     "rou_assets": "사용권자산",
     "nci": "비지배지분",
     "equity_parent": "지배주주지분",
+    # KVI2 X2 item 8: accounts that showed their code in column A
+    "pretax_income": "법인세비용차감전순이익",
+    "net_income_parent": "지배주주 순이익",
+    "dna_dep": "감가상각비(유형자산, 주석)",
 }
 
 
@@ -1890,7 +1908,7 @@ def fs_hist(c: Ctx):
     for i, a in enumerate(accts):
         rr = 7 + i
         s.text(rr, 0, FS_LABELS.get(a, a))
-        s.text(rr, 1, a, "note")
+        s.text(rr, 1, "백만원", "note")  # KVI2 X2 item 8: the unit column (was the account code, e.g. revenue)
         for j, (div, k) in enumerate(cols):
             v = d["fs"][div][k]["values"].get(a)
             if v is None and not (a == "dna" and a in d["fs"][div][k]["values"]) and not d["fs"][div][k].get("blank"):
@@ -1916,7 +1934,7 @@ def fs_hist(c: Ctx):
         s.text(
             r1 + 1,
             0,
-            "분류 cash_like = 현금성(유동: 현금·단기금융·공정가치·기타 유동 금융자산), non_operating = 비영업(비유동: 공정가치·장기금융·기타 금융자산·관계기업·투자부동산). 대상과 피어에 같은 규칙(peer_p3.classify) ⚠️ '기타 금융자산'에는 대여금이 섞일 수 있음",
+            "분류 현금성 = 유동: 현금·단기금융·공정가치·기타 유동 금융자산, 비영업 = 비유동: 공정가치·장기금융·기타 금융자산·관계기업·투자부동산. 대상과 피어에 같은 규칙(peer_p3.classify) ⚠️ '기타 금융자산'에는 대여금이 섞일 수 있음",
             "note",
         )
         r = r1 + 3
@@ -1946,7 +1964,7 @@ def fs_hist(c: Ctx):
     for i, (ent, it, lab) in enumerate(items):
         rr = r + 2 + i
         s.text(rr, 0, lab)
-        s.text(rr, 1, f"{ent}.{it}", "note")
+        s.text(rr, 1, "백만원", "note")  # KVI2 X2 item 8: the unit column (was the code sub.revenue …)
         for j, ln in enumerate(labs):
             srefs[(ent, it, ln)] = s.inp(rr, 2 + j, seg[ln][ent][it], "mn")
     s.text(r + 2, 5, "; ".join(f"{ln}: {seg[ln]['source']}" for ln in labs), "wrap")

@@ -4,8 +4,9 @@ Run:  python -m src.excel.build config/valuation_rf.yaml      -> outputs/excel/<
 
 Steps
     1 load_model_data: every input from the config, the DB and the P3 engine (no API calls)
-    2 write the workbook (XlsxWriter): Cover, Guide, Inputs, FS_Hist, Forecast, WACC, DCF, Bridge, Peers, Premium,
-      Scenarios, Scen_Calc, Football, Checks - inputs only on Inputs / FS_Hist, live formulas everywhere else
+    2 write the workbook (XlsxWriter): Cover, Summary, Guide, Inputs, FS_Hist, Forecast, WACC, DCF, Bridge, Peers, Premium,
+      Scenarios, Football | appendix Scen_Calc, Convergence, Checks, Diagnostics (context.SHEETS) - inputs only on
+      Inputs / FS_Hist, live formulas everywhere else
     3 recalculate with the `formulas` package (if installed) and write the file again with the computed values cached
       in each formula cell, so viewers that do not recalculate still show numbers (Excel recalculates on open anyway)
 The SOTP blocks follow the structure decision (config decisions.structure, checked against the rule in Bridge).
@@ -83,6 +84,9 @@ def write(path: Path, d: dict, cached: dict | None = None):
         judgements(c)
     si.guide(c)
     si.cover(c)
+    from src.excel.sheets_summary import summary  # KVI2 X2 item 1: reads Cover / Bridge / Football rows written above
+
+    summary(c)
     c.book.wb.set_properties(
         {
             # KVI2 R3-10 (1-C 51): file properties in visitor words (was 'P4 generated model')
@@ -94,10 +98,13 @@ def write(path: Path, d: dict, cached: dict | None = None):
     )
     c.S["Cover"].ws.activate()
     c.book.close()
+    from src.excel.datatable import merge_ignored_errors  # KVI2 X2 item 11: one <ignoredError> per range
+
+    merge_ignored_errors(path)
     if c.book.reg.datatables:  # Excel What-If tables (XML post-processing, src/excel/datatable.py)
         from src.excel.datatable import add_data_tables
 
-        idx = [n for n, _ in SHEETS].index("Scenarios") + 1
+        idx = [n for n, _ in SHEETS].index("Scenarios") + 1  # the sheet's XML file number = its place in SHEETS
         add_data_tables(path, idx, c.book.reg.datatables)
     return c
 

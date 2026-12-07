@@ -367,7 +367,7 @@ def premium(c: Ctx):
         ("gw", "차이 경고(> 10%p, 1=예)", "=IF(ABS(Prem_REG_q50-Prem_NEI_q50)>Prem_GapWarn,1,0)", "int", None),
         (
             "method",
-            "method",
+            "적용 방법",  # KVI2 X2 item 8 (the label; the code values stay - frozen test_excel_p4b.py:69)
             '=IF(Prem_Market="KOSPI","neighbours",IF(Prem_Pct>=Prem_TopBand,"neighbours",IF({adopt}=1,IF({gw}=1,"neighbours","regression"),"band_table")))',
             "gen",
             "PremMethod",

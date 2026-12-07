@@ -148,6 +148,12 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
     return R
 
 
+def section(c: Ctx, r: int) -> None:
+    """KVI2 X2 item 4: record a Forecast helper-section title row (tax table, base ratios, base path, scenario
+    parameters); forecast() groups the rows under each title up to the next one (rows found by the code, not numbers)."""
+    c.layout.setdefault("fc_sections", []).append(r)
+
+
 def forecast(c: Ctx):
     d, s = c.d, c.sheet("Forecast")
     n = n_periods(d)
@@ -163,6 +169,7 @@ def forecast(c: Ctx):
     r = 3
     # ---- tax delta table (from Inputs table 1)
     s.text(r, 0, "세율표(누진) — Inputs 표 1 연결, 한계세율 차이", "subtitle")
+    section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     for j, h in enumerate(["하한", "상한", "세율", "세율 증분"]):
         s.text(r + 1, 2 + j, h, "header")
     t0, t1 = c.layout["tax_rows"]
@@ -203,6 +210,14 @@ def forecast(c: Ctx):
         s.fx(r, j, f'=IF({a1(R["k"], j)}=1,"2H"&RIGHT({a1(R["year"], j)},2),""&{a1(R["year"], j)})&"E"', "gen")
     c.layout["fc_rows"] = R
     c.layout["n"] = n
+    # KVI2 X2 item 4: the helper sections above the main table and the period helper rows under its head are grouped
+    # and saved collapsed - the section titles and the main table head stay visible (the + sits on them)
+    titles = sorted(c.layout.get("fc_sections", []))
+    for i, t in enumerate(titles):
+        s.fold(t, t + 1, (titles[i + 1] if i + 1 < len(titles) else r) - 1)
+    s.fold(r, R["k"], R["explicit"])
+    c.layout["fc_head"] = r
+    c.layout.setdefault("fold", {})["Forecast"] = {"titles": titles + [r]}
     lp = (d.get("v2") or {}).get("start") == "ltm"
     if lp:  # P7-B3b loss path: cumulative explicit FCF vs cash-like (funding check)
         rc = max(R.values()) + 1
@@ -375,6 +390,7 @@ def _base_capex(c: Ctx, s, r):
     fs, L = c.layout["fs_refs"], d["meta"]["ltm_year"]
     o = lambda a, k: fs[("OFS", k, a)]  # noqa: E731
     s.text(r, 0, "기초 비율 — 모회사 별도 과거 값(FS_Hist)", "subtitle")
+    section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     r += 1
     hy = d["hist_years"]
     for j, y in enumerate(hy):
@@ -444,6 +460,7 @@ def _base_mech(c: Ctx, s, r):
     y0, y1 = mc["cagr_years"]
     av = mc["avg_years"]
     s.text(r, 0, f"기초 비율 — {basis_word(d['meta'].get('fs_div'))} 과거 값(FS_Hist), 과거 3년 평균", "subtitle")
+    section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     r += 1
     for j, y in enumerate(av):
         s.text(r, 2 + j, f"{y}A", "header")  # X1 8: actual years 「2023A」
@@ -551,6 +568,7 @@ def _base_mech(c: Ctx, s, r):
     r += 7
     if d.get("v2"):  # P7-B2b mechanical_v2 (auto drafts): config/p7b2b.yaml, company_dcf.v2_inputs
         s.text(r, 0, "기본 경로 v2 — 5년 이익률 중앙값, 피어 쪽 수렴, 성장률 혼합(사전 고정 91a84dd)", "subtitle")
+        section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
         r += 1
         hy = list(range(L - 5, L))  # P7-X2b: FY(Y−5)~FY(Y−1), the engine's v2 window (was typed 2021~2025)
         s.text(r, 0, f"영업이익률 FY{hy[0]}~{hy[-1]}(매출 > 0인 해)")
@@ -629,6 +647,7 @@ def _params_capex(c: Ctx, s, r):
     gy = d["excel"]["grids"].get("growth_years", [2027, 2030])
     ovr_rows = {f"g_{y}" for y in range(gy[0], gy[1] + 1)}
     s.text(r, 0, "시나리오 파라미터 — Inputs 표 3 연결, 증권사 열은 아래 파생, '선택' 열 = INDEX(…, 선택 순번)", "subtitle")
+    section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     r += 1
     for j, k in enumerate(keys):
         s.text(r, 2 + j, labels[k], "header")
@@ -716,6 +735,7 @@ def _params_mech(c: Ctx, s, r):
     labels = d["excel"]["scenario_labels"]
     st = c.layout["scen_table"]
     s.text(r, 0, "시나리오 파라미터 — Inputs 표 3 연결, '선택' 열 = INDEX(…, 선택 순번)", "subtitle")
+    section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     r += 1
     for j, k in enumerate(keys):
         s.text(r, 2 + j, labels[k], "header")

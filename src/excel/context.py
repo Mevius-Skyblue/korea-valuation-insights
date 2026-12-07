@@ -13,6 +13,7 @@ from src.excel.writer import Book, Sheet
 
 SHEETS = [
     ("Cover", "#1F4E79"),
+    ("Summary", "#1F4E79"),  # KVI2 X2 item 1: the one-page summary right after the cover
     ("Guide", "#1F4E79"),
     ("Inputs", "#FFC000"),
     ("FS_Hist", "#FFC000"),
@@ -23,12 +24,13 @@ SHEETS = [
     ("Peers", "#808080"),
     ("Premium", "#808080"),
     ("Scenarios", "#2E75B6"),
-    ("Scen_Calc", "#808080"),
     ("Football", "#2E75B6"),
+    # appendix (KVI2 X2 item 2: the supporting sheets at the back; tab colours writer.APPENDIX)
+    ("Scen_Calc", "#808080"),
     ("Convergence", "#2E75B6"),
     ("Checks", "#C00000"),
     ("Diagnostics", "#7030A0"),
-]  # P7-B2: appended last so every earlier sheet keeps its index
+]  # the one display order: every place that needs a sheet's position (data-table XML, recalculation) reads it here
 CALC_SHEETS = [
     "Forecast",
     "WACC",
@@ -75,7 +77,7 @@ def _abs(cell: str) -> str:
 
 
 def sheets_for(d: dict) -> list[tuple[str, str]]:
-    """Display order; a confirmed workbench session adds the Judgements sheet at the end (P7-C1)."""
+    """Display order; a confirmed workbench session adds the Judgements sheet at the end (P7-C1, appendix)."""
     return SHEETS + ([("Judgements", "#548235")] if d.get("workbench") else [])
 
 

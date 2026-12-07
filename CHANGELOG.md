@@ -2,6 +2,14 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(주당가치·검증 수치)가 바뀌었는지를 적습니다.
 
+## 2.6.2 — 2026-12-07 · 엑셀 모델 구성 정리(요약 시트)
+
+- 엑셀 모델 표지 다음에 요약(Summary) 시트를 더했습니다. 주당가치(Gordon · Exit), 기준일 종가, 방법별 범위, 핵심 가정(WACC · 영구성장률 등), 기업가치에서 주식가치까지, 전체 점검을 한 장에 모았고, 모든 칸은 다른 시트를 가리키는 수식이라 입력을 바꾸면 함께 바뀝니다.
+- 시트 순서를 표지 → 요약 → 안내 → 입력 → 계산 → 출력 → 부록(시나리오별 계산 · 수렴 시험 · 점검 · 진단)으로 바꾸고, 예측 · 시나리오 시트의 보조 표는 묶어서 접어 두었습니다(제목 옆 + 단추로 펼침). Guide의 시트 지도도 새 순서로 고쳤습니다.
+- 엑셀 안에 남아 있던 내부 영어 코드(계정 키 · 분류 코드 · 설정 파일 이름 등)를 우리말로 바꾸고, 점검 시트의 숫자 서식을 맞추고, 열 너비보다 긴 이름 칸은 열을 넓히거나 줄여(원문은 Guide 「시트별 설명」) 잘리지 않게 했습니다. 녹색 경고 삼각형(텍스트로 저장된 숫자 등)은 표시하지 않고, 표본 모델은 모두 40쪽 이하로 인쇄됩니다.
+- Excel model structure: a Summary sheet after the cover (per-share values, method ranges, key assumptions, EV to equity and checks, every cell a formula), sheets in the order cover · summary · guide · inputs · calculations · outputs · appendix, helper tables grouped and collapsed, internal English codes in Korean, number formats on the Checks sheet, no cut-off names, no green warning triangles, sample models print in 40 pages or fewer.
+- 값 변화: 없음. 기존 시트의 모든 칸 주소 · 이름과 계산값(숫자)은 그대로이고, 주당가치 · 판정(통과 108 · 보류 50 · 제외 32) · 검증 수치 · 화면 · 1쪽 요약도 그대로입니다. 보고서 초안은 엑셀 글자를 따라 바뀐 낱말만 다릅니다.
+
 ## 2.6.1 — 2026-12-07 · 엑셀 모델 서식 정리
 
 - 엑셀 모델의 숫자 서식을 실무 모델 관행에 맞췄습니다. 음수는 빨간 글자 대신 검은 괄호로, 금액이 0인 칸은 「–」로(입력 칸은 0 그대로), 금액은 백만원 · 원 모두 정수로, 비율은 0.0%(할인율 · 성장률 · RONIC은 0.00%), 배수는 0.0x로 보입니다.

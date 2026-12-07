@@ -64,6 +64,7 @@ def scenarios(c: Ctx):
     # ---- engine tables
     eg = d["engine"]["grid"]
     s.text(r, 0, "B. 엔진 값(수식 아님) — rf_dcf2.value, P3-C3 규칙. Checks의 INFO 대조에 쓴다", "subtitle")
+    b_title = r
     r += 1
     eng_ref = {}
     for m, lab, kind, live in ENGINE_METRICS:
@@ -89,6 +90,8 @@ def scenarios(c: Ctx):
             s.fx(r + 1 + i, 1 + j, f"={live}-{ec}", "won")
     c.range_name("ScenDiff", "Scenarios", a1(r + 1, 1), a1(r + len(keys), ns))
     r += 2 + len(keys)
+    s.fold(b_title, b_title + 1, r - 2)  # KVI2 X2 item 5: block B (app values + their difference table), collapsed in place
+    c.layout.setdefault("fold", {}).setdefault("Scenarios", {"titles": []})["titles"].append(b_title)
     r = _data_tables(c, s, r)
     e = d["engine"]
     gr = d["excel"]["grids"]
@@ -240,6 +243,7 @@ def _rf_srp(c: Ctx, s, r):
     )
     # ---- G-2 engine: Rf 10년 x every scenario x SRP
     r2 = hr + nr + 3
+    g2_title = r2
     rf10 = e["rf10"]
     eng10 = {}
     for m, lab, kind in (("per_share", "주당 가치(원, Gordon)", "won"), ("wacc", "WACC", "pct3")):
@@ -255,6 +259,8 @@ def _rf_srp(c: Ctx, s, r):
         r2 += 2 + len(keys)
     c.range_name("Rf10GridPS", "Scenarios", a1(eng10["per_share"][0], 1), a1(eng10["per_share"][0] + len(keys) - 1, ns))
     c.range_name("Rf10GridWACC", "Scenarios", a1(eng10["wacc"][0], 1), a1(eng10["wacc"][0] + len(keys) - 1, ns))
+    s.fold(g2_title, g2_title + 1, r2 - 2)  # KVI2 X2 item 5: the G-2 app values under their first head, collapsed
+    c.layout.setdefault("fold", {}).setdefault("Scenarios", {"titles": []})["titles"].append(g2_title)
     g0 = c.layout["scen_grids"]["ps"]
     s.text(r2, 0, "G-3. A-1 표 − G-2 주당(원) — Inputs 'Rf 만기 선택' = 10일 때만 값이 나온다", "header")
     for i, k in enumerate(keys):

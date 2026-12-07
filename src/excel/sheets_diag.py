@@ -308,7 +308,7 @@ def diagnostics(c: Ctx):
     for j, h in enumerate(["기간", "D&A", "출처", "추정"]):
         s.text(r + 1, j, h, "header")
     for i, x in enumerate(dna):
-        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]), was=f"{x['period']}{x['year']}")  # X1 8 · F19
+        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]))  # X1 8
         s.eng(r + 2 + i, 1, x["total"], "mn")
         s.text(r + 2 + i, 2, x["source"][:90], "wrap")
         s.text(r + 2 + i, 3, "추정" if x["estimated"] else "")
@@ -388,7 +388,7 @@ def diagnostics(c: Ctx):
     for j, h in enumerate(["기간", "금액", "원문 줄", "API 줄(접수번호)"]):
         s.text(r + 1, j, h, "header")
     for i, x in enumerate(mt):
-        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]), was=f"{x['period']}{x['year']}")  # X1 8 · F19
+        s.text(r + 2 + i, 0, period_a(x["period"], x["year"]))  # X1 8
         s.eng(r + 2 + i, 1, x["amount"] / 1e6, "mn")
         s.text(r + 2 + i, 2, x["text_label"])
         s.text(r + 2 + i, 3, f"{x['api_label']}({x['rcept']})", "wrap")
