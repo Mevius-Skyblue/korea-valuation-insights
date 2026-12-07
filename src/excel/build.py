@@ -91,7 +91,7 @@ def write(path: Path, d: dict, cached: dict | None = None):
         {
             # KVI2 R3-10 (1-C 51): file properties in visitor words (was 'P4 generated model')
             "title": f"{d['meta']['name']} 가치평가 엑셀 모델(초안)",
-            "subject": "자동 생성 엑셀 모델(초안) — 가정 하의 추정 내재가치(예시)",
+            "subject": "자동 생성 엑셀 모델(초안) — 가정 하의 추정 1주당 가치(예시)",
             "author": "Korea Valuation Insights",
             "comments": "자동 생성 초안입니다. 투자 권유가 아닙니다.",
         }

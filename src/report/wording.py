@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import re
 
+from src.workbench.display import ko  # KVI2 W1: the Korean edition's term table (docs/glossary_ko.md section 6)
+
 # ---------------------------------------------------------------- engine codes read back from the Excel model
 # predict.premium_range method / reason (src/premium/predict.choose_method). The Excel cells keep the codes (formulas
 # and the engine reconciliation read them); the report sentence says what they mean.
@@ -184,6 +186,7 @@ def plain(text):
     t = PEER.sub("Peer", t)
     for rx, rep in SIDE:  # KVI2 R3-10F (item 3): the R3-9 words after 피어 -> Peer
         t = rx.sub(rep, t)
+    t = ko(t)  # KVI2 W1: the term table of the Korean edition last (Peer -> 유사회사 …, docs/glossary_ko.md section 6)
     return t if t.strip() or not text.strip() else text
 
 
@@ -231,6 +234,40 @@ def report_plain(text):
     return t
 
 
+# ---------------------------------------------------------------- KVI2 W1 notation (report · 1-page summary)
+# docs/glossary_ko.md section 6, items 17 · 19: Korean report periods and dates. A period label
+# 2H26E · 2027E · 2025A · 1H25A -> 2026년 하반기 · 2027년 · 2025년 · 2025년 상반기 (a bare year 2032 stays); a date
+# 2026-09-30 -> 2026년 9월 30일 in sentences, 2026.09.30 in tables; a file name (_2026-09-30.xlsx) stays
+PERIOD = re.compile(r"(?<![A-Za-z0-9])(?:([12])H(\d{2}|20\d{2})[AE]?|(20\d{2})[AE])(?![A-Za-z0-9])")
+DATE = re.compile(r"(?<![\w/.-])(\d{4})-(\d{2})-(\d{2})(?![\d])")
+
+def period_ko(s: str) -> str:
+    """「2H26E」 -> 「2026년 하반기」, 「2027E」 -> 「2027년」, 「1H25A」 -> 「2025년 상반기」 (any other text unchanged)."""
+
+    def one(m: re.Match) -> str:
+        if m.group(3):
+            return f"{m.group(3)}년"
+        y = m.group(2)
+        return f"{y if len(y) == 4 else '20' + y}년 {'상반기' if m.group(1) == '1' else '하반기'}"
+
+    return PERIOD.sub(one, s) if isinstance(s, str) else s
+
+
+def period_kind(h) -> str | None:
+    """「A」 (actual) / 「E」 (forecast) for a period head (2025A · 1H25A · 2H26E · 2027E), None for any other head."""
+    m = re.fullmatch(r"\s*(?:[12]H)?(?:\d{2}|20\d{2})([AE])\s*", str(h or ""))
+    return m.group(1) if m else None
+
+
+def date_ko(s: str, table: bool = False) -> str:
+    """A report date in Korean: 2026년 9월 30일 (sentences) or 2026.09.30 (table cells)."""
+    if not isinstance(s, str):
+        return s
+    if table:
+        return DATE.sub(lambda m: f"{m.group(1)}.{m.group(2)}.{m.group(3)}", s)
+    return DATE.sub(lambda m: f"{m.group(1)}년 {int(m.group(2))}월 {int(m.group(3))}일", s)
+
+
 # ---------------------------------------------------------------- valuation structure (1-C 53): one wording
 def basis_word(fs_div: str | None) -> str:
     """KVI2 R6-1a ⑦: the one word for the statement basis - 「별도」 for OFS, 「연결」 otherwise (CFS, the engine default
@@ -269,7 +306,7 @@ def structure_words(cfg: dict) -> str:
 # ---------------------------------------------------------------- peer counts (KVI2 R6-1b ④): one wording everywhere
 PEER_WORDS = {
     "ko": {"counts": "통과 {p} · 선정 {k} · 베타와 EV/EBITDA 모두 {b}", "step": "완화 {s}단계", "ksic": "업종 자릿수만 넓힘",
-           "none": "넓히지 않음", "band": "시가총액 0.1~10배", "digits": "업종 {d}자리", "short": "Peer 부족",
+           "none": "넓히지 않음", "band": "시가총액 0.1~10배", "digits": "업종 {d}자리", "short": "유사회사 부족",
            "manual": "선정 {k} · 베타와 EV/EBITDA 모두 {b} · 직접 지정"},
     "en": {"counts": "passed {p} · selected {k} · both beta and EV/EBITDA {b}", "step": "relaxation step {s}",
            "ksic": "industry digits only", "none": "not widened", "band": "market cap 0.1-10x", "digits": "industry {d} digits",

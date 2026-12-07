@@ -18,6 +18,7 @@ from functools import lru_cache
 
 from src import yamlio
 from src.collect.core import ROOT
+from src.workbench.display import ko_terms
 
 # first-column labels of the screen tables that are not glossary terms themselves (formula tooltips)
 ROW_TIPS = {
@@ -29,10 +30,12 @@ ROW_TIPS = {
     "(+) 감가상각비 (D&A)": "유형자산 감가상각비 + 무형자산상각비",
     "(−) 자본적지출 (CAPEX)": "유형·무형자산 취득",
     "(−) 순운전자본 증가": "ΔNWC = (매출채권 + 재고자산 − 매입채무)의 증가 = 현금 유출",
-    "(−) 재투자": "수렴 구간 성장에 필요한 투자 = NOPAT × g ÷ RONIC",
-    "FCFF": "NOPAT + D&A − CAPEX − 순운전자본 증가(수렴 구간: NOPAT − 재투자)",
-    "할인계수": "1 ÷ (1 + WACC)^t (기중 할인: t = 기간 중간)",
-    "FCFF 현재가치 (PV)": "FCFF × 할인계수",
+    "(−) 재투자": "수렴 구간 성장에 필요한 투자 = 세후영업이익 × g ÷ RONIC",
+    "FCFF": "세후영업이익 + D&A − CAPEX − 순운전자본 증가(수렴 구간: 세후영업이익 − 재투자)",
+    # KVI2 W1: the Korean row name (T6); 「FCFF」 above stays for the English row of the same table
+    "잉여현금흐름": "세후영업이익 + D&A − CAPEX − 순운전자본 증가(수렴 구간: 세후영업이익 − 재투자)",
+    "현가계수": "1 ÷ (1 + WACC)^t (연중 할인: t = 기간 중간)",
+    "잉여현금흐름의 현재가치": "잉여현금흐름 × 현가계수",
     "영업이익": "손익계산서 영업이익",
     "EBITDA 이익률": "EBITDA ÷ 매출",
     "ROE": "지배주주 순이익 ÷ 지배주주지분",
@@ -42,11 +45,11 @@ ROW_TIPS = {
     "차입금 (리스 포함)": "총차입금 + 리스부채",
     "경영권 블록 주당가": "20일 VWAP × (1 + 경영권 프리미엄)",
     "블록 거래 주당가": "20일 VWAP × (1 + 경영권 프리미엄)",
-    "EV/EBITDA": "기업가치 ÷ EBITDA",
+    "EV/EBITDA": "영업가치 ÷ EBITDA",
     "PER": "시가총액 ÷ 지배주주 순이익",
     "PBR": "시가총액 ÷ 지배주주지분",
-    "EV/Sales": "기업가치 ÷ 매출",
-    "내재 영구가치 배수": "영구가치 ÷ 마지막 해 EBITDA(Implied Terminal Multiple)",
+    "EV/Sales": "영업가치 ÷ 매출",
+    "영구현금흐름 내재 배수": "영구현금흐름 ÷ 마지막 해 EBITDA(Implied Terminal Multiple)",
 }
 
 
@@ -69,6 +72,8 @@ def _index() -> dict:
         out.setdefault(lab, rec)
     for x in g["korean_only"]:
         out[x["term"]] = {"label": x["term"], "short": x["term"], "tip": x["tip"]}
+        if x.get("en"):  # KVI2 W1: the old abbreviation, looked up by the English screens' own labels
+            out.setdefault(x["en"], out[x["term"]])
     for t in g["as_is"]:
         out.setdefault(t, {"label": t, "short": t, "tip": ROW_TIPS.get(t, "")})
     for t in g["english_only"]:
@@ -188,7 +193,7 @@ def write_doc() -> str:
         "",
         "## 영어만",
         "",
-        ", ".join(g["english_only"]) + " ('피어' 표기 금지)",
+        (", ".join(g["english_only"]) or "없음") + " (한국어 판은 「유사회사」 — 'Peer' · '피어' 표기 금지)",
         "",
         "## 화면에 쓰지 않는 표기 (묶음 검사 4·화면 시험)",
         "",
@@ -199,6 +204,8 @@ def write_doc() -> str:
         L.append(f"| `{x['pattern'].replace('|', chr(92) + '|')}` | {x['why']} |")
     L += ["", "## 표 첫 열 툴팁 (식)", "", "| 라벨 | 툴팁 |", "|---|---|"]
     for k, v in ROW_TIPS.items():
+        if ko_terms(k) != k:  # KVI2 W1: an English row name (FCFF) kept for the English table; the Korean doc lists the Korean one
+            continue
         L.append(f"| {k} | {v} |")
     text = "\n".join(L) + "\n"
     (ROOT / "docs" / "glossary.md").write_text(text, encoding="utf-8")

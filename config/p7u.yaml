@@ -14,9 +14,6 @@ glossary:
   - term: n
     def: 표본 수(건수·회사 수)
   paired:
-  - term: 세후영업이익
-    abbr: NOPAT
-    def: EBIT × (1 − 법인세율)
   - term: 감가상각비
     abbr: D&A
     def: 유형자산 감가상각비 + 무형자산상각비
@@ -34,7 +31,7 @@ glossary:
     def: 작은 회사에 더하는 추가 할인율
   - term: 무부채 베타
     abbr: βu
-    def: Peer 주가 베타에서 부채 효과를 뺀 값(사업 위험)
+    def: 유사회사 주가 베타에서 부채 효과를 뺀 값(사업 위험)
   - term: 부채비율
     abbr: D/E
     def: 부채 ÷ 자기자본 시가
@@ -47,36 +44,18 @@ glossary:
   - term: 신규투자수익률
     abbr: RONIC
     def: 새로 투자한 자본의 수익률(수렴·영구 구간 재투자율 = g ÷ RONIC)
-  - term: 영구가치
-    abbr: TV
-    def: 예측 기간 뒤 현금흐름의 가치(Terminal Value)
-  - term: 영구가치 비중
-    abbr: TV
-    def: 영구가치 현재가치 ÷ EV
   - term: 영구성장률
     abbr: g
-    def: 예측 기간 뒤 현금흐름이 매년 자라는 비율
-  - term: 수렴 구간
-    abbr: Fade
-    def: 명시 예측 뒤 성장률이 g로 줄어드는 구간
-  - term: 기중 할인
-    abbr: Mid-year
-    def: 현금흐름이 기간 중간에 생긴다고 보고 할인
+    def: 추정기간 뒤 현금흐름이 매년 자라는 비율
   - term: 현재가치
     abbr: PV
-    def: 미래 금액 × 할인계수
-  - term: 항상성장모형
-    abbr: Gordon Growth
-    def: TV = 다음 해 FCFF ÷ (WACC − g)
+    def: 미래 금액 × 현가계수
   - term: 출구 배수법
     abbr: Exit Multiple
-    def: TV = 마지막 해 EBITDA × Peer EV/EBITDA 중앙값
-  - term: 주주가치
-    abbr: Equity
-    def: EV − 순차입금 + 비영업자산 − 비지배지분
-  - term: 주주가치 조정
+    def: 영구현금흐름 = 마지막 해 EBITDA × 유사회사 EV/EBITDA 중앙값
+  - term: 주식가치 조정
     abbr: Bridge
-    def: EV에서 주주가치로 가는 조정
+    def: 영업가치에서 주식가치로 가는 조정
   - term: 경영권 프리미엄
     abbr: CP
     def: 경영권 거래가 ÷ 공시 전 20일 VWAP − 1(과거 거래 집계)
@@ -93,13 +72,11 @@ glossary:
   - DCF
   - PER
   - PBR
-  - EV
   - EV/EBITDA
   - EV/Sales
   - EBITDA
   - EBIT
   - WACC
-  - FCFF
   - LTM
   - IQR
   - Bear/Base/Bull
@@ -120,11 +97,33 @@ glossary:
     tip: 'Implied: 결과값에서 거꾸로 계산한 값'
   - term: 배수
     tip: Multiple
-  english_only:
-  - Peer
+  - term: 세후영업이익
+    en: NOPAT
+    tip: 세후영업이익 — EBIT × (1 − 법인세율)
+  - term: 영구현금흐름
+    en: TV
+    tip: 영구현금흐름 — 추정기간 뒤 현금흐름의 가치(Terminal Value)
+  - term: 영구현금흐름 비중
+    tip: 영구현금흐름 비중 — 영구현금흐름의 현재가치 ÷ 영업가치
+  - term: 영구성장모형
+    en: Gordon Growth
+    tip: 영구성장모형 — 영구현금흐름 = 다음 해 잉여현금흐름 ÷ (WACC − g)
+  - term: 수렴 구간
+    en: Fade
+    tip: 수렴 구간 — 명시 추정 뒤 성장률이 g로 줄어드는 구간
+  - term: 연중 할인
+    en: Mid-year
+    tip: 연중 할인 — 현금흐름이 기간 중간에 생긴다고 보고 할인
+  - term: 주식가치
+    en: Equity
+    tip: 주식가치 — 영업가치 − 순차입금 + 비영업자산 − 비지배지분
+  - term: 유사회사
+    en: Peer
+    tip: 비슷한 업종·규모의 비교 회사
+  english_only: []
   forbidden_on_screen:
   - pattern: (?<![가-힣A-Za-z0-9])피어
-    why: Peer만(회사 이름 안의 글자 '스피어' 등은 제외, fix U1-F1)
+    why: 유사회사(회사 이름 안의 글자 '스피어' 등은 제외, fix U1-F1)
   - pattern: (?<![A-Za-z0-9])Q[13](?![A-Za-z0-9])
     why: 분기로 읽힘 → 1사분위·3사분위
   - pattern: 하위 25%|상위 25%

@@ -85,7 +85,9 @@
 "003070": {
 "name": "코오롱글로벌",
 "en": "KolonGlobalCorporation CO.,LTD",
-"aliases": [],
+"aliases": [
+"Kolon Global"
+],
 "src": "DART company.json corp_name_eng"
 },
 "003090": {
@@ -163,7 +165,9 @@
 "011040": {
 "name": "경동제약",
 "en": "KyungdongPharm",
-"aliases": [],
+"aliases": [
+"Kyungdong Pharm"
+],
 "src": "DART company.json corp_name_eng"
 },
 "011070": {
@@ -241,7 +245,9 @@
 "017510": {
 "name": "세명전기",
 "en": "SemyungElectricMachinery",
-"aliases": [],
+"aliases": [
+"Semyung Electric Machinery"
+],
 "src": "DART company.json corp_name_eng"
 },
 "017800": {
@@ -378,7 +384,9 @@
 "037710": {
 "name": "광주신세계",
 "en": "GwangjuShinsegae. Co.,Ltd.",
-"aliases": [],
+"aliases": [
+"Gwangju Shinsegae"
+],
 "src": "DART company.json corp_name_eng"
 },
 "038540": {
@@ -524,7 +532,9 @@
 "078600": {
 "name": "대주전자재료",
 "en": "DaejooElectronicMaterialsCo.,Ltd.",
-"aliases": [],
+"aliases": [
+"Daejoo Electronic Materials"
+],
 "src": "DART company.json corp_name_eng"
 },
 "080580": {

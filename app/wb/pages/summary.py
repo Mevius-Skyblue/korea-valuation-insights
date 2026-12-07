@@ -317,7 +317,7 @@ def signals(c: nav.Ctx, d: dict) -> None:
 
     html.append(
         f'<table class="kv-imt"><thead><tr><th>{kit.esc(t("sum.sig.implied"))}</th><th>{kit.esc(t("sum.sig.target"))}</th>'
-        f"<th>Peer</th></tr></thead><tbody>"
+        f"<th>{kit.esc(t('word.peer'))}</th></tr></thead><tbody>"  # KVI2 W1
         f"<tr><td>EV/EBITDA <span>LTM</span></td><td><b>{imp(ev, eb)}</b></td><td>{peer_med('EV/EBITDA')}</td></tr>"
         f"<tr><td>PER <span>LTM</span></td><td><b>{imp(eq, ni)}</b></td><td>{peer_med('PER')}</td></tr>"
         f"<tr><td>PBR</td><td><b>{imp(eq, be)}</b></td><td>{peer_med('PBR')}</td></tr></tbody></table>"

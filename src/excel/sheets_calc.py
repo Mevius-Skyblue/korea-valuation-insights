@@ -27,7 +27,7 @@ def nm_unless_number(formula: str, dep: str) -> str:
 def wacc_sheet(c: Ctx):
     d, s = c.d, c.sheet("WACC")
     s.widths({0: 20, 1: 10, 2: 9, 3: 9, 4: 9, 5: 9, 6: 8, 7: 10, 8: 10, 9: 10, 10: 10, 11: 10, 12: 11, 13: 11, 14: 11})
-    s.text(0, 0, "WACC — 피어 베타에서 할인율", "title")  # X1 14
+    s.text(0, 0, "WACC — 피어 베타", "title")  # X1 14; KVI2 W1: 25 characters with the first-mention pair
     s.text(
         1,
         0,
@@ -781,7 +781,8 @@ def bridge_cons(c: Ctx):
     s.text(
         1,
         0,
-        "주식가치 = EV − 순차입금(차입금 + 리스부채 − 현금성) + 비영업자산 − 비지배지분(장부). 현금성·비영업은 FS_Hist 줄 분류(peer_p3 규칙)",
+        "주식가치 = EV − 순차입금(차입금 + 리스부채 − 현금성, 외부평가의견서의 이자부부채 − 현금성자산과 같음) + 비영업자산 − "
+        "비지배지분(장부). 현금성·비영업은 FS_Hist 줄 분류(peer_p3 규칙)",  # KVI2 W1 item 27
         "note",
         short="주식가치 = EV − 순차입금 + 비영업자산 − 비지배지분",
     )

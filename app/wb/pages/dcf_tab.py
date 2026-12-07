@@ -167,8 +167,8 @@ def sub_line(mt: dict) -> str:
     # KVI2 R3-6 0-3: the valuation date and the financial basis are in the shared head line above (once on the screen)
     items = [
         kit.esc(t("dcf.sub.mid") if mt["mid_year"] else t("dcf.sub.end")),
-        kit.esc(t("dcf.sub.explicit", a=mt["explicit"][0], b=mt["explicit"][1])),
-        kit.esc(t("dcf.sub.fade", a=fd[0] if fd else "", b=fd[1] if fd else "")),
+        kit.esc(t("dcf.sub.explicit", a=F.period(mt["explicit"][0]), b=F.period(mt["explicit"][1]))),  # W1 item 18
+        kit.esc(t("dcf.sub.fade", a=F.period(fd[0]) if fd else "", b=F.period(fd[1]) if fd else "")),
         kit.esc(t("dcf.sub.tv")),
     ]
     return '<div class="kv-dcfsub kv-root">' + "".join(f"<span>{x}</span>" for x in items) + "</div>"
@@ -254,10 +254,13 @@ def fcff(c: nav.Ctx, d: dict) -> None:
     mn = c.mn
     cols = d["hist"] + d["explicit"]
     fd = d["fade"]
+    # KVI2 W1 item 18: Korean period names at draw time (F.period; the labels stay), English as before (「…–40E」)
+    ko = not _en()
+    fb = (F.period(fd[-1]["label"]) if ko else fd[-1]["label"][2:]) if fd else ""
     head = (
         [F.unit_l(mn=mn)]
-        + [x["label"] for x in cols]
-        + [t("dcf.fcff.fade_col", a=fd[0]["label"], b=fd[-1]["label"][2:]) if fd else t("dcf.fcff.fade_col0")]
+        + [F.period(x["label"]) for x in cols]
+        + [t("dcf.fcff.fade_col", a=F.period(fd[0]["label"]), b=fb) if fd else t("dcf.fcff.fade_col0")]
     )
 
     def rng(k, kind="amt"):
@@ -306,10 +309,13 @@ def fcff(c: nav.Ctx, d: dict) -> None:
     ui.title_copy(
         f"{kit.esc(t('dcf.fcff.title'))} <span class='kv-fj{' warn' if fj.get('jump') else ''}'>{kit.tip_wrap(kit.esc(mark), tip)}</span>",
         "",
-        ui.esc(t("dcf.fcff.note", unit=F.unit_l(mn=mn), a=fd[0]["label"], b=fd[-1]["label"]) if fd else F.unit_l(mn=mn)),
+        ui.esc(t("dcf.fcff.note", unit=F.unit_l(mn=mn), a=F.period(fd[0]["label"]), b=F.period(fd[-1]["label"])) if fd else F.unit_l(mn=mn)),
         ui.tsv(head, rows),
     )
-    ui.tbl(head, rows, shade=shade, min_width=1020, tips=not _en())
+    # KVI2 W1 item 18: the table function merges head cells (components.tbl groups) -> a 「실적 | 추정」 row on Korean
+    # screens above the period names (the grey columns stay the actual ones)
+    groups = [("", 1, False), (t("tbl.actual"), n_hist, True), (t("tbl.forecast"), len(head) - 1 - n_hist, False)] if ko and n_hist else None
+    ui.tbl(head, rows, groups=groups, shade=shade, min_width=1020, tips=not _en())
 
 
 # ---------------------------------------------------------------- ③ terminal value

@@ -4,8 +4,11 @@ The Korean texts are the old screen literals (tests search them). Peer names, pe
 engine's rejection reasons are not here (engine / DART data, R4)."""
 
 KO: dict[str, str] = {
+    # KVI2 W1 (verification): the bare 「Peer」 labels of the screen code in the term-table word (EN keeps Peer)
+    "word.peer": "유사회사",
+    "word.peer_n": "유사회사 n {n}",
     # ---------------------------------------------------------------- 상대가치: multiples card
-    "rel.mult.title": "유사기업 배수",
+    "rel.mult.title": "유사회사 배수",
     "rel.mult.sub": "Trading Comps · LTM",
     "rel.mult.note": "KSIC {ksic} · 엑셀 Peers",
     "rel.col.mult": "배수",
@@ -13,8 +16,8 @@ KO: dict[str, str] = {
     "rel.col.med": "중앙값",
     "rel.col.q3": "3사분위",
     "rel.col.ltm": "대상 LTM",
-    "rel.grp.peer": "Peer 배수",
-    "rel.grp.ps": "주당가치 (원)",
+    "rel.grp.peer": "유사회사 배수",
+    "rel.grp.ps": "1주당 가치 (원)",
     "rel.metric.ebitda": "EBITDA",
     "rel.metric.ni": "지배순이익",
     "rel.metric.sales": "매출",
@@ -22,36 +25,29 @@ KO: dict[str, str] = {
     "rel.metric.v": "{m} {v}",
     "rel.metric.na": "{m} 계산 불가",
     "rel.na_mult": "계산 불가",
-    "rel.cut": "Peer 5곳 미만",
+    "rel.cut": "유사회사 5곳 미만",
     "rel.foot": (
-        "주당가치: EV/EBITDA·EV/Sales = (배수 × 지표 − 순차입금 + 비영업자산 − 비지배지분) ÷ 주식 수 · "
+        "1주당 가치: EV/EBITDA·EV/Sales = (배수 × 지표 − 순차입금 + 비영업자산 − 비지배지분) ÷ 주식 수 · "
         "PER·PBR = 배수 × 지배주주 순이익(LTM)·지배주주 자본 ÷ 주식 수(순차입금 조정 없음)"
     ),
-    "rel.foot_public": "공개판: Peer별 배수·시가총액 숨김, 집계는 Peer 5곳 이상만",
+    "rel.foot_public": "공개판: 유사회사별 배수·시가총액 숨김, 집계는 유사회사 5곳 이상만",
     # ---------------------------------------------------------------- 상대가치: target vs Peer card
-    "rel.vs.title": "대상 vs Peer",
+    "rel.vs.title": "대상 vs 유사회사",
     "rel.vs.margin": "영업이익률 (LTM)",
     "rel.vs.growth": "매출 성장률 (3년 CAGR)",
     "rel.vs.de": "부채비율 (D/E)",
     "rel.vs.basis": "선정 기준",
-    "rel.vs.vs": "vs Peer {v}",
+    "rel.vs.vs": "vs 유사회사 {v}",
     "rel.vs.ksic": "KSIC {k}",
     "rel.vs.basis_v": "시총 범위 · 3년 흑자 · {relax}",
-    "rel.relax.none": "완화 없음",
-    "rel.relax.1": "완화 1단계(시가총액 0.1~10배)",
-    "rel.relax.2": "완화 2단계(업종 한 단계 넓게)",
-    "rel.relax.n": "완화 {n}단계",
-    "rel.step": "선정 완화 단계: {s}",
-    "rel.step.1": "1단계(시가총액 0.1~10배)",
-    "rel.step.2": "2단계(업종 한 단계 넓게)",
     # ---------------------------------------------------------------- 상대가치: Peer Set card
-    "rel.peers.label": "Peer Set ({a}/{b})",
-    "rel.peers.help": "누르면 제외·포함 → 다시 계산(새 버전). βu·Peer 배수·출발 성장률(Peer 성장률 혼합)이 함께 바뀝니다",
-    "rel.peers.done": "Peer {n}곳으로 바꿨습니다(v{v}).",
-    "rel.exp": "Peer 상세 · 선정 완화 단계 · 변경 이유",
-    "rel.ov.title": "Peer 사업 개요",
+    "rel.peers.label": "유사회사 목록 ({a}/{b})",
+    "rel.peers.help": "누르면 제외·포함 → 다시 계산(새 버전). βu·유사회사 배수·출발 성장률(유사회사 성장률 혼합)이 함께 바뀝니다",
+    "rel.peers.done": "유사회사 {n}곳으로 바꿨습니다(v{v}).",
+    "rel.exp": "유사회사 상세 · 완화 단계 · 변경 이유",
+    "rel.ov.title": "유사회사 사업 개요",
     "rel.ov.sub": "선정 이유와 DART 사업보고서의 사업 개요",
-    "rel.why": "Peer 변경 이유 (다음 변경에 기록)",
+    "rel.why": "유사회사 변경 이유 (다음 변경에 기록)",
     "rel.tbl.code": "코드",
     "rel.tbl.include": "포함",
     "rel.tbl.in": "포함",
@@ -124,6 +120,8 @@ KO: dict[str, str] = {
 }
 
 EN: dict[str, str] = {
+    "word.peer": "Peer",
+    "word.peer_n": "Peer n {n}",
     "rel.mult.title": "Trading multiples",
     "rel.mult.sub": "Trading Comps · LTM",
     "rel.mult.note": "KSIC {ksic} · Excel Peers",
@@ -155,13 +153,6 @@ EN: dict[str, str] = {
     "rel.vs.vs": "vs Peer {v}",
     "rel.vs.ksic": "KSIC {k}",
     "rel.vs.basis_v": "market-cap range · 3 years profitable · {relax}",
-    "rel.relax.none": "not relaxed",
-    "rel.relax.1": "relaxed step 1 (market cap 0.1 to 10x)",
-    "rel.relax.2": "relaxed step 2 (one industry level wider)",
-    "rel.relax.n": "relaxed step {n}",
-    "rel.step": "Selection relax step: {s}",
-    "rel.step.1": "step 1 (market cap 0.1 to 10x)",
-    "rel.step.2": "step 2 (one industry level wider)",
     "rel.peers.label": "Peer Set ({a}/{b})",
     "rel.peers.help": "Click to exclude or include → recalculated (new version). βu, Peer multiples and the starting growth (blended with Peer growth) change together",
     "rel.peers.done": "Peer Set changed to {n} companies (v{v}).",

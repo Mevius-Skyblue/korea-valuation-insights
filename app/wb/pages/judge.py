@@ -60,24 +60,36 @@ def stage(sid: str) -> dict:
     return st.session_state.setdefault("j_stage", {}).setdefault(sid, {})
 
 
+def ck(r: dict) -> str:
+    """The category key of a row: the stored (untranslated) category (KVI2 W1 item 22), the name for an old row."""
+    return str(r.get("cat_key") or r.get("category") or "")
+
+
+def cat_label(rows: list[dict], key: str) -> str:
+    """The shown (page-language) name of a category key."""
+    return next((str(r["category"]) for r in rows if ck(r) == key), key)
+
+
 def ordered(rows: list[dict], sort: str) -> list[dict]:
     comp = sorted((r for r in rows if computed(r)), key=lambda r: r["rank"])
     other = [r for r in rows if not computed(r)]
     out = comp + other
     if sort == "cat":  # KVI2 R3-10 (1-C 24): the categories in the left tree's order (largest effect first)
-        cats = list(dict.fromkeys(str(r["category"]) for r in out))
-        out = sorted(out, key=lambda r: (cats.index(str(r["category"])), r.get("rank") or 999))
+        cats = list(dict.fromkeys(ck(r) for r in out))
+        out = sorted(out, key=lambda r: (cats.index(ck(r)), r.get("rank") or 999))
     return out
 
 
 def categories(rows: list[dict]) -> list[str]:
-    return list(dict.fromkeys(str(r["category"]) for r in ordered(rows, "impact")))
+    """Category keys in the left tree's order (KVI2 W1: keys, not shown names)."""
+    return list(dict.fromkeys(ck(r) for r in ordered(rows, "impact")))
 
 
 # KVI2 R3-10 (1-C 25): search words people type that the item texts spell differently
 SEARCH_ALIASES = {
     "베타": "βu", "beta": "βu", "무부채": "βu", "할인율": "wacc", "자본비용": "wacc", "성장률": "성장", "영구": "영구성장",
-    "부채비율": "d/e", "시장위험": "mrp", "규모위험": "srp", "무위험": "rf", "피어": "peer", "희석": "희석증권",
+    "부채비율": "d/e", "시장위험": "mrp", "규모위험": "srp", "무위험": "rf", "피어": "유사회사", "peer": "유사회사",
+    "희석": "희석증권",  # KVI2 W1: the old word 「피어」 / 「peer」 still finds the 「유사회사」 items
 }
 
 
@@ -103,7 +115,7 @@ def visible(c: nav.Ctx, rows: list[dict]) -> list[dict]:
     q = str(st.session_state.get("j_q", "") or "").strip().lower()
     out = []
     for r in ordered(rows, st.session_state.get("j_sort", "impact") or "impact"):
-        if cat != "all" and str(r["category"]) != cat:
+        if cat != "all" and ck(r) != cat:
             continue
         if f == "computed" and not computed(r):
             continue
@@ -322,13 +334,13 @@ def tree(c: nav.Ctx, rows: list[dict]) -> None:
     st.markdown(f'<div class="kv-tree-h">{kit.esc(t("judge.tree"))}</div>', unsafe_allow_html=True)
     css = []
     for i, cat in enumerate(["all", *cats]):
-        part = rows if cat == "all" else [r for r in rows if str(r["category"]) == cat]
+        part = rows if cat == "all" else [r for r in rows if ck(r) == cat]
         done = sum(1 for r in part if kind(r) != "pending")  # saved basis (0-6)
         tot = len(part)
-        lab = t("judge.f.all") if cat == "all" else cat
+        lab = t("judge.f.all") if cat == "all" else cat_label(rows, cat)
         cnt = f"{done}/{tot}" if done else str(tot)
         key = f"jt_cat_{i}"
-        st.button(f"{lab}", key=key, on_click=_set_cat, args=(cat,), width="stretch", help=cat if cat != "all" else None)
+        st.button(f"{lab}", key=key, on_click=_set_cat, args=(cat,), width="stretch", help=lab if cat != "all" else None)
         dot = (
             f"background:{V4['pass']}"
             if tot and done >= tot
@@ -362,7 +374,7 @@ def cat_select(c: nav.Ctx, rows: list[dict]) -> None:
         st.selectbox(
             t("judge.tree"),
             opts,
-            format_func=lambda x: t("judge.f.all") if x == "all" else x,
+            format_func=lambda x: t("judge.f.all") if x == "all" else cat_label(rows, x),
             key="j_cat_sel",
             on_change=_cat_from_select,
             label_visibility="collapsed",
@@ -453,9 +465,9 @@ def table(c: nav.Ctx, rows: list[dict], shown: list[dict]) -> None:
         by_cat = (st.session_state.get("j_sort") or "impact") == "cat"
         last = None
         for i, r in enumerate(shown, start=1):
-            if by_cat and str(r["category"]) != last:  # KVI2 R3-10 (1-C 24): a head per category when sorted by it
-                last = str(r["category"])
-                st.markdown(f'<div class="kv-jcat kv-root">{kit.esc(tx.jname(last))}</div>', unsafe_allow_html=True)
+            if by_cat and ck(r) != last:  # KVI2 R3-10 (1-C 24): a head per category when sorted by it
+                last = ck(r)
+                st.markdown(f'<div class="kv-jcat kv-root">{kit.esc(tx.jname(str(r["category"])))}</div>', unsafe_allow_html=True)
             _row(c, AT, i, r, imax, stg)
     small = [r["id"] for r in rows if computed(r) and kind(r) == "pending" and (r.get("rank") or 0) > 10 and r["id"] not in stg]
     a, b = st.columns([4, 2], vertical_alignment="center")
@@ -556,7 +568,7 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             unsafe_allow_html=True,
         )
     with b:
-        if r["category"] == "희석증권":  # P7-U1F D-3: a check item - two ways of handling (immediate, as before)
+        if ck(r) == "희석증권":  # P7-U1F D-3: a check item - two ways of handling (immediate, as before)
             st.text_input(t("judge.memo"), key=f"jr_f_{jid}", placeholder=t("judge.memo_dil_ph"))
             # KVI2 R6-0F (item 3, text_fit): one wrapping row of buttons as wide as their labels (labels never break)
             x = y = st.container(horizontal=True, key=f"kvjkrow_{jid}", gap="small")
@@ -603,7 +615,7 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             if fld == "peers":
                 from app.wb import names  # KVI2 R6-0F: English screens - the DART English names (values stay Korean)
 
-                q.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
+                q.multiselect(t("word.peer"), c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
                               format_func=names.co)
             elif fld == "premium":
                 q.selectbox(t("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")

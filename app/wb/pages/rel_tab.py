@@ -193,7 +193,7 @@ def peer_set(c: nav.Ctx) -> None:
         if c.mode == "pc":
             ui.tbl(
                 [
-                    "Peer",
+                    t("word.peer"),  # KVI2 W1
                     t("rel.tbl.code"),
                     t("rel.tbl.include"),
                     t("rel.tbl.mktcap"),
@@ -280,9 +280,9 @@ def _apply(sid: str, key: str, cur: list[str]) -> None:
     items = [
         j for j in M.judgement_rows(s) if j["category"] in ("피어 유사성", "피어 직접 지정") and j["item"] in (removed or pick)
     ]
-    shell.note_change(s, "Peer Set")
+    shell.note_change(s, "유사회사 목록")  # KVI2 W1: the change toast is Korean (1주당 가치 … · label)
     if items:
-        r = M.resolve(s, items[0]["id"], "direct", field="peers", value=pick, reason=reason or "Peer 편집")
+        r = M.resolve(s, items[0]["id"], "direct", field="peers", value=pick, reason=reason or "유사회사 편집")
         if r["ok"]:
             for j in items[1:]:
                 s["judgements"][j["id"]].update(
@@ -292,7 +292,7 @@ def _apply(sid: str, key: str, cur: list[str]) -> None:
                             "action": "direct",
                             "field": "peers",
                             "value": pick,
-                            "reason": reason or "Peer 편집",
+                            "reason": reason or "유사회사 편집",
                             "at": M.S._now(),
                             "v": M.version(s)["v"],
                         },
@@ -300,7 +300,7 @@ def _apply(sid: str, key: str, cur: list[str]) -> None:
                 )
             M.S.save(s)
     else:
-        r = M.set_value(s, "peers", pick, reason or "Peer 편집")
+        r = M.set_value(s, "peers", pick, reason or "유사회사 편집")
     if r["ok"]:
         st.session_state["peer_msg"] = (True, t("rel.peers.done", n=len(pick), v=M.version(s)["v"]))
     else:

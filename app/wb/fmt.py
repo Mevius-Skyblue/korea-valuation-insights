@@ -180,6 +180,20 @@ def _lg(lang):
     return _cur()
 
 
+def period(label, lang=None) -> str:
+    """KVI2 W1 item 18: a period name as a Korean screen writes it (2H26E -> 2026년 하반기, 2027E -> 2027년, FY2025A /
+    FY2025 -> 2025년; src/report/wording.period_ko, the report's rule); English screens keep the label as it is. Only the
+    drawn text changes - values.py labels and the snapshots stay."""
+    import re
+
+    from src.report.wording import period_ko
+
+    s = str(label or "")
+    if _lg(lang) == "en" or not s:
+        return s
+    return period_ko(re.sub(r"(?<![A-Za-z0-9])FY(20\d{2})A?(?![A-Za-z0-9])", r"\1년", s))
+
+
 def _neg(s: str, x: float) -> str:
     return (MINUS + s) if x < 0 and s.strip("0.,") else s
 

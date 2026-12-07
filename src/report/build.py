@@ -21,7 +21,7 @@ from pathlib import Path
 from src import yamlio
 from src.collect.core import ROOT
 from src.report.josa import J
-from src.report.wording import prem_method, prem_reason, report_plain, structure_words
+from src.report.wording import date_ko, period_kind, period_ko, prem_method, prem_reason, report_plain, structure_words
 from src.report.xlsx import Model
 
 HEADER = "자동 생성 초안 — 주식가치 산정 결과(기계적 가치산정), 전문가 판단 전, 투자 권유 아님"
@@ -169,19 +169,36 @@ class Doc:
             p.text = HEADER
             p.runs[0].font.size = Pt(8)
         no_autospace(self.d)
+        self.paired: set[str] = set()  # KVI2 W1: words whose first mention in this section is written
 
-    def w(self, text):
+    def w(self, text, cell: bool = False):
         """KVI2 R3-10 (1-C 51 · 55): the visitor words of src/report/wording (no internal codes, 'Peer'). A swap never adds
         a number of its own; if a fixed phrase does, its digits are registered as literals (the number check stays exact)."""
         if not isinstance(text, str):
             return text
-        out = report_plain(text)
+        out = date_ko(period_ko(report_plain(text)), table=cell)  # KVI2 W1 items 17 · 19
+        if not cell:
+            out = self._pair(out)
         new = set(TOKEN.findall(out)) - set(TOKEN.findall(text))
         if new:
             self.lit(" ".join(sorted(new)))
         return out
 
+    def _pair(self, out: str) -> str:
+        """KVI2 W1: the first mention of a PAIRS word in this section as 「한국어(약어)」 (prose: headings, paragraphs,
+        bullets; table cells keep the short word)."""
+        from src.workbench.display import PAIR_WORDS, pair_first
+
+        for word in PAIR_WORDS:
+            if word not in self.paired:
+                out, state = pair_first(out, word)
+                if state:
+                    self.paired.add(word)
+        return out
+
     def h(self, text, level=1):
+        if level == 1:
+            self.paired = set()  # a new section: its first mentions again
         self.d.add_heading(self.w(text), level=level)
 
     def p(self, text, italic=False, size=None):
@@ -200,14 +217,26 @@ class Doc:
     def table(self, headers, rows, widths=None):
         from docx.shared import Pt
 
-        t = self.d.add_table(rows=1, cols=len(headers))
+        kinds = [period_kind(h) for h in headers]  # KVI2 W1 item 17: a 「실적 | 추정」 row above mixed A / E heads
+        group = "A" in kinds and "E" in kinds
+        t = self.d.add_table(rows=2 if group else 1, cols=len(headers))
         t.style = "Light Grid Accent 1"
+        if group:
+            j = 0
+            while j < len(kinds):
+                k = kinds[j]
+                end = j
+                while end + 1 < len(kinds) and kinds[end + 1] == k:
+                    end += 1
+                cell = t.rows[0].cells[j].merge(t.rows[0].cells[end]) if end > j else t.rows[0].cells[j]
+                cell.text = {"A": "실적", "E": "추정"}.get(k, "")
+                j = end + 1
         for j, h in enumerate(headers):
-            t.rows[0].cells[j].text = self.w(h)
+            t.rows[-1].cells[j].text = self.w(h, cell=True)
         for r in rows:
             cells = t.add_row().cells
             for j, v in enumerate(r):
-                cells[j].text = self.w(v)
+                cells[j].text = self.w(v, cell=True)
         for row in t.rows:
             for cell in row.cells:
                 for para in cell.paragraphs:
@@ -886,7 +915,7 @@ def build_report(
     out.parent.mkdir(parents=True, exist_ok=True)
     cp = D.d.core_properties  # KVI2 R3-10 (1-C 51): file properties in visitor words (was 'python-docx')
     cp.title = f"{name} 주식가치 산정 결과 보고서(자동 생성 초안)"
-    cp.subject = "자동 생성 초안 — 가정 하의 추정 내재가치(예시)"
+    cp.subject = "자동 생성 초안 — 가정 하의 추정 1주당 가치(예시)"
     cp.author = cp.last_modified_by = "Korea Valuation Insights"
     cp.comments = "자동 생성 초안입니다. 투자 권유가 아닙니다."
     cp.keywords = cp.category = ""

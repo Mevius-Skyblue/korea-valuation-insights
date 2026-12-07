@@ -377,8 +377,8 @@ STEP_WORDS = {
     "first_draft": "신호·판단 목록",
     "excel": "엑셀 생성",
     "session_tables": "세션 표",
-    "gate_b": "재무 자료·Peer 확인",
-    "valuation": "Peer 표",
+    "gate_b": "재무 자료·유사회사 확인",
+    "valuation": "유사회사 표",
 }
 
 

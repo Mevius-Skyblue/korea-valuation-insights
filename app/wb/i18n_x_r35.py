@@ -9,7 +9,7 @@ tooltip text once (TIP_EN, keyed by the Korean text) so the same tooltip has the
 
 KO: dict[str, str] = {
     # ---------------------------------------------------------------- charts.py
-    "chart.ps_axis": "주당가치(원)",
+    "chart.ps_axis": "1주당 가치(원)",
     "chart.method": "방법",
     "chart.lo": "하단",
     "chart.rep": "대표",
@@ -149,22 +149,22 @@ TIP_EN = {
     "무위험이자율 — 국고채 금리(기본 5년, 선택 10년)": "Risk-free rate — Korean treasury yield (5-year default, 10-year option)",
     "시장위험프리미엄 — 주식시장 기대수익률 − 무위험이자율": "Market risk premium — expected equity market return − risk-free rate",
     "규모위험프리미엄 — 작은 회사에 더하는 추가 할인율": "Size risk premium — an extra discount rate for small companies",
-    "무부채 베타 — Peer 주가 베타에서 부채 효과를 뺀 값(사업 위험)": "Unlevered beta — peer equity betas without the effect of debt (business risk)",
+    "무부채 베타 — 유사회사 주가 베타에서 부채 효과를 뺀 값(사업 위험)": "Unlevered beta — peer equity betas without the effect of debt (business risk)",
     "부채비율 — 부채 ÷ 자기자본 시가": "Debt to equity — debt ÷ market value of equity",
     "자기자본비용 — Rf + βL × MRP + SRP": "Cost of equity — Rf + βL × MRP + SRP",
     "타인자본비용 — 세전 차입 금리": "Cost of debt — pre-tax borrowing rate",
     "신규투자수익률 — 새로 투자한 자본의 수익률(수렴·영구 구간 재투자율 = g ÷ RONIC)": (
         "Return on new invested capital (reinvestment rate of the fade and terminal periods = g ÷ RONIC)"
     ),
-    "영구가치 — 예측 기간 뒤 현금흐름의 가치(Terminal Value)": "Terminal value — the value of the cash flows after the forecast period",
-    "영구성장률 — 예측 기간 뒤 현금흐름이 매년 자라는 비율": "Terminal growth rate — the yearly growth of the cash flows after the forecast period",
-    "수렴 구간 — 명시 예측 뒤 성장률이 g로 줄어드는 구간": "Fade period — after the explicit forecast, growth moves down to g",
-    "기중 할인 — 현금흐름이 기간 중간에 생긴다고 보고 할인": "Mid-year discounting — cash flows assumed in the middle of each period",
-    "현재가치 — 미래 금액 × 할인계수": "Present value — future amount × discount factor",
-    "항상성장모형 — TV = 다음 해 FCFF ÷ (WACC − g)": "Gordon growth model — TV = next year's FCFF ÷ (WACC − g)",
-    "출구 배수법 — TV = 마지막 해 EBITDA × Peer EV/EBITDA 중앙값": "Exit multiple — TV = last-year EBITDA × peer median EV/EBITDA",
-    "주주가치 — EV − 순차입금 + 비영업자산 − 비지배지분": "Equity value — EV − net debt + non-operating assets − non-controlling interests",
-    "주주가치 조정 — EV에서 주주가치로 가는 조정": "Equity bridge — the steps from EV to equity value",
+    "영구현금흐름 — 추정기간 뒤 현금흐름의 가치(Terminal Value)": "Terminal value — the value of the cash flows after the forecast period",
+    "영구성장률 — 추정기간 뒤 현금흐름이 매년 자라는 비율": "Terminal growth rate — the yearly growth of the cash flows after the forecast period",
+    "수렴 구간 — 명시 추정 뒤 성장률이 g로 줄어드는 구간": "Fade period — after the explicit forecast, growth moves down to g",
+    "연중 할인 — 현금흐름이 기간 중간에 생긴다고 보고 할인": "Mid-year discounting — cash flows assumed in the middle of each period",
+    "현재가치 — 미래 금액 × 현가계수": "Present value — future amount × discount factor",
+    "영구성장모형 — 영구현금흐름 = 다음 해 잉여현금흐름 ÷ (WACC − g)": "Gordon growth model — TV = next year's FCFF ÷ (WACC − g)",
+    "출구 배수법 — 영구현금흐름 = 마지막 해 EBITDA × 유사회사 EV/EBITDA 중앙값": "Exit multiple — TV = last-year EBITDA × peer median EV/EBITDA",
+    "주식가치 — 영업가치 − 순차입금 + 비영업자산 − 비지배지분": "Equity value — EV − net debt + non-operating assets − non-controlling interests",
+    "주식가치 조정 — 영업가치에서 주식가치로 가는 조정": "Equity bridge — the steps from EV to equity value",
     "경영권 프리미엄 — 경영권 거래가 ÷ 공시 전 20일 VWAP − 1(과거 거래 집계)": (
         "Control premium — control-deal price ÷ 20-day VWAP before the announcement − 1 (aggregate of past deals)"
     ),
@@ -181,11 +181,11 @@ TIP_EN = {
     "Multiple": "Multiple",
     "시가총액 ÷ 지배주주 순이익": "Market cap ÷ net income to owners of the parent",
     "시가총액 ÷ 지배주주지분": "Market cap ÷ equity of owners of the parent",
-    "기업가치 ÷ EBITDA": "Enterprise value ÷ EBITDA",
-    "기업가치 ÷ 매출": "Enterprise value ÷ revenue",
+    "영업가치 ÷ EBITDA": "Enterprise value ÷ EBITDA",
+    "영업가치 ÷ 매출": "Enterprise value ÷ revenue",
     "영업이익 + 감가상각비 (D&A)": "Operating profit + depreciation and amortisation (D&A)",
     "영업이익": "Operating profit",
-    "NOPAT + D&A − CAPEX − 순운전자본 증가(수렴 구간: NOPAT − 재투자)": "NOPAT + D&A − CAPEX − increase in NWC (fade period: NOPAT − reinvestment)",
+    "세후영업이익 + D&A − CAPEX − 순운전자본 증가(수렴 구간: 세후영업이익 − 재투자)": "NOPAT + D&A − CAPEX − increase in NWC (fade period: NOPAT − reinvestment)",
     "비슷한 업종·규모의 비교 회사": "Comparable companies of a similar industry and size",
     "손익계산서 매출액(영업수익)": "Revenue in the income statement (operating revenue)",
     "전년 대비 매출 증가율": "Revenue growth over the previous year",
@@ -193,9 +193,9 @@ TIP_EN = {
     "유형자산 감가상각비 + 무형자산상각비": "Depreciation of PP&E + amortisation of intangibles",
     "유형·무형자산 취득": "Purchases of PP&E and intangibles",
     "ΔNWC = (매출채권 + 재고자산 − 매입채무)의 증가 = 현금 유출": "ΔNWC = increase in (receivables + inventories − payables) = cash outflow",
-    "수렴 구간 성장에 필요한 투자 = NOPAT × g ÷ RONIC": "Investment needed for growth in the fade period = NOPAT × g ÷ RONIC",
-    "1 ÷ (1 + WACC)^t (기중 할인: t = 기간 중간)": "1 ÷ (1 + WACC)^t (mid-year: t = middle of the period)",
-    "FCFF × 할인계수": "FCFF × discount factor",
+    "수렴 구간 성장에 필요한 투자 = 세후영업이익 × g ÷ RONIC": "Investment needed for growth in the fade period = NOPAT × g ÷ RONIC",
+    "1 ÷ (1 + WACC)^t (연중 할인: t = 기간 중간)": "1 ÷ (1 + WACC)^t (mid-year: t = middle of the period)",
+    "잉여현금흐름 × 현가계수": "FCFF × discount factor",
     "손익계산서 영업이익": "Operating profit in the income statement",
     "지배주주 순이익 ÷ 지배주주지분": "Net income to owners of the parent ÷ their equity",
     "유형·무형자산 취득 ÷ 매출": "Purchases of PP&E and intangibles ÷ revenue",
@@ -203,7 +203,9 @@ TIP_EN = {
     "현금성자산 − 차입금(리스 포함)": "Cash and equivalents − borrowings (incl. leases)",
     "총차입금 + 리스부채": "Total borrowings + lease liabilities",
     "20일 VWAP × (1 + 경영권 프리미엄)": "20-day VWAP × (1 + control premium)",
-    "영구가치 ÷ 마지막 해 EBITDA(Implied Terminal Multiple)": "Terminal value ÷ last-year EBITDA (implied terminal multiple)",
+    "영구현금흐름 ÷ 마지막 해 EBITDA(Implied Terminal Multiple)": "Terminal value ÷ last-year EBITDA (implied terminal multiple)",
+    # KVI2 W1: the TV share had its own Korean tooltip but shared the 「TV」 key (English showed the TV text); own key now
+    "영구현금흐름 비중 — 영구현금흐름의 현재가치 ÷ 영업가치": "TV share — PV of the terminal value ÷ EV",
 }
 
 

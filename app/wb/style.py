@@ -496,7 +496,7 @@ label[data-testid="stWidgetLabel"] > div {{ flex: 0 1 auto !important; width: au
 [data-testid="stBaseButton-secondary"]:disabled, [data-testid="stBaseButton-tertiary"]:disabled {{
   color: {v["text_3"]} !important; background: {v["bg"]} !important; border-color: {v["card_line"]} !important; cursor: not-allowed !important; }}
 [data-testid="stBaseButton-secondary"]:disabled p, [data-testid="stBaseButton-tertiary"]:disabled p {{ color: {v["text_3"]} !important; }}
-/* text_fit final KO: the calculator's checkbox label (「기간 중간 할인(mid-year)」) wraps instead of an ellipsis */
+/* text_fit final KO: the calculator's checkbox label (「연중 할인(기간 중간)」) wraps instead of an ellipsis */
 .st-key-calc_mid label p, .st-key-calc_mid [data-testid="stWidgetLabel"] p {{ white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }}
 /* text_fit EN round c: arrow links in a narrow column and the one-page summary button wrap instead of being cut */
 [class*="st-key-dcf_go_"] button, .st-key-ff_to_rel button, .st-key-ex_to_history button, .st-key-fin_to_history button, [class*="st-key-pdf_dl_"] button {{

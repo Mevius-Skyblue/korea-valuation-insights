@@ -62,7 +62,7 @@ def table(c: nav.Ctx) -> None:
     f = V.fin_table(o, s, c.mode)
     ys = f["years"]
     col = f["cols"]
-    head = [_unit(mn)] + [f"FY{y}" for y in ys] + ["LTM"]
+    head = [_unit(mn)] + [F.period(f"FY{y}") for y in ys] + ["LTM"]  # KVI2 W1 item 18: Korean 「2025년」, English FY2025
 
     def amt(k):
         return [_amt(col[y][k], mn) for y in ys]

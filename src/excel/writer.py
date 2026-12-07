@@ -26,6 +26,7 @@ import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 
 from src.report.wording import plain, plain_formula  # KVI2 R3-10: visitor words in every text cell (no internal codes)
+from src.workbench.display import ko, pair_first  # KVI2 W1: the Korean edition's term table (docs/glossary_ko.md section 6)
 
 INPUT_FONT, INPUT_FILL = "#0000FF", "#FFF2CC"
 LINK_FONT = "#008000"
@@ -59,7 +60,7 @@ NUM = {
     "year": "0",
     "yearA": '0"A"',
     "yearE": '0"E"',
-    "date": "yyyy-mm-dd",
+    "date": "yyyy.mm.dd",  # KVI2 W1 item 19: Korean date notation (the value is unchanged)
     "sci": "0.0E+0",  # KVI2 X2 item 9: a tolerance-size difference on Checks (1.6E-11, not 0.0000000000163709)
     "text": "@",
     "gen": "General",
@@ -72,7 +73,11 @@ RATE_NAMES = {
     "SRP_3", "Ke", "Kd_Pre", "Kd_AT", "Kd_AA", "KdOverride", "WACC", "WaccCalc", "WaccOvr", "GEff", "GOvr", "GTermCfg",
     "GTerm_Sel", "RONIC", "RonicOverride", "ImpliedG_Exit",
 }  # fmt: skip
-RATE_LABEL = re.compile(r"^(세전 |세후 )?(WACC|Ke|Kd|Rf|MRP|SRP|RONIC|영구성장률|무위험|할인율|규모위험|시장위험)")
+RATE_LABEL = re.compile(r"^(세전 |세후 )?(WACC|가중평균자본비용|Ke|Kd|Rf|MRP|SRP|RONIC|영구성장률|무위험|할인율|규모위험|시장위험)")
+# KVI2 W1 (T6 · T12, docs/glossary_ko.md section 6 pairing rule ①): the first mention on a sheet is 「한국어(약어)」 - written
+# once per sheet, in write order, in a prose cell (title · note; row names too for 잉여현금흐름, item 8). Narrow cells (table
+# heads, inputs, formula literals) keep the short word, so nothing a formula compares changes
+PAIRS = {"WACC": ("title", "note"), "잉여현금흐름": ("title", "note", "label", "bold")}  # word -> roles (display.pair_first)
 
 # ---------------------------------------------------------------- Excel words (item 16 · 17)
 STATUS_WORD = {"✅": "확인", "🔸": "주의", "⚠️": "경고", "⚠": "경고"}
@@ -87,6 +92,7 @@ XL_WORDS = [  # (old, new) in order: the longest phrases first; docs/glossary_ko
     ("(가치동인: ", "("),
     ("Gordon(가치동인)", "Gordon"),
     ("가치동인 영구가치", "영구가치"),
+    ("가치동인 영구현금흐름", "영구현금흐름"),  # KVI2 W1: plain() writes the new word first
     ("가치동인", ""),
     ("엔진 값", "앱 계산값"),
     ("엔진값", "앱 계산값"),
@@ -169,7 +175,7 @@ def xl_text(s: str) -> str:
     for a, b in XL_PHRASES:
         if a in s:
             s = s.replace(a, b)
-    return _SNAKE_RX.sub(lambda m: SNAKE[m.group(1)], s)
+    return ko(_SNAKE_RX.sub(lambda m: SNAKE[m.group(1)], s))  # KVI2 W1: the term table last (idempotent)
 
 
 def xl_formula(f: str) -> str:
@@ -230,6 +236,7 @@ class Registry:
     checks: list = field(default_factory=list)  # (sheet, status cell, label, kind)
     datatables: list = field(default_factory=list)  # {"sheet", "first", "ref", "r1", "r2", "engine": {cell: value}}
     long_text: list = field(default_factory=list)  # X1: (sheet, cell, full text) shortened in the cell
+    pairs: list = field(default_factory=list)  # KVI2 W1 T6 · T12: (sheet, cell, word) first mentions written with the pair
     sheet_check: dict = field(default_factory=dict)  # X1: sheet -> (check cell, link cell) in row 1
     fit_cut: list = field(default_factory=list)  # KVI2 X2 item 10: (sheet, cell, whole text, shortened text)
     report_kept: list = field(default_factory=list)  # X1 F19 cells kept for the report; KVI2 X2 item 7: always empty
@@ -338,6 +345,7 @@ class Sheet:
         self.period_cols: tuple[int, int] | None = None  # X1 37: first / last period column (one width)
         self.freeze: tuple[int, int] | None = None  # X1 10: (row, col) set by the sheet, else the first header row
         self.folds: list[tuple[int, int, int]] = []  # KVI2 X2 items 4 · 5: (title row, first, last) grouped rows
+        self.paired: set[str] = set()  # KVI2 W1: words whose first mention on this sheet is written (PAIRS)
 
     # -- addressing
     def ref(self, r: int, c: int, absolute: bool = True) -> str:
@@ -349,7 +357,7 @@ class Sheet:
         """A text cell. X1: Excel words (xl_text), a leading-space sub-row becomes an indent (33), a status emoji becomes a
         word with a light fill (17), a text over 60 characters is shortened unless keep=True (15; the whole text goes to
         Guide 「시트별 설명」, where the report draft reads it - X2 item 7)."""
-        t = xl_text(plain(str(s)))
+        t = self._pair(r, c, xl_text(plain(str(s))), role)
         if c == 0 and t[:1] == " " and role in ("label", "bold"):
             n = len(t) - len(t.lstrip(" "))
             t = t.lstrip(" ")
@@ -368,6 +376,20 @@ class Sheet:
         self.roles[(r, c)] = role
         if role == "header":
             self.row_kind.setdefault(r, "header")
+
+    def _pair(self, r, c, t: str, role: str) -> str:
+        """KVI2 W1: the first mention of a PAIRS word on this sheet as 「한국어(약어)」 (prose cells only)."""
+        for word, roles in PAIRS.items():
+            if word in self.paired:
+                continue
+            new, state = pair_first(t, word)
+            if state == "seen":
+                self.paired.add(word)
+            elif state == "paired" and role in roles:
+                t = new
+                self.paired.add(word)
+                self.book.reg.pairs.append((self.name, a1(r, c), word))
+        return t
 
     def inp(self, r, c, value, kind="gen", name: str | None = None, krx: str | None = None):
         kind = self._rate_kind(r, kind, name)

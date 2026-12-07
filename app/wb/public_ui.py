@@ -225,7 +225,7 @@ def moved(page: str, title: str) -> None:
         f"이 화면은 이제 워크벤치의 참고 페이지에 있습니다: [{title} 열기](/?p={page}&m=public). "
         "회사 평가는 [워크벤치 첫 화면](/?m=public)에서 시작합니다."
     )
-    st.caption("가정 하의 추정 내재가치(예시)이며 투자 권유가 아닙니다. 출처: DART 전자공시·한국은행 ECOS·사용자 입력 시세.")
+    st.caption("가정 하의 추정 1주당 가치(예시)이며 투자 권유가 아닙니다. 출처: DART 전자공시·한국은행 ECOS·사용자 입력 시세.")
 
 
 def calculator(mode: str | None = None) -> None:
@@ -513,11 +513,11 @@ def _calc_body(back: str | None = None) -> None:
                 "label": t("calc.fcff.year"),
                 "ebit": "EBIT",
                 "tax": t("calc.fcff.tax"),
-                "nopat": "NOPAT",
+                "nopat": t("calc.fcff.nopat"),  # KVI2 W1
                 "dna": "D&A",
                 "capex": "CAPEX",
                 "dnwc": "ΔNWC",
-                "fcff": "FCFF",
+                "fcff": t("calc.fcff.fcff"),
                 "t": t("calc.fcff.t"),
                 "discount_factor": t("calc.fcff.df"),
                 "pv": t("calc.fcff.pv"),

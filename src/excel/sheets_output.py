@@ -486,7 +486,7 @@ def football(c: Ctx):
     s.text(
         1,
         0,
-        "막대 = 낮음~높음, 점 = 대표값, 빨간 점선 = 기준일 종가. 투자 권유 아님. 시세 자료 출처: 한국거래소 통계정보",
+        "막대 = 낮음~높음, 점 = 대표값, 진한 점선 = 기준일 종가. 투자 권유 아님. 시세 자료 출처: 한국거래소 통계정보",
         "note",
     )
     for j, h in enumerate(["그룹", "항목", "낮음", "높음", "대표", "y", "y", "정의"]):
@@ -572,7 +572,9 @@ def football(c: Ctx):
     c.layout["football_items"] = [(it[0], it[1]) for it in items]
     c.range_name("FootballTable", "Football", a1(r0, 0), a1(r0 + nrow - 1, 4))
     ch = c.book.wb.add_chart({"type": "scatter", "subtype": "straight"})
-    pal = {grp_dcf: "#2A6F97", grp_rel: "#61A5C2", "블록 거래 가격(참고)": "#E09F3E", "참고": "#9E9E9E"}
+    # KVI2 W1 item 24: the screen chart's colours (app/wb/tokens.py: DCF accent #C2410C, peers bar_dark #4A4F59); the
+    # block bar one step darker than the screen's #F2E3C4 (a 9 pt line on white), reference grey, marks in the text colour
+    pal = {grp_dcf: "#C2410C", grp_rel: "#4A4F59", "블록 거래 가격(참고)": "#D4A85A", "참고": "#9E9E9E"}
     for i, (grp, *_x) in enumerate(items):
         r = r0 + i
         ch.add_series(
@@ -595,7 +597,7 @@ def football(c: Ctx):
             "categories": f"=Football!{a1(r0, 4, True)}:{a1(r0 + nrow - 1, 4, True)}",
             "values": f"=Football!{a1(r0, 5, True)}:{a1(r0 + nrow - 1, 5, True)}",
             "line": {"none": True},
-            "marker": {"type": "diamond", "size": 7, "fill": {"color": "#000000"}, "border": {"color": "#000000"}},
+            "marker": {"type": "diamond", "size": 7, "fill": {"color": "#15171B"}, "border": {"color": "#15171B"}},
         }
     )
     ch.add_series(
@@ -603,12 +605,12 @@ def football(c: Ctx):
             "name": "기준일 종가",
             "categories": f"=Football!{a1(rc, 2, True)}:{a1(rc, 3, True)}",
             "values": f"=Football!{a1(rc, 5, True)}:{a1(rc, 6, True)}",
-            "line": {"color": "#C00000", "width": 1.5, "dash_type": "dash"},
+            "line": {"color": "#15171B", "width": 1.5, "dash_type": "dash"},
             "marker": {"type": "none"},
             "data_labels": {
                 "custom": [{"delete": True}, {"value": f"=Football!{a1(rc, 4, True)}"}],
                 "position": "right",
-                "font": {"size": 8, "color": "#C00000"},
+                "font": {"size": 8, "color": "#15171B"},
             },
         }
     )

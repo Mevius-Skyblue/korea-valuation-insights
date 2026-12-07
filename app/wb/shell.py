@@ -22,15 +22,15 @@ from app.wb import text as tx
 from app.wb.i18n import t
 
 STAGE = {
-    "draft": "자동 초안(수집·Peer·적재 전체)",
+    "draft": "자동 초안(수집·유사회사·적재 전체)",
     "draft.gate_a": "자동 평가 가능 여부(업종·적자·매출·구조) 확인",
     "draft.collect_target": "대상 회사 공시 수집",
-    "draft.select_peers": "Peer 고르기",
-    "draft.collect_peers": "Peer 공시 수집",
+    "draft.select_peers": "유사회사 고르기",
+    "draft.collect_peers": "유사회사 공시 수집",
     "draft.load_db": "DB 적재(재무·D&A)",
     "draft.config": "설정 초안 쓰기",
-    "gate_b": "재무 자료·Peer 3곳 확인",
-    "valuation": "Peer 표",
+    "gate_b": "재무 자료·유사회사 3곳 확인",
+    "valuation": "유사회사 표",
     "session_tables": "세션 표",
     "engine": "평가 계산(DCF·상대가치·프리미엄)",
     "first_draft": "신호·판단 목록",
@@ -76,7 +76,7 @@ GATE_LABEL = {
     "G5": "12월 결산",
     "G6": "지원하는 지배구조",
     "G7": "필수 재무 자료",
-    "G8": "Peer 3곳 이상",
+    "G8": "유사회사 3곳 이상",
 }
 FAIL_LABEL = {
     "G1": "금융업",
@@ -87,11 +87,11 @@ FAIL_LABEL = {
     "G5": "12월 결산 아님",
     "G6": "지원하지 않는 지배구조",
     "G7": "필수 재무 자료 없음",
-    "G8": "Peer 3곳 미만",
+    "G8": "유사회사 3곳 미만",
 }
 EXCLUDE_TIP = (
     "자동 평가에서 제외: 금융업·금융회사형 재무구조 / 최근 3년 영업이익 모두 적자이고 매출도 작음 / 매출 100억원 미만 / "
-    "12월 결산 아님 / 지원하지 않는 지배구조 / 필수 재무 자료 없음 / Peer 3곳 미만 — 제외되면 숫자 없이 사유만"
+    "12월 결산 아님 / 지원하지 않는 지배구조 / 필수 재무 자료 없음 / 유사회사 3곳 미만 — 제외되면 숫자 없이 사유만"
 )
 
 
@@ -280,7 +280,7 @@ def mini_empty() -> list[tuple[str, str, str]]:
     """The fixed bar before any number is known (KVI2 R3-4: labels by key, the same Korean words)."""
     return [
         (t("sum.kpi.ps"), "—", ""),
-        ("EV", "—", ""),
+        (t("mini.ev"), "—", ""),  # KVI2 W1: Korean 「영업가치」
         (t("sum.kpi.eq"), "—", ""),
         ("WACC / g", "—", ""),
         (t("sum.kpi.tv"), "—", ""),
@@ -545,7 +545,7 @@ def toast(c: nav.Ctx) -> None:
     except M.NeedInput:
         return
     if F.ok(a) and F.ok(b):
-        st.toast(f"주당가치 {F.won0(a)} → {F.won0(b)}원 ({F.signed(b - a)}) · {t['label']}", duration=5)
+        st.toast(f"1주당 가치 {F.won0(a)} → {F.won0(b)}원 ({F.signed(b - a)}) · {t['label']}", duration=5)
 
 
 def tab_counts(c: nav.Ctx) -> dict:

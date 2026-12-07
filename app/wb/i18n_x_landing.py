@@ -38,19 +38,19 @@ KO: dict[str, str] = {
     # what you get (icons beside the titles)
     "landing.s2_title": "번거로운 가치평가 작업, 이제 맡겨 두세요.",
     "landing.f1t": "반복 작업은 맡기세요",
-    "landing.f1d": "재무제표 옮기기, Peer 표 만들기처럼 매번 하던 일은 회사를 고르는 순간 이미 끝나 있어요.",
+    "landing.f1d": "재무제표 옮기기, 유사회사 표 만들기처럼 매번 하던 일은 회사를 고르는 순간 이미 끝나 있어요.",
     "landing.f2t": "판단에만 집중하세요",
-    "landing.f2d": "수십 가지 가정 가운데 주당가치를 크게 움직이는 것부터 보여 드려요. 값을 바꾸면 결과가 어떻게 달라지는지 바로 알 수 있어요.",
+    "landing.f2d": "수십 가지 가정 가운데 1주당 가치를 크게 움직이는 것부터 보여 드려요. 값을 바꾸면 결과가 어떻게 달라지는지 바로 알 수 있어요.",
     "landing.f3t": "출처까지 한눈에",
     "landing.f3d": "숫자마다 공시·통계 출처와 기준일이 달려 있어서, 어디서 온 숫자인지 바로 확인할 수 있어요.",
     # the flow (text + screenshot, alternating)
     "landing.s5_title": "공시 정리부터 재무 모델링까지, 한 번에 이어져요.",
-    "landing.r1t": "공시 정리와 Peer 선정은 자동으로",
-    "landing.r1d": "DART 공시에서 재무제표를 가져와 원문 숫자와 하나하나 맞춰 보고, 업종과 규모가 비슷한 상장사(Peer)를 골라 배수를 계산해요.",
+    "landing.r1t": "공시 정리와 유사회사 선정은 자동으로",
+    "landing.r1d": "DART 공시에서 재무제표를 가져와 원문 숫자와 하나하나 맞춰 보고, 업종과 규모가 비슷한 유사회사를 골라 배수를 계산해요.",
     "landing.r2t": "결과를 바꾸는 판단만 골라서",
-    "landing.r2d": "DCF와 상대가치를 계산한 뒤, 주당가치를 크게 움직이는 가정부터 보여 드려요. 후보를 고르면 결과가 어떻게 바뀌는지 저장하기 전에 미리 볼 수 있어요.",
+    "landing.r2d": "DCF와 상대가치를 계산한 뒤, 1주당 가치를 크게 움직이는 가정부터 보여 드려요. 후보를 고르면 결과가 어떻게 바뀌는지 저장하기 전에 미리 볼 수 있어요.",
     "landing.r3t": "재무 모델링까지 한 번에",
-    "landing.r3d": "가정 하나만 바꿔도 주당가치까지 다시 계산되는 엑셀 모델과 보고서 초안이 바로 만들어져요. 1쪽 요약도 버튼 한 번이면 받을 수 있고, 엑셀 값과 계산 결과가 맞는지도 자동으로 확인해 드려요.",
+    "landing.r3d": "가정 하나만 바꿔도 1주당 가치까지 다시 계산되는 엑셀 모델과 보고서 초안이 바로 만들어져요. 1쪽 요약도 버튼 한 번이면 받을 수 있고, 엑셀 값과 계산 결과가 맞는지도 자동으로 확인해 드려요.",
     "landing.v3tag": "확정 버튼 한 번",
     "landing.guide_note": "화면마다 어떻게 쓰는지 더 궁금하다면 이용 안내를 확인해 보세요.",
     "landing.guide_link": "이용 안내 보기 →",
@@ -87,19 +87,19 @@ KO: dict[str, str] = {
     # footer (foot3 is the legal line: 「~습니다」)
     "landing.foot1": "데이터: DART 공시 · 한국은행 ECOS",
     "landing.foot2": "주가는 직접 입력해요",
-    "landing.foot3": "추정 내재가치(예시)이며 투자 권유가 아닙니다",
+    "landing.foot3": "추정 1주당 가치(예시)이며 투자 권유가 아닙니다",
     "landing.fb_link": "의견 보내기",
     "landing.fb_gh": "GitHub에 남기기",  # KVI2 R3-9 (item 53): the mail is the main way, GitHub beside it
     # alt texts of the real screenshots (new: the drawn previews' wording)
-    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 주당가치 7,426원, 평가방법별 주당가치와 먼저 볼 판단",
-    "landing.alt.r1": "주요 재무지표 표(FY2021~LTM)와 Peer 8곳 화면",
-    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 주당가치 7,426원에서 9,674원으로",
+    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 1주당 가치 7,426원, 평가방법별 1주당 가치와 먼저 볼 판단",
+    "landing.alt.r1": "주요 재무지표 표(FY2021~LTM)와 유사회사 8곳 화면",
+    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 1주당 가치 7,426원에서 9,674원으로",
     # KVI2 R3-6 F5: the Summary PDF button of the confirm card and its messages (were Korean literals on EN screens)
     "ex.pdf_make": "1쪽 요약 만들기(.pdf)",
     "ex.pdf_dl": "1쪽 요약 내려받기(.pdf)",
     "pdf.need_input": "공개판에서는 시세를 입력하면 만들 수 있습니다.",
     "pdf.fail": "1쪽 요약을 만들지 못했습니다: {e}",
-    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 예측 표(뒤)와 DCF 표(앞): 2H26E~2029E 매출 · 영업이익 · FCFF, 할인 · 영구가치 · 기업가치",
+    "landing.alt.r3": "확정 뒤 받은 엑셀 모델의 추정 표(뒤)와 DCF 표(앞): 2H26E~2029E 매출 · 영업이익 · 잉여현금흐름, 할인 · 영구현금흐름 · 영업가치",
 }
 
 EN: dict[str, str] = {

@@ -203,23 +203,23 @@ GATES = [
     ("G5", "12월 결산", ("G5_fiscal_year",)),
     ("G6", "지배구조(일반 경로·SOTP로 평가 가능)", ("G6_structure", "G6_sotp_unsupported")),
     ("G7", "필수 재무 자료(FY2022~2025·반기)", ("G7_data",)),
-    ("G8", "쓸 수 있는 Peer 3곳 이상", ("G8_peers",)),
+    ("G8", "쓸 수 있는 유사회사 3곳 이상", ("G8_peers",)),
 ]
 NOTE_RULES = {
     "G6_sotp_path": ("G6", "SOTP 경로"),
     "G23_loss_path": ("G2", "적자 경로"),
-    "G8_peer_relax": ("G8", "Peer 부족 → 판단 1순위"),
+    "G8_peer_relax": ("G8", "유사회사 부족 → 판단 1순위"),
 }
 OUT_WHY = {
-    "G1": "금융회사는 예금·대출 같은 영업과 재무 활동이 섞여 있어 현금흐름 할인(FCFF)과 EV 배수가 맞지 않습니다. 금융업 전용 방법이 필요합니다.",
+    "G1": "금융회사는 예금·대출 같은 영업과 재무 활동이 섞여 있어 잉여현금흐름(FCFF) 할인과 EV 배수가 맞지 않습니다. 금융업 전용 방법이 필요합니다.",
     "G1b": "재무상태표가 금융회사형(영업자산 비중 5% 미만, 부채 비중 30% 이상)이라 같은 이유로 자동 평가 범위 밖입니다.",
     "G2": "최근 3년 영업이익이 모두 적자이고 매출 기준(100억원, 시가총액의 5%)도 못 넘어 적자 경로로도 평가하지 않습니다.",
-    "G3": "최근 3년 영업이익 합계가 0 이하이고 매출 기준도 못 넘어 예측 출발점을 세울 수 없습니다.",
+    "G3": "최근 3년 영업이익 합계가 0 이하이고 매출 기준도 못 넘어 추정 출발점을 세울 수 없습니다.",
     "G4": "매출이 너무 작아(100억원 미만) 매출을 바탕으로 한 추정을 믿기 어렵습니다(초기 바이오 등).",
     "G5": "12월 결산이 아니라 계산 엔진의 기간 계산(LTM = 사업연도 + 반기 − 전년 반기)이 맞지 않습니다.",
     "G6": "지원하지 않는 지배구조입니다(예: 상장 종속회사를 다른 종속회사를 통해서만 보유).",
-    "G7": "필수 재무 자료가 없어 예측 출발점을 만들 수 없습니다(최근 상장·분할 등).",
-    "G8": "비교할 Peer가 3곳 미만입니다.",
+    "G7": "필수 재무 자료가 없어 추정 출발점을 만들 수 없습니다(최근 상장·분할 등).",
+    "G8": "비교할 유사회사가 3곳 미만입니다.",
 }
 
 
@@ -343,7 +343,7 @@ class Opened:
     the peer table and the snapshot check (run in parallel with the company load)."""
 
     def __init__(self, sid: str):
-        need_db("세션 열기(재무·Peer·베타 표)")
+        need_db("세션 열기(재무·유사회사·베타 표)")
         s = S.load(sid)
         if public_deploy():  # P7-C3: the company's public snapshot in this process's replay store
             from src.workbench.public_deploy import ensure
@@ -806,7 +806,7 @@ def differs_from_practice(s: dict, r: dict, o: Opened) -> list[dict]:
     if tv is not None and not (p["full"]["tv_share"]["q1"] <= tv <= p["full"]["tv_share"]["q3"]):
         out.append(
             {
-                "item": "영구가치 비중",
+                "item": "영구현금흐름 비중",
                 "ours": f"{tv:.1%}",
                 "practice": f"사분위 {p['full']['tv_share']['q1']:.1%}~{p['full']['tv_share']['q3']:.1%}",
             }

@@ -447,11 +447,10 @@ def _relax_note(cfg: dict) -> str | None:
     rs = ps.get("relax_step") or 0
     if not rs:
         return None
-    last = (ps.get("levels") or [{}])[-1]
-    return (
-        f"피어 완화 {rs}단계(config/p7b5.yaml peer_relax): 시총 대상의 {last.get('band', ['', ''])[0]}~{last.get('band', ['', ''])[1]}배, "
-        f"KSIC 앞 {last.get('ksic_digits')}자리 — 피어 적합성 사람 확인"
-    )
+    # KVI2 W1 (item 23): the one relaxation wording of the screen and the report (src/report/wording.relax_words)
+    from src.report.wording import relax_words
+
+    return relax_words(ps, str((cfg.get("target") or {}).get("induty_code") or "")) + " — 유사회사 적합성은 사람이 확인"
 
 
 def _peer_words(cfg: dict, cfg_path: str, beta_rows: list, peers: list, replay: bool) -> str | None:

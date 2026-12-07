@@ -214,3 +214,118 @@ def kst(at, clock: bool = False) -> str:
         return str(at)
     d = (d if d.tzinfo else d.astimezone()).astimezone(timezone(timedelta(hours=9)))
     return d.strftime("%H:%M" if clock else "%Y-%m-%d %H:%M")
+
+
+# ---------------------------------------------------------------- KVI2 W1: valuation terms of the Korean edition
+# The words of the external valuation opinions (docs/glossary_ko.md section 6, config/w1.yaml terms T1~T14): the one
+# table for every Korean place - the screen dictionaries were rewritten with it line by line (scripts/audit/w1_apply.py),
+# engine texts are passed through it when a Korean screen draws them (app/wb/text.plain_words · jname), and the Excel /
+# report words when they are written (src/report/wording.plain). The stored engine texts, the English screens
+# (app/wb/engine_en reads display.name / plain_words, which stay as they were) and defined names do not change.
+# Longest phrases first; every rule is idempotent (a new word never contains an old one: tests/test_w1.py).
+TERMS = [
+    # T3 · T4 terminal value and its model
+    (re.compile(r"영구가치\s?\(TV\)\s?·?\s?항상성장모형\s?\(Gordon Growth\)"), "영구현금흐름 · 영구성장모형"),
+    (re.compile(r"항상성장모형\s?\(Gordon Growth\)"), "영구성장모형"),
+    (re.compile(r"영구가치 현재가치\s?\(PV of TV\)"), "영구현금흐름의 현재가치"),
+    (re.compile(r"영구가치 현재가치"), "영구현금흐름의 현재가치"),
+    (re.compile(r"영구가치 비중\s?\((?:TV|TV / EV)\)"), "영구현금흐름 비중"),
+    (re.compile(r"내재 영구가치 배수"), "영구현금흐름 내재 배수"),
+    (re.compile(r"영구가치\s?\(Gordon\)"), "영구현금흐름(영구성장모형)"),
+    (re.compile(r"Gordon 영구가치"), "영구성장모형"),  # KVI2 W1 verification: 「1주당 가치(원, 영구성장모형)」
+    (re.compile(r"영구가치"), "영구현금흐름"),
+    (re.compile(r"\s?\(TV\)|\s?\(PV of TV\)"), ""),
+    (re.compile(r"(?<![A-Za-z_])TV(?![A-Za-z_])"), "영구현금흐름"),
+    (re.compile(r"Gordon Growth|Gordon\(가치동인\)|(?<![A-Za-z_])Gordon(?![A-Za-z_])|항상성장모형"), "영구성장모형"),
+    # T5
+    (re.compile(r"할인계수"), "현가계수"),
+    # T13 mid-year -> 연중 할인 (「기말 할인」 stays)
+    (re.compile(r"기중 할인\s?\(Mid-year\)"), "연중 할인"),
+    (re.compile(r"기간 중간 할인\s?\(mid-year\)"), "연중 할인(기간 중간)"),
+    (re.compile(r"[Mm]id-year 할인"), "연중 할인"),
+    (re.compile(r"[Mm]id-year면"), "연중 할인이면"),
+    (re.compile(r"[Mm]id-year|기중 할인"), "연중 할인"),
+    # T9
+    (re.compile(r"수렴 구간\s?\(Fade\)"), "수렴 구간"),
+    (re.compile(r"(?<![A-Za-z_])[Ff]ade(?![A-Za-z_])"), "수렴 구간"),
+    # T11 · T8 per share
+    (re.compile(r"주당 내재가치"), "1주당 가치"),
+    (re.compile(r"추정 내재가치"), "추정 1주당 가치"),
+    (re.compile(r"내재가치"), "평가액"),
+    (re.compile(r"(?<![1１])주당\s?가치"), "1주당 가치"),
+    # T7
+    (re.compile(r"주주가치\s?\(Equity\)"), "주식가치"),
+    (re.compile(r"주주가치"), "주식가치"),
+    # T2 영업가치 (multiple names EV/EBITDA · EV/Sales, 「EV 배수」, a peer's market EV 「음의 EV」 / 「EV = 시가총액 …」 stay)
+    (re.compile(r"기업가치\s?\(EV, ([^)]*)\)"), r"영업가치(\1)"),
+    (re.compile(r"기업가치\s?\(EV\)|기업가치 EV"), "영업가치"),
+    (re.compile(r"기업가치"), "영업가치"),
+    (re.compile(r"(?<![A-Za-z/_가-힣])(?<!음의 )EV(?![A-Za-z/_])(?! 배수)(?! = 시가총액)"), "영업가치"),
+    # T10 (the sheet name 「Peers」 stays)
+    (re.compile(r"상장사\(Peer\)|비슷한 회사\(Peer\)"), "유사회사"),  # validation.json 「비슷한 회사(피어)」
+    (re.compile(r"Peer Set"), "유사회사 목록"),
+    (re.compile(r"(?<![A-Za-z_])[Pp]eer(?![A-Za-z_])|피어"), "유사회사"),
+    # T6 · T14
+    (re.compile(r"FCFF 현재가치\s?\(PV\)"), "잉여현금흐름의 현재가치"),
+    (re.compile(r"FCFF_N"), "마지막 해 잉여현금흐름"),
+    (re.compile(r"(?<!잉여현금흐름\()(?<![A-Za-z_])FCFF(?![A-Za-z_])"), "잉여현금흐름"),
+    (re.compile(r"(정규화|명시 기간|누적) FCF(?![A-Za-z_])"), r"\1 잉여현금흐름"),
+    (re.compile(r"세후영업이익\s?\(NOPAT\)"), "세후영업이익"),
+    (re.compile(r"(?<![A-Za-z_])NOPL?AT(?![A-Za-z_])"), "세후영업이익"),
+    # T1
+    (re.compile(r"예측\s?기간"), "추정기간"),
+    (re.compile(r"예측"), "추정"),
+]
+# The particle after a new word that ends in a final consonant where the old one did not (영구가치는 -> 영구현금흐름은,
+# FCFF와 -> 잉여현금흐름과, TV가 -> 영구현금흐름이, Fade로 -> 수렴 구간으로, 내재가치를 -> 평가액을): a wrong particle after
+# these words is never right Korean, so the fix is safe on any text (and idempotent).
+PARTICLE = (
+    re.compile(r"(현금흐름|수렴 구간|연중 할인|평가액)(는|를|와|로|라는|라고|가(?![가-힣]))"),  # 「다음 해 현금흐름로」 too
+    {"는": "은", "를": "을", "와": "과", "로": "으로", "라는": "이라는", "라고": "이라고", "가": "이"},
+)
+# Korean-edition renames of whole texts after TERMS (a plain result that reads badly)
+KO_NAMES = {
+    "유사회사 유사성": "유사회사 적합성",
+}
+
+
+def ko_terms(s):
+    """A Korean-edition text in the term table's words (TERMS). Non-text passes."""
+    if not isinstance(s, str) or not s:
+        return s
+    for pat, rep in TERMS:
+        s = pat.sub(rep, s)
+    rx, fix = PARTICLE
+    return rx.sub(lambda m: m.group(1) + fix[m.group(2)], s)
+
+
+def ko(s):
+    """ko_terms + the whole-text renames (KO_NAMES): what a Korean screen / the Excel / the report shows."""
+    s = ko_terms(s)
+    return KO_NAMES.get(s, s) if isinstance(s, str) else s
+
+
+# KVI2 W1 (T6 · T12, pairing rule ①): the first mention on a page / sheet / report section is 「한국어(약어)」. The particle
+# right after it follows the Korean word (가중평균자본비용 ends in ㅇ: 「WACC는」 -> 「가중평균자본비용(WACC)은」); 잉여현금흐름 is
+# already Korean, so its particle is right as written. Used by the Excel writer (per sheet, prose cells), the report (per
+# level-1 section, prose) and the Korean screens (written by hand at the first mention of a page).
+PAIR_WORDS = {
+    "WACC": ("가중평균자본비용(WACC)", re.compile(r"(?<![A-Za-z_(가-힣])WACC(?![A-Za-z_)])(로(?!서)|는|가|를|와)?")),
+    "잉여현금흐름": ("잉여현금흐름(FCFF)", re.compile(r"잉여현금흐름(?!\()()")),
+}
+_CONSONANT = {"로": "으로", "는": "은", "가": "이", "를": "을", "와": "과"}
+
+
+def pair_first(text, word: str):
+    """(text, state) for one PAIR_WORDS word: 'paired' when the pair is written now, 'seen' when the text already has the
+    pair, '' when the word is not in the text (callers keep a per-page set of words done)."""
+    pair, rx = PAIR_WORDS[word]
+    if not isinstance(text, str) or not text:
+        return text, ""
+    if pair in text:
+        return text, "seen"
+    m = rx.search(text)
+    if not m:
+        return text, ""
+    j = m.group(1) or ""
+    return text[: m.start()] + pair + (_CONSONANT.get(j, j) if word == "WACC" else j) + text[m.end():], "paired"

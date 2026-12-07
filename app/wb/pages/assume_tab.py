@@ -87,6 +87,9 @@ def _clean(c: nav.Ctx, r: dict) -> dict:
     # KVI2 R3-9 (item 19): category and item by the display dictionary (src/workbench/display.name), the same words as
     # the Excel model and the report; the stored judgement texts are unchanged
     out = {**r, **{k: tx.jname(r.get(k)) for k in ("category", "item")}, **{k: tx.plain_words(r.get(k)) for k in ("detail", "alternative")}}
+    # KVI2 W1 (item 22): the stored category (the same in both languages) - the list filters and remembers by it, the
+    # translated name above is only shown (a category chosen in Korean stays chosen after the switch to English)
+    out["cat_key"] = str(r.get("category") or "")
     if out.get("alternative"):  # KVI2 R6-S 3: the label in front says 「자동 진단 대안」 already - no second 「후보: 」 head
         out["alternative"] = tx.alt_body(out["alternative"])
     if tx.plain_ko(str(r.get("category") or "")) == "Peer 유사성":  # KVI2 R3-10 (1-C 95): what is judged, not only a name
@@ -238,7 +241,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
             if fld == "peers":
                 from app.wb import names  # KVI2 R6-0F: English screens - the DART English names (values stay Korean)
 
-                b.multiselect("Peer", c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
+                b.multiselect(tr("word.peer"), c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
                               format_func=names.co)
             elif fld == "premium":
                 b.selectbox(tr("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
@@ -255,7 +258,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
                 kwargs={"fkey": f"jf_f_{jid}", "vkey": f"jv_f_{jid}", "rkey": f"jr_f_{jid}"},
                 width="stretch",
             )
-        if r["category"] == "희석증권":  # P7-U1F D-3: a check item - two ways of handling, neither changes a value
+        if r.get("cat_key", r["category"]) == "희석증권":  # P7-U1F D-3: a check item - two ways of handling, neither changes a value
             a, b, d = st.columns([3, 1.4, 1.6], vertical_alignment="bottom")
             a.text_input(tr("judge.memo_rec"), key=f"jr_f_{jid}", placeholder=tr("judge.memo_dil_ph"))
             b.button(
@@ -628,7 +631,7 @@ def _beta(c: nav.Ctx) -> None:
             {
                 "k": tr("at.b.reg"),
                 "v": tr("at.b.reg_v", x=b["index"]),
-                "s": f"Peer n {b['n'] if b['n'] is not None else tr('at.hidden')}",
+                "s": tr("word.peer_n", n=b["n"] if b["n"] is not None else tr("at.hidden")),  # KVI2 W1
             },
             {
                 "k": tr("at.b.r2"),

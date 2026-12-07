@@ -14,11 +14,11 @@ import html
 import re
 
 DISCLAIMER = (
-    "투자 권유가 아닙니다. 공개 자료와 정한 규칙으로 계산한 가정 하의 추정 내재가치(예시)이며, 특정 종목의 가치·가격에 대한 "
+    "투자 권유가 아닙니다. 공개 자료와 정한 규칙으로 계산한 가정 하의 추정 1주당 가치(예시)이며, 특정 종목의 가치·가격에 대한 "
     "의견이 아닙니다. 자동 생성 초안이므로 평가방법 선택 근거·주요 가정의 합리성·평가상 한계는 사람이 작성합니다."
 )
-FOOT_LINE_PC = "가정 하의 추정 내재가치(예시) · 투자 권유 아님 · 출처 DART · ECOS · 한국거래소 통계정보"
-FOOT_LINE_PUBLIC = "가정 하의 추정 내재가치(예시) · 투자 권유 아님 · 출처 DART · ECOS · 시세는 사용자 입력"
+FOOT_LINE_PC = "가정 하의 추정 1주당 가치(예시) · 투자 권유 아님 · 출처 DART · ECOS · 한국거래소 통계정보"
+FOOT_LINE_PUBLIC = "가정 하의 추정 1주당 가치(예시) · 투자 권유 아님 · 출처 DART · ECOS · 시세는 사용자 입력"
 # P7-U3 U3-4a: the project introduction (one-page PDF) and the public repository, from the app (⋯ menu, footer)
 REPO_URL = "https://github.com/Mevius-Skyblue/korea-valuation-insights"
 ONEPAGE_URL = REPO_URL + "/blob/main/docs/KVI_onepage.pdf"
@@ -35,30 +35,30 @@ def project_links() -> str:
 SOURCES_PC = "출처: DART 전자공시(접수번호 링크), 한국거래소 통계정보, 한국은행 ECOS"
 SOURCES_PUBLIC = "출처: DART 전자공시(접수번호 링크), 한국은행 ECOS, 시세는 사용자 입력"
 PUBLIC_NOTICE = (
-    "가정 하의 추정 내재가치(예시)입니다. 투자 권유가 아닙니다. 출처: DART 전자공시·한국은행 ECOS·사용자가 입력한 시세. "
+    "가정 하의 추정 1주당 가치(예시)입니다. 투자 권유가 아닙니다. 출처: DART 전자공시·한국은행 ECOS·사용자가 입력한 시세. "
     "한국거래소 시세는 이 화면에 없으며, 주가·VWAP은 직접 넣습니다(넣은 값의 정확성은 입력한 사람 책임)."
 )
 DART_VIEW = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
 
 GLOSSARY = {
     "WACC": "가중평균자본비용. 자기자본비용과 세후 타인자본비용을 시가 기준 비중으로 평균한 할인율",
-    "βu": "무부채 베타. Peer의 주가 베타에서 부채 효과를 뺀 값(사업 위험만)",
+    "βu": "무부채 베타. 유사회사의 주가 베타에서 부채 효과를 뺀 값(사업 위험만)",
     "D/E": "부채 ÷ 자기자본 시가. 무부채 베타를 대상 회사 자본구조로 다시 늘릴 때 씀",
     "Kd": "세전 타인자본비용(차입 금리)",
     "MRP": "시장위험 프리미엄. 주식시장 기대수익률 − 무위험이자율",
     "SRP": "규모위험 프리미엄. 작은 회사에 더하는 추가 할인율(근거 표가 있을 때만)",
     "Rf": "무위험이자율. 국고채 금리(기본 5년, 선택 10년)",
-    "영구성장률": "예측 기간 뒤 현금흐름이 매년 자라는 비율(g)",
-    "영구가치 비중": "기업가치 중 예측 기간 뒤(영구) 부분이 차지하는 비중",
+    "영구성장률": "추정기간 뒤 현금흐름이 매년 자라는 비율(g)",
+    "영구현금흐름 비중": "영업가치 중 추정기간 뒤(영구) 부분이 차지하는 비중",
     "SOTP": "부분 합산법. 모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부를 더함",
-    "비지배지분": "연결 자회사 중 다른 주주 몫. 주주가치에서 뺌",
+    "비지배지분": "연결 자회사 중 다른 주주 몫. 주식가치에서 뺌",
     "VWAP": "거래량 가중 평균 주가(20거래일)",
-    "Peer": "비슷한 업종·규모의 비교 회사",
-    "수렴 시험": "DCF 주당 값이 Peer 배수 범위(사분위) 안에 있는지 보는 기록용 시험",
+    "유사회사": "비슷한 업종·규모의 비교 회사",
+    "수렴 시험": "DCF 주당 값이 유사회사 배수 범위(사분위) 안에 있는지 보는 기록용 시험",
     "판단 목록": "사람이 확인·결정해야 할 항목을 주당 영향이 큰 순서로 정렬한 목록",
     "LTM": "최근 12개월 합계(직전 사업연도 + 올해 반기 − 작년 반기)",
     "CAGR": "연평균 성장률",
-    "순차입금": "총차입금(리스 포함) − 현금성 자산",
+    "순차입금": "총차입금(리스 포함) − 현금성 자산. 외부평가의견서의 「이자부부채 − 현금성자산」과 같음",  # KVI2 W1 item 27
     "경영권 프리미엄": "최대주주 지분 거래 가격이 공시 전 시장가보다 높은 비율(과거 거래 집계)",
     "RONIC": "새로 투자한 자본의 수익률. 체감·영구 구간 재투자율에 씀",
     "게이트": "자동 평가를 할 수 있는 회사인지 거르는 사전 규칙(9개)",
@@ -225,6 +225,7 @@ def mrp_source_label(s: str) -> str:
 # KVI2 R3-9: the table moved to src/workbench/display.py (one dictionary for the screen, the Excel model, the report and
 # the 1-page summary); the names stay importable from here
 from src.workbench.display import CODE_RE, PLAIN, codes_in, name  # noqa: E402,F401
+from src.workbench.display import ko as ko_terms  # noqa: E402
 from src.workbench.display import plain_words as plain_ko  # noqa: E402
 
 HANGUL = re.compile(r"[가-힣]")
@@ -272,13 +273,15 @@ def _en_page() -> bool:
     return lang() == "en"
 
 
-def plain_words(s):
+def plain_words(s, terms: bool = True):
     """An engine text as the page shows it: Korean screens = display.plain_words (as before); English screens = its
     English (app/wb/engine_en.py, KVI2 R3-10 section 2) - the Korean form when no English is known (the English-screen
-    check, tests/test_r3_10.py, finds such a line). The public-price note is added in the page's language."""
+    check, tests/test_r3_10.py, finds such a line). The public-price note is added in the page's language.
+    KVI2 W1: Korean screens also in the term table's words (display.ko, docs/glossary_ko.md section 6) - terms=False for
+    a quote of a filing (a peer's business overview), which keeps its own words."""
     k = plain_ko(s)
     if not isinstance(k, str) or not _en_page():
-        return issue_ko(k)  # KVI2 R6-S 4
+        return issue_ko(ko_terms(k) if terms else k)  # KVI2 R6-S 4 · W1
     from app.wb import engine_en
 
     if not HANGUL.search(k):  # KVI2 R3-10F (item 13): units in a text without Korean too (「±1%p」 -> 「±1pp」)
@@ -337,7 +340,7 @@ def jname(s):
     """A judgement text on the screen: the R3-9 names on Korean screens (display.name); on English screens the English of
     that same name (app/wb/engine_en.en_name, KVI2 R3-10) - never the old Korean name."""
     if not _en_page():
-        return issue_ko(name(s))  # KVI2 R6-S 4
+        return issue_ko(ko_terms(name(s)))  # KVI2 R6-S 4 · W1 terms
     if not isinstance(s, str) or not HANGUL.search(name(s) or ""):
         return name(s)
     from app.wb import engine_en

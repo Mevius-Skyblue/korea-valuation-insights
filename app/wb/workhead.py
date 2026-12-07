@@ -215,14 +215,14 @@ def mini(c: nav.Ctx, d: dict) -> None:
             t("status.hold") if hold else F.won_l(ps),
             "" if hold or not F.ok(ps0) or not d["v"] else f"v0 {F.signed(ps - ps0)}",
         ),
-        ("EV", F.amt_l(r["ev"], mn=c.mn), ""),
+        (t("mini.ev"), F.amt_l(r["ev"], mn=c.mn), ""),
         (t("sum.kpi.eq"), F.amt_l(r["equity"], mn=c.mn), ""),
         ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}", ""),
         (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0), ""),
     ]
     if hold and d["status"].get("input"):  # KVI2 R6-0: no calculated value in the sticky bar (as the key figures)
         m = st.session_state["_mini"]
-        st.session_state["_mini"] = [(t("sum.kpi.ps"), t("input.label"), ""), ("EV", "—", ""), (t("sum.kpi.eq"), "—", ""),
+        st.session_state["_mini"] = [(t("sum.kpi.ps"), t("input.label"), ""), (t("mini.ev"), "—", ""), (t("sum.kpi.eq"), "—", ""),
                                      m[3], (t("sum.kpi.tv"), "—", "")]  # fmt: skip
 
 
@@ -443,7 +443,7 @@ def kpis(c: nav.Ctx, d: dict, hold: bool = False) -> None:
         )
         mini = [
             (t("sum.kpi.ps"), t("status.hold") if hold else ps_txt, "" if hold or not F.ok(ps0) else f"v0 {d_ps}"),
-            ("EV", F.amt_l(r["ev"], mn=mn), ""),
+            (t("mini.ev"), F.amt_l(r["ev"], mn=mn), ""),
             (t("sum.kpi.eq"), F.amt_l(r["equity"], mn=mn), ""),
             ("WACC / g", f"{F.p1(w)} / {F.p1(g)}", ""),
             (t("sum.kpi.tv"), F.p1(r.get("tv_share"), 0) if (r.get("ev") or 0) > 0 else F.NA, ""),
@@ -456,7 +456,7 @@ def kpis(c: nav.Ctx, d: dict, hold: bool = False) -> None:
             lab = f'<span class="kv-inlab">{kit.esc(t("input.label"))}</span>'
             cells = [kit.kpi(ps_lab, lab, (t("input.tip"),)), kit.kpi(t("sum.kpi.ev"), "—", na),
                      kit.kpi(t("sum.kpi.eq"), "—", na), cells[3], kit.kpi(t("sum.kpi.tv"), "—", na)]  # fmt: skip
-            mini = [(t("sum.kpi.ps"), t("input.label"), ""), ("EV", "—", ""), (t("sum.kpi.eq"), "—", ""), mini[3],
+            mini = [(t("sum.kpi.ps"), t("input.label"), ""), (t("mini.ev"), "—", ""), (t("sum.kpi.eq"), "—", ""), mini[3],
                     (t("sum.kpi.tv"), "—", "")]  # fmt: skip
     with st.container(key="kpiband"):
         st.markdown(kit.kpis(cells), unsafe_allow_html=True)

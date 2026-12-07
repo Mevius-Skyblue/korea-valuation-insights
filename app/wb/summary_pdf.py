@@ -23,10 +23,11 @@ import streamlit as st
 from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import text as T_
+from src.report.wording import date_ko
 from src.workbench.display import INPUT_LABEL, INPUT_LABEL_LONG
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
-DISCLAIMER = "가정 하의 추정 내재가치(예시) · 투자 권유 아님 · 자동 생성 초안 — 평가방법 선택 근거, 주요 가정의 합리성, 평가상 한계는 평가자가 작성"
+DISCLAIMER = "가정 하의 추정 1주당 가치(예시) · 투자 권유 아님 · 자동 생성 초안 — 평가방법 선택 근거, 주요 가정의 합리성, 평가상 한계는 평가자가 작성"
 
 
 def _fonts():
@@ -112,8 +113,9 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         "name": cfg["target"]["name"],
         "code": cfg["target"].get("stock_code") or s["code"],
         "market": cfg["target"].get("market", ""),
-        "as_of": cfg["meta"]["as_of"],
-        "bs_date": cfg["meta"]["bs_date"],
+        # KVI2 W1 item 19: the summary writes dates as the report does (2026년 9월 30일 in its lines)
+        "as_of": date_ko(str(cfg["meta"]["as_of"])),
+        "bs_date": date_ko(str(cfg["meta"]["bs_date"])),
         "version": ver["v"],
         "version_note": (  # KVI2 R3-10 (1-C 57)
             f"v{conf} 확정" if conf is not None and ver["v"] == conf else (f"확정본(v{conf})과 다름" if conf is not None else "확정 전")
@@ -123,10 +125,10 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         "hold": hold,
         "input": inp,
         "kpi": [
-            ("주당가치 (DCF · Base)", INPUT_LABEL if inp else "보류" if hold else ("0 이하" if F.ok(r.get("per_share")) and r["per_share"] <= 0
+            ("1주당 가치 (DCF · Base)", INPUT_LABEL if inp else "보류" if hold else ("0 이하" if F.ok(r.get("per_share")) and r["per_share"] <= 0
                                                           else F.won0(r.get("per_share")) + "원")),  # R3-10F (7): 1-C 42
-            ("기업가치 (EV)", "—" if hold else F.amt(r.get("ev")) + "억원"),
-            ("주주가치 (Equity)", "—" if hold else F.amt(r.get("equity")) + "억원"),
+            ("영업가치", "—" if hold else F.amt(r.get("ev")) + "억원"),
+            ("주식가치", "—" if hold else F.amt(r.get("equity")) + "억원"),
             (
                 "주가 (" + ("입력" if mode == "public" else "기준일") + ")",
                 (F.won0(mk.get("close")) + "원" if M.price_entered(s, mode) else "미입력(예시)")
@@ -135,15 +137,15 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
             ),
             ("WACC / g", f"{F.p1(r.get('wacc'))} / {F.p1(g)}"),
             # KVI2 R3-10F (item 7): a share of a value at or below zero is not a share (「−79%」) - as the screen
-            ("영구가치 비중 (TV / EV)", "—" if inp else F.p1(r.get("tv_share"), 0) if F.ok(r.get("ev")) and r["ev"] > 0 and F.ok(r.get("tv_share"))
-             and r["tv_share"] >= 0 else "계산 불가(EV ≤ 0)"),
+            ("영구현금흐름 비중", "—" if inp else F.p1(r.get("tv_share"), 0) if F.ok(r.get("ev")) and r["ev"] > 0 and F.ok(r.get("tv_share"))
+             and r["tv_share"] >= 0 else "계산 불가(영업가치 ≤ 0)"),
         ],
         "net_cash": (br.get("cash_like") or 0) - (br.get("total_debt") or 0) if br else None,
         "football": ff,
         "judgements": [
             (
-                T_.name(x.get("category") or ""),  # KVI2 R3-9: the display dictionary (as the screen)
-                T_.name(str(x.get("item") or ""))[:40],
+                T_.ko_terms(T_.name(x.get("category") or "")),  # KVI2 R3-9 display dictionary · W1 term table (as the screen)
+                T_.ko_terms(T_.name(str(x.get("item") or "")))[:40],
                 x.get("status") or "",
                 None if inp else x.get("impact"),  # KVI2 R6-0: no per-share impact for an input-data hold
             )
@@ -151,7 +153,7 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         ],
         "grid": grid,
         "sources": [
-            "재무: DART 정기보고서(접수번호는 엑셀 모델의 과거 재무 시트 출처 칸) · 재무상태표 " + cfg["meta"]["bs_date"],
+            "재무: DART 정기보고서(접수번호는 엑셀 모델의 과거 재무 시트 출처 칸) · 재무상태표 " + date_ko(str(cfg["meta"]["bs_date"])),
             "금리: 한국은행 ECOS 국고채·회사채 · MRP 한공회 가이던스",
             "시세: " + price_src,
             f"세션 v{ver['v']} · 엔진 = 작업 화면과 같은 계산",
@@ -227,7 +229,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         held = c["hold"] and (i in (0, 1, 2) or (c["input"] and i == 5))
         tx(x + 0.012, y + ch - 0.027, v, 13, True, V["out"] if held else V["text"])
     # football field
-    section(0.765, "평가방법별 주당가치 (Football Field)")
+    section(0.765, "평가방법별 1주당 가치 (Football Field)")
     ff = c["football"]
     # KVI2 R3-10 (1-C 56): a multiple without a range (too few Peer) stays as a 「Peer 부족」 row; the block row waits for
     # the price as before (not drawn); a held DCF is drawn in grey without the representative mark
@@ -237,8 +239,8 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     lab = []
     for j, x in enumerate(rows):
         if not F.ok(x.get("lo")):
-            lab.append(f"{x['label']} · Peer 부족")
-            lines.append(f"{x['label']} Peer 부족" + (f"(n={x['n']})" if x.get("n") else ""))
+            lab.append(f"{x['label']} · 유사회사 부족")
+            lines.append(f"{x['label']} 유사회사 부족" + (f"(n={x['n']})" if x.get("n") else ""))
             continue
         if c["input"] and x["kind"] == "dcf":  # KVI2 R6-0: the DCF row without a bar (the value is not shown)
             lab.append(f"{x['label']} · {INPUT_LABEL}")
@@ -252,7 +254,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         )  # fmt: skip
         if F.ok(x.get("rep")) and not held:
             ax.plot([x["rep"], x["rep"]], [j - 0.3, j + 0.3], color=V["chart_line"], lw=1.4)
-        lab.append(f"{x['label']} · {x['sub']}" + (" · 보류 전 계산값" if held else ""))
+        lab.append(f"{x['label']} · {T_.ko_terms(x['sub'])}" + (" · 보류 전 계산값" if held else ""))  # KVI2 W1: Peer IQR
         lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}" + (" (보류 전 계산값 · 대표값 아님)" if held else ""))
     if F.ok(ff.get("price")):
         ax.axvline(ff["price"], color=V["chart_mark"], lw=1, ls="--")
@@ -281,7 +283,7 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     tx(
         0.25,
         0.553,
-        "막대 = 범위(DCF Bear~Bull, Peer 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
+        "막대 = 범위(DCF Bear~Bull, 유사회사 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
         + ("입력" if mode == "public" else "기준일")
         + ")"
         + (" · 입력 데이터 이상: DCF 값 표시 안 함" if c["input"]
