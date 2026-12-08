@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/035610_20260930_001/v1_public/valuation_035610_035610_20260930_001v1p.yaml",
- "started": "2026-12-08T15:34:19",
+ "started": "2026-12-09T04:53:55",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 0.6
+   "sec": 0.5
   },
   "first_draft": {
    "ok": true,
@@ -12,26 +12,26 @@
   },
   "excel": {
    "ok": true,
-   "sec": 64.4
+   "sec": 60.2
   },
   "report": {
    "ok": true,
-   "sec": 1.7
+   "sec": 1.5
   },
   "report_check": {
    "ok": true,
-   "sec": 0.8
+   "sec": 0.7
   }
  },
  "errors": [],
  "timing": {
-  "engine": 0.56,
+  "engine": 0.49,
   "first_draft": 0.0,
-  "excel": 64.35,
-  "excel_build": 14.76,
-  "excel_reconcile": 49.59,
-  "report": 1.69,
-  "report_check": 0.75
+  "excel": 60.15,
+  "excel_build": 13.84,
+  "excel_reconcile": 46.32,
+  "report": 1.55,
+  "report_check": 0.71
  },
  "fast": false,
  "code": "035610",
@@ -1243,9 +1243,9 @@
   "xlsx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_report_draft.docx"
  },
- "excel_ready_seconds": 15.5,
+ "excel_ready_seconds": 14.6,
  "result": "완료",
- "seconds": 68.3,
+ "seconds": 63.9,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

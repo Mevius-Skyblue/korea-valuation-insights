@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 
+from src import display_terms  # KVI2 W2a: the ONE display term table (config/display_terms.yaml)
 from src.workbench.display import ko  # KVI2 W1: the Korean edition's term table (docs/glossary_ko.md section 6)
 
 # ---------------------------------------------------------------- engine codes read back from the Excel model
@@ -242,74 +243,12 @@ def report_plain(text):
     return t
 
 
-# KVI2 RP1 (config/rp1.yaml style.terms_report_only): the 12/8 term decisions in the REPORT only (the Excel and the screens
-# keep their words until W2), plus words the report never writes (banned_report_words). Applied after report_plain to every
-# report text, also to the Excel cell texts the report copies. Longest first; no new word contains an old one (idempotent).
-REPORT_TERMS = [
-    # KVI2 RP1F: the SOTP bridge rows of the Excel (label with its formula) in report words (the Excel keeps its labels)
-    (re.compile(r"SOTP: 별도 재무상태표 '종속' 투자 줄\(비영업에서 제외\)"), "종속기업 투자(비영업자산에서 제외)"),
-    (re.compile(r"SOTP: 그중 연결 범위 피투자회사 장부가\(출자현황\)"), "그중 연결 범위 종속회사 장부금액(출자현황)"),
-    (re.compile(r"(?:SOTP: )?합친 줄의 관계기업 몫 = max\(줄 − 장부, 0\)"), "종속기업투자 중 관계기업 몫"),
-    (re.compile(r"(?:SOTP: )?상장 종속회사 지분 시가 = 보유 주식수 × 종가"), "상장 종속회사 지분 시가(보유 주식수 × 종가)"),
-    (re.compile(r"SOTP: 상장 지분 할인율"), "상장 종속회사 지분 할인율"),
-    (re.compile(r"(?<![(A-Za-z])RONIC(?![A-Za-z)])"), "신규투자수익률"),  # the pair 「신규투자수익률(RONIC)」 stays
-    (re.compile(r"(?:SOTP: )?비상장 종속회사 장부가(?!액)"), "비상장 종속회사 장부금액"),
-    (re.compile(r"(?<![A-Za-z_])SRP 선택\s?\(규모위험프리미엄\)"), "규모위험프리미엄 선택"),  # RP1 item 20: no echo
-    (re.compile(r"\(사람 값\)"), "(평가자 입력값)"),
-    (re.compile(r"규모위험프리미엄\s?\(SRP\)|회사고유위험\s?\(SRP\)|SRP\s?\(규모위험프리미엄\)"), "규모위험프리미엄"),
-    (re.compile(r"(?<![A-Za-z_])SRP(?![A-Za-z_])|회사고유위험"), "규모위험프리미엄"),
-    (re.compile(r"총차입금\s?\(리스 포함\)|총차입금\s?\(리스부채 포함\)"), "이자부부채(리스부채 포함)"),
-    (re.compile(r"총차입금"), "이자부부채"),
-    (re.compile(r"무부채 베타"), "Unlevered Beta"),
-    (re.compile(r"부채 반영 베타"), "Levered Beta"),
-    (re.compile(r"(?<![A-Za-z_])Exit\s?\(배수\)"), "출구 배수"),
-    (re.compile(r"(?<![A-Za-z_])Exit 배수"), "출구 배수"),
-    (re.compile(r"(?<![A-Za-z_])Exit(?![A-Za-z_])"), "출구 배수"),
-    (re.compile(r"브리지"), "주식가치 조정"),
-    (re.compile(r"대표값"), "기준값"),
-    (re.compile(r"풋볼필드"), "평가방법별 1주당 가치"),
-    (re.compile(r"명시적 추정기간"), "추정기간"),
-    (re.compile(r"수렴 기간"), "수렴 구간"),
-    (re.compile(r"본 평가인"), "평가자"),
-    (re.compile(r"쓰임"), "사용"),
-    (re.compile(r"했습니다"), "하였습니다"),
-    (re.compile(r"두었습니다"), "설정하였습니다"),
-    (re.compile(r"썼습니다"), "사용하였습니다"),
-    # KVI2 RP1F item 6 / 10 (config/rp1.yaml rp1f.banned_regex): abbreviations and engine words of the judgement lists
-    # and Excel labels the report copies, in report words. The paired forms 「타인자본비용(Kd)」 · 「무위험수익률(Rf)」 ·
-    # 「시장위험프리미엄(Rm − Rf)」 · 「시장위험프리미엄(MRP)」 are left as they are (look-arounds = the banned rules')
-    (re.compile(r"감가상각비\s?\(D&A\)"), "감가상각비"),
-    (re.compile(r"D&A"), "감가상각비"),
-    (re.compile(r"FY(20\d\d)\s?[~～]\s?(?:FY)?(20\d\d)"), r"\1 ~ \2년"),
-    (re.compile(r"FY(20\d\d)\s?→\s?FY(20\d\d)"), r"\1년 → \2년"),
-    (re.compile(r"FY(20\d\d)"), r"\1년"),
-    (re.compile(r"(?<![가-힣A-Za-z(])Kd(?![a-z])(?!\))"), "타인자본비용"),
-    (re.compile(r"βu"), "Unlevered Beta"),
-    (re.compile(r"(?<![(A-Za-z])MRP"), "시장위험프리미엄"),
-    (re.compile(r"(?<![(−-])\bRf\b(?!\))"), "무위험수익률"),
-    (re.compile(r"무위험이자율"), "무위험수익률"),
-    (re.compile(r"한공회"), "한국공인회계사회"),
-    (re.compile(r"영구성장률\s?g(?![A-Za-z])"), "영구성장률"),
-    (re.compile(r"(?<![A-Za-z가-힣])g(?= \d)"), "영구성장률"),
-    (re.compile(r"마지막 명시 연도|명시 마지막 연도|명시 기간 마지막 연도"), "추정기간 마지막 연도"),
-    (re.compile(r"명시\s?→\s?수렴"), "추정기간 → 수렴 구간"),
-    (re.compile(r"명시·체감 기간|명시 · 체감 기간"), "추정기간 · 수렴 구간"),
-    (re.compile(r"명시 기간|명시 구간"), "추정기간"),
-    (re.compile(r"수렴 규칙\(A\)"), "수렴 구간 규칙"),
-    (re.compile(r"에서 뺌(?=$|[),])"), "에서 제외"),
-    # KVI2 RP1F item 12 (fresh-context review): Excel labels and notes the report copies, in report words
-    (re.compile(r"장부금액를"), "장부금액을"),
-    (re.compile(r"투자 줄은 빼고 바꿔 넣었습니다"), "투자 장부금액을 차감하였습니다"),
-    (
-        re.compile(r"PC에서 계산한 집계값\. 시점별 시가총액은 공개판에 표시하지 않음"),
-        "한국거래소 통계정보로 계산한 집계값. 시점별 시가총액은 한국거래소 이용 조건에 따라 싣지 않음",
-    ),
-    (re.compile(r"\(포함 유사회사\)"), "(선정 유사회사)"),
-    (re.compile(r"(?<!1)주당\(원\)"), "1주당 가치(원)"),
-    (re.compile(r"범위 안 해 없음"), "범위 안에서 맞출 수 없음"),
-]
-REPORT_BANNED = ["쓰임", "대표값", "풋볼필드", "브리지", "Exit", "본 평가인", "했습니다", "두었습니다", "수렴 기간",
-                 "명시적 추정기간", "SRP", "회사고유위험", "총차입금", "무부채 베타"]  # fmt: skip
+# KVI2 RP1 (config/rp1.yaml style.terms_report_only): the 12/8 term decisions, plus words the report never writes
+# (banned_report_words). Applied after report_plain to every report text, also to the Excel cell texts the report copies.
+# Longest first; no new word contains an old one (idempotent). KVI2 W2a item 5: the rules and the banned words live in the
+# ONE display term table (config/display_terms.yaml rules.report · banned_words.report, read by src/display_terms.py).
+REPORT_TERMS = [(re.compile(r["re"]), r["to"]) for r in display_terms.table()["rules"]["report"]]  # KVI2 W2a item 5
+REPORT_BANNED = display_terms.banned_words("report")  # = config/rp1.yaml style.banned_report_words (tests/test_rp1.py)
 
 
 def report_terms(text):
@@ -407,6 +346,111 @@ def peer_both(beta_rows: list[dict], peers: list[dict]) -> int:
     b = {r["name"] for r in beta_rows if r.get("include") and r.get("bu_engine") is not None and r["bu_engine"] == r["bu_engine"]}
     e = {p["name"] for p in peers if p.get("include") and (p.get("engine") or {}).get("ev_ebitda") is not None}
     return len(b & e)
+
+
+# KVI2 W2a item 7: a value carrying a market price is not written in the public mode before the person types the prices -
+# the report's 별첨 2 and the Excel (any text cell) use these same swaps (src/report/chapters._rank_alt, writer.Sheet.text)
+PRICE_TXT = [
+    (re.compile(r"우선주 시가 [\d,.]+억(?:원)?을 빼고"), "우선주를 시가로 차감하고"),
+    (re.compile(r"시가총액의 [\d.]+%"), "시가총액 대비 비중(시세 입력 필요)"),
+]
+
+
+def price_mask(text: str) -> str:
+    for pat, rep in PRICE_TXT:
+        text = pat.sub(rep, text)
+    return text
+
+
+# KVI2 W2a item 17: digits of the numbers inside engine judgement words (Diagnostics G / 별첨 2), display only - % outside the
+# cost-of-capital family with 1 decimal, beta with 2 decimals, D/E as % with 1 decimal (the body text's forms)
+COST_WORDS = re.compile(r"WACC|가중평균자본비용|Kd|Ke|자본비용|무위험|Rf|위험프리미엄|할인율|SRP|MRP")
+PCT2 = re.compile(r"(?<![\d.])(\d+\.\d{2,})%")
+BETA3 = re.compile(r"(?<![\d.])(\d\.\d{3,})(?![\d%배])")
+DE_X = re.compile(r"(?<![\d.])(\d+\.\d+)배")
+
+
+def digits(text: str) -> str:
+    """「16.24%」 -> 「16.2%」, 「βu 0.332」 -> 「βu 0.33」, 「D/E … 0.250배」 -> 「25.0%」; a text about a cost of capital keeps its
+    % digits (2 decimals, as the body)."""
+    if not isinstance(text, str):
+        return text
+    if not COST_WORDS.search(text):
+        text = PCT2.sub(lambda m: f"{float(m[1]):.1f}%", text)
+    if re.search(r"βu|βL|베타|Beta", text):
+        text = BETA3.sub(lambda m: f"{float(m[1]):.2f}", text)
+    if "D/E" in text:
+        text = DE_X.sub(lambda m: f"{float(m[1]) * 100:.1f}%", text)
+    return text
+
+
+# KVI2 W2a item 16: the engine's 「n억」 judgement sentences in report words - the Excel Diagnostics G / 계산할 수 없는 항목
+# tables write them (src/excel/writer.judge_text) and the report copies the cells (its 별첨 2 adds the 백만원 amount of the
+# operating-cash item from the Excel cell, src/report/chapters._eok). Patterns on the Excel words (「브리지에서 뺌」 …)
+EOK_OPCASH = re.compile(r"영업용 현금 [\d,.]+억을 (?:브리지|주식가치 조정|영업가치 → 주식가치)에서 (?:뺌|제외)")
+EOK_NONREC = re.compile(r"FY(20\d\d) 세전이익 − 영업이익 = -?[\d,.]+억[(]영업이익 -?[\d,.]+억의 (\d+)% 초과[)]: 영업외 손익 확인")
+EOK_PREF = re.compile(r"우선주 시가 [\d,.]+억(?:원)?을 빼고")
+EOK_ANY = re.compile(r"\s?-?\d[\d,.]*억(?!원)")
+OPCASH_WORDS = "고객 자금 성격 부채만큼 현금을 영업용으로 보아 주식가치 조정에서 제외"
+
+
+def eok_words(text: str) -> str:
+    """The three 「n억」 sentences in report words, without the 억 amount (the report adds its 백만원 amount)."""
+    if not isinstance(text, str) or "억" not in text:
+        return text
+    text = EOK_OPCASH.sub(OPCASH_WORDS, text)
+    text = EOK_NONREC.sub(lambda m: f"{m[1]}년 세전이익과 영업이익의 차이가 영업이익의 {m[2]}%를 넘어 영업외 손익을 확인할 필요가 있습니다", text)
+    return EOK_PREF.sub("우선주를 시가로 차감하고", text)
+
+
+# KVI2 W2a item 16: the valuation structure in report words, once in chapter Ⅱ (RP1F decision 1: no engine name)
+def report_structure(cfg: dict) -> str:
+    cfg = cfg or {}
+    st = cfg.get("structure") or {}
+    meta = cfg.get("meta") or {}
+    if st.get("method") == "sotp_general" or meta.get("structure") == "sotp":
+        return "SOTP(모회사 사업 현금흐름할인법 + 상장 종속회사 지분 시가 + 비상장 지분 장부가)"
+    if (cfg.get("forecast") or {}).get("v2_start") == "ltm":
+        return "적자 경로(유사회사 EV/Sales 범위 + 실적 전환 현금흐름할인법)"
+    if st.get("nci_path"):
+        return "연결 현금흐름할인법 − 비지배지분(장부가)"
+    return "별도 현금흐름할인법" if meta.get("fs_div") == "OFS" else "연결 현금흐름할인법 − 비지배지분"
+
+
+# KVI2 W2a item 6 (B5): the peer selection sentence of the report (RP1F item 3, src/report/chapters.peer_rule) - one
+# template for the report and the Excel Peers!A3 (the report fills it through its number register, the Excel as text)
+PEER_RULE_KO = (
+    "금융업을 제외한 상장 보통주 중 최근 3개 사업연도 영업이익이 모두 흑자이고 시가총액이 평가대상회사의 {lo} ~ {hi}배인 "
+    "회사를 같은 업종(한국표준산업분류)에서 찾되, 조건을 통과한 회사가 적으면 업종 범위를 한 자리씩 앞 2자리까지 넓혀 시가총액이 가까운 "
+    "순으로 선정하였으며, 지주형 회사와 계열회사(지분 20% 이상 관계 포함)는 제외하였습니다."
+)  # fmt: skip
+PEER_COUNT_ALL_KO = " 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 {p}곳을 모두 선정하였습니다."
+PEER_COUNT_SOME_KO = " 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 {p}곳 중 {k}곳을 선정하였습니다."
+PEER_SHORT_KO = " 선정된 유사회사가 3곳 미만이어서 평가자가 유사회사를 직접 지정할 필요가 있습니다(별첨 2)."
+PEER_MANUAL_KO = "평가자가 정한 후보 목록에서 사업 유사성을 검토하여 선정하였습니다."
+
+
+def peer_kept(cfg: dict) -> list:
+    """The peers kept by the selection (a peer with include: false is a listed candidate left out)."""
+    return [p for p in cfg.get("peers") or [] if p.get("include", True)]
+
+
+def peer_sentence(cfg: dict) -> tuple[str, str] | None:
+    """(the whole selection sentence, its count part) of a config, as the report says it - the Excel Peers!A3 shows the
+    count part in the cell and the whole sentence in Guide 「시트별 설명」. None without peers."""
+    ps = cfg.get("peer_screen") or {}
+    lv = (ps.get("levels") or [None])[-1]
+    kept = peer_kept(cfg)
+    if not lv:
+        return (PEER_MANUAL_KO, PEER_MANUAL_KO) if kept else None
+    band = lv.get("band") or [None, None]
+    rule = PEER_RULE_KO.format(lo=f"{band[0]:g}", hi=f"{band[1]:g}")
+    every = lv.get("pass") == len(kept)
+    count = (PEER_COUNT_ALL_KO if every else PEER_COUNT_SOME_KO).format(
+        d=int(lv.get("ksic_digits") or 0), p=int(lv.get("pass") or 0), k=len(kept)
+    )
+    short = PEER_SHORT_KO.replace("(별첨 2)", "(보고서 별첨 2)") if ps.get("short") else ""
+    return rule + count + short, (count + short).strip()
 
 
 def relax_words(ps: dict | None, own_ksic: str = "", lang: str = "ko") -> str:

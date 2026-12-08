@@ -11,7 +11,7 @@ from __future__ import annotations
 from src.excel.context import Ctx
 from src.excel.sheets_forecast import forecast_rows
 from src.excel.sheets_layout import C_FIRST, _row_range, _vlist, eff_of, ronic_flag, ronic_formula, tax_of
-from src.excel.writer import a1, col
+from src.excel.writer import STRUCT_KO, STRUCT_RULE, a1, col
 
 # ---------------------------------------------------------------- Forecast
 
@@ -216,7 +216,7 @@ def wacc_sheet(c: Ctx):
     s.fx(
         r + 6,
         4,
-        '=IF(DE_Target=0,"미사용(D/E 0 → WACC에 Kd 반영 안 됨)","사용(D/V "&TEXT(DE_Target/(1+DE_Target),"0.0%")&")")',
+        '=IF(DE_Target=0,"미사용(D/E 0 → WACC에 타인자본비용 반영 안 됨)","사용(D/V "&TEXT(DE_Target/(1+DE_Target),"0.0%")&")")',
         "gen",
         name="KdUse",
     )
@@ -283,6 +283,8 @@ def dcf_sheet(c: Ctx):
     R = {k: top + i for i, (k, *_r) in enumerate(DCF_ROWS)}
     for k, lab, unit, _kind in DCF_ROWS:
         s.text(R[k], 0, lab)
+        if k in ("df", "pv"):
+            s.row_key(R[k], f"RowDcf_{k}")  # KVI2 W2a item 3: the report reads these rows by name
         if unit:
             s.text(R[k], 1, unit, "note")
     s.style_row(R["label"], "header")  # X1 7 · 10: the period head row (read from Forecast, so it stays green-on-light)
@@ -375,11 +377,11 @@ def dcf_sheet(c: Ctx):
         ("revX", "다음 해 매출 = 매출 × (1 + g)", None, "mn", None, ""),
         ("ebitX", "다음 해 EBIT", None, "mn", None, ""),
         ("nopX", "다음 해 NOPAT", None, "mn", None, ""),
-        ("fcfX", "다음 해 FCF = NOPAT × (1 − g ÷ RONIC)", None, "mn", None, ""),
+        ("fcfX", "다음 해 FCF = NOPAT × (1 − g ÷ RONIC)", None, "mn", "DcfNextFcf", ""),  # W2a item 3 names
         ("tv", "영구가치(Gordon)", None, "mn", "TV_Gordon", ""),
-        ("tN", "마지막 기간 말까지 연수", f"={a1(R['t_end'], last)}", "ratio", None, ""),
-        ("pvtv", "영구가치 현재가치", None, "mn", None, ""),
-        ("pvsum", "예측 기간 현재가치 합", f"=SUM({a1(R['pv'], C_FIRST)}:{a1(R['pv'], last)})", "mn", None, ""),
+        ("tN", "마지막 기간 말까지 연수", f"={a1(R['t_end'], last)}", "ratio", "DcfYearsN", ""),
+        ("pvtv", "영구가치 현재가치", None, "mn", "DcfPvTv", ""),
+        ("pvsum", "예측 기간 현재가치 합", f"=SUM({a1(R['pv'], C_FIRST)}:{a1(R['pv'], last)})", "mn", "DcfPvSum", ""),
         ("ev630", "EV(할인 기준일 6/30)", None, "mn", "EV_630", ""),
         ("days", "이월 일수(평가기준일 − 할인 기준일)", "=ValDate-DiscDate", "int", None, ""),
         ("ev930", "기업가치(EV, 평가기준일)", None, "mn", "EV_930", ""),
@@ -611,7 +613,9 @@ def bridge_sotp(c: Ctx):
             "StructureRule" if kk == "dec" else None,
             bold=kk == "dec",
         )
-    s.text(V2["dec"], 3, "비지배 ≥ 10% 또는 (상장 종속회사 + 이익률 차이 ≥ 5%p 또는 성장률 차이 ≥ 10%p) → SOTP", "note")
+    # KVI2 W2a item 4: the code in C stays (frozen test, Checks); D says it in Korean with the rule (display only; in D, not
+    # a new column, so the Checks error-scan range over this sheet keeps its address)
+    s.fx(V2["dec"], 3, f'=IF({B("dec")}="sotp",{STRUCT_KO}&"{STRUCT_RULE}"', "gen")
     r = V2["dec"] + 2
 
     # ---- consolidated cross-check: parent DCF + subsidiary simple DCF − consolidated net debt + non-op − NCI market
@@ -1010,7 +1014,9 @@ def bridge_cons(c: Ctx):
             "StructureRule" if kk == "dec" else ("MarketEquity" if kk == "meq" else None),
             bold=kk == "dec",
         )
-    s.text(V2["dec"], 3, "비지배 ≥ 10% 또는 (상장 종속회사 + 이익률 차이 ≥ 5%p 또는 성장률 차이 ≥ 10%p) → SOTP", "note")
+    # KVI2 W2a item 4: the code in C stays (frozen test, Checks); D says it in Korean with the rule (display only; in D, not
+    # a new column, so the Checks error-scan range over this sheet keeps its address)
+    s.fx(V2["dec"], 3, f'=IF({B("dec")}="sotp",{STRUCT_KO}&"{STRUCT_RULE}"', "gen")
 
 
 # ---------------------------------------------------------------- Scen_Calc
@@ -1113,7 +1119,7 @@ def scen_calc(c: Ctx):
                 s.fx(rr + 4, j, f"={a1(rr + 3, j)}*(1+{w})^(-DCF!{a1(D['t'], j)})", "mn")
             mid = f"IF(MidYear=1,(1+{w})^0.5,1)"
             v = rr + 5
-            _vlist(s, v, "영구가치(가치동인)", f"={A('nopX')}*(1-{P['gt']}/{ron})/({w}-{P['gt']})*{mid}", "mn", "백만원")
+            _vlist(s, v, "영구가치(Gordon)", f"={A('nopX')}*(1-{P['gt']}/{ron})/({w}-{P['gt']})*{mid}", "mn", "백만원")
             _vlist(s, v + 1, "영구가치 현재가치", f"={a1(v, 2)}*(1+{w})^(-DCF!{a1(D['t_end'], last)})", "mn", "백만원")
             _vlist(s, v + 2, "EV(6/30)", f"=SUM({a1(rr + 4, C_FIRST)}:{a1(rr + 4, last)})+{a1(v + 1, 2)}", "mn", "백만원")
             _vlist(s, v + 3, "EV(평가기준일)", f"={a1(v + 2, 2)}*(1+{w})^((ValDate-DiscDate)/DaysYr)", "mn", "백만원")

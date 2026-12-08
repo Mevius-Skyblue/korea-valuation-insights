@@ -11,7 +11,7 @@ Checks     check list and the master check (all OK -> OK). INFO rows compare wit
 from __future__ import annotations
 
 from src.excel.context import CALC_SHEETS, Ctx
-from src.excel.writer import a1, col
+from src.excel.writer import PREM_METHOD_KO, PREM_REASON_KO, a1, col
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 
 
@@ -61,7 +61,10 @@ def peers(c: Ctx):
         "note",
     )
     if d.get("peer_words"):  # KVI2 R6-1b ④: the one peer wording (counts + relaxation step; P7-B5 relax note before)
-        s.text(2, 0, d["peer_words"], "note")
+        # KVI2 W2a item 6 (B5): the report's selection sentence (src/report/wording.peer_sentence) - the count part in the
+        # cell, the whole sentence in Guide 「시트별 설명」
+        full, count = d.get("peer_sentence") or (d["peer_words"], d["peer_words"])
+        s.text(2, 0, full, "note", short=count)
         s.book.name("PeerWords", s.name, "A3")
     elif d.get("peer_relax"):  # P7-B5 peer_relax step shown
         s.text(2, 0, d["peer_relax"], "note")
@@ -330,6 +333,8 @@ def _peer_metrics(c: Ctx, s, r) -> dict:
         rr = r + 1 + i
         M[k] = a1(rr, 2)
         _v(s, rr, lab, f.format(op=M.get("op", ""), dna=M.get("dna", "")), "mn", "백만원")
+        if k in ("revenue", "op") and d["type"] != "scenario_capex":
+            c.book.name(f"PeerLtm_{k}", s.name, a1(rr, 2))  # KVI2 W2a item 3: the report reads it by name
     M["_next"] = r + 2 + len(met)
     return M
 
@@ -386,6 +391,10 @@ def premium(c: Ctx):
     s.text(V["method"], 3, "엔진(predict.premium_range)", "note")
     s.eng(V["method"], 4, d["premium"]["method"])
     s.eng(V["reason"], 4, d["premium"]["reason"])
+    # KVI2 W2a item 4: the codes stay (frozen test_excel_p4b.py:69, PremQ formulas); the Korean a person reads, display only
+    cm, cr = a1(V["method"], 2), a1(V["reason"], 2)
+    s.fx(V["method"], 5, f'=IF({cm}={PREM_METHOD_KO.format(c=cm)}', "gen")
+    s.fx(V["reason"], 5, f'=IF({cr}={PREM_REASON_KO.format(c=cr)}', "gen")
     s.engine_range(V["method"], 4, V["reason"], 4)
     c.layout["prem_engine"] = (f"Premium!{a1(V['method'], 4, True)}", f"Premium!{a1(V['reason'], 4, True)}")
     s.text(
@@ -639,27 +648,29 @@ def convergence(c: Ctx):
     e = d["engine"]["convergence"]
     labels = d["excel"]["scenario_labels"]
     s.widths({0: 46, 1: 14, 2: 14, 3: 14, 4: 8, 5: 22, 6: 50})
-    s.text(0, 0, "수렴 시험(사전 고정 기준)", "title")  # X1 14
+    s.text(0, 0, "수렴 시험(KVI 판정 기준)", "title")  # X1 14
+    # KVI2 W2a item 11 (C7, decision ②): one current-verdict line; the history rows keep their cells (Checks · verify read
+    # them) under plain reference labels
     s.text(
         1,
         0,
-        "판정 = 엔진 기록값(회색). 아래 '살아 있는 모델'은 같은 기준을 지금 엑셀 값으로 다시 계산한 것 — 일치 여부는 Checks INFO",
+        "현재 판정: 현금흐름할인법 1주당 가치가 유사회사 EV/EBITDA 1 ~ 3사분위 안인지(아래 「현재 판정(엑셀 재계산)」 줄)",
         "note",
-        short="판정 = 앱 계산 기록값(회색), 아래는 엑셀 재계산",
+        short="현재 판정: DCF 1주당 가치가 유사회사 EV/EBITDA 1 ~ 3사분위 안인지",
     )
-    s.text(3, 0, "기준(사전 고정)", "bold")
+    s.text(3, 0, "기준", "bold")
     s.text(3, 1, d.get("convergence_rule") or RF_CONV_RULE, "wrap")
     s.ws.set_row(3, 45)
-    for j, h in enumerate(["엔진 기록", "DCF 주당(원)", "사분위 q25(원)", "사분위 q75(원)", "n", "판정", "비고"]):
+    for j, h in enumerate(["앱 계산값(대조용)", "DCF 1주당(원)", "1사분위(원)", "3사분위(원)", "n", "판정", "비고"]):
         s.text(5, j, h, "header")
     recs = [
         (
-            "C2 — 사전 고정 1차 판정",
+            "참고: 대조용 판정(보완 전 유사회사 표)" if e["n5"] else "참고: 대조용 판정(신규투자수익률 출발점 혼합)",
             e["c2"],
             e["n5"] or e["n10"],
-            "보완 전 피어 표(EBITDA n=5)" if e["n5"] else "P3-B2/C1 규칙(RONIC 출발점 혼합)",
+            "현재 판정 아님(Checks 대조용)",
         ),
-        ("C3 — 공통 규칙 수정 후", e["c3"], e["n10"], "D&A 보완 후 피어 표" if e["n5"] else "P3-C3 공통 규칙"),
+        ("현재 판정(앱 계산값(대조용))", e["c3"], e["n10"], "엑셀 재계산 판정과 같아야 함(Checks)"),
     ]
     cells = {}
     for i, (lab, v, rng, note) in enumerate(recs):
@@ -674,20 +685,20 @@ def convergence(c: Ctx):
         cells[i] = {k: f"Convergence!{a1(r, j, True)}" for k, j in (("ps", 1), ("q25", 2), ("q75", 3), ("verdict", 5))}
     s.engine_range(6, 1, 7, 5)
     if e["n5"]:
-        s.text(8, 0, "같은 기준, 보완 전 표로 본 C3")
+        s.text(8, 0, "참고: 보완 전 유사회사 표 범위(대조용)")
         s.eng(8, 2, e["n5"]["q25"], "won")
         s.eng(8, 3, e["n5"]["q75"], "won")
         s.eng(8, 4, e["n5"]["n"], "int")
         s.engine_range(8, 2, 8, 4)
     r = 10
-    s.text(r, 0, "살아 있는 모델(현재 입력)", "subtitle")
-    for j, h in enumerate(["항목", "DCF 주당(원)", "사분위 q25(원)", "사분위 q75(원)", "n", "판정"]):
+    s.text(r, 0, "현재 판정(엑셀 재계산, 현재 입력)", "subtitle")
+    for j, h in enumerate(["항목", "DCF 1주당(원)", "1사분위(원)", "3사분위(원)", "n", "판정"]):
         s.text(r + 1, j, h, "header")
     po = c.layout["peer_out"]
     base_ps = f'INDEX(ScenGridPS,MATCH("{labels["base"]}",ScenNames,0),1)'
-    live = [("기본 DCF(SRP 열 1) vs 피어 EV/EBITDA 사분위", po["EV/EBITDA"])]
+    live = [("기준 DCF 1주당 vs 유사회사 EV/EBITDA 1 ~ 3사분위", po["EV/EBITDA"])]
     if "EV/EBITDA(보완 전)" in po:
-        live.append(("기본 DCF(SRP 열 1) vs 보완 전 표 사분위", po["EV/EBITDA(보완 전)"]))
+        live.append(("참고: 기준 DCF 1주당 vs 보완 전 표 1 ~ 3사분위", po["EV/EBITDA(보완 전)"]))
     lv = {}
     for i, (lab, p) in enumerate(live):
         rr = r + 2 + i
@@ -719,19 +730,19 @@ def convergence(c: Ctx):
         s.text(rr + 3, 0, note, "note")
     chk = [
         (
-            f"수렴 시험: 살아 있는 판정 = 엔진 기록({recs[1][0]})",
+            "수렴 시험: 현재 판정 = 앱 계산값(대조용)",
             f'=IF({lv[0]["verdict"]}={cells[1]["verdict"]},"OK","DIFF")',
             f"={lv[0]['verdict']}",
             f"={cells[1]['verdict']}",
         ),
         (
-            "수렴 시험: 살아 있는 기본 DCF = 엔진 C3 주당",
+            "수렴 시험: 기준 DCF 1주당 = 앱 계산값(대조용)",
             "=" + num_match([(lv[0]["ps"], cells[1]["ps"])], 1),
             f"={lv[0]['ps']}",
             f"={cells[1]['ps']}",
         ),
         (
-            "수렴 시험: 피어 EV/EBITDA 사분위 = 엔진 범위",
+            "수렴 시험: 유사회사 EV/EBITDA 1 ~ 3사분위 = 앱 계산값(대조용)",
             f'=IFERROR(IF(MAX(ABS({lv[0]["q25"]}-{cells[1]["q25"]}),ABS({lv[0]["q75"]}-{cells[1]["q75"]}))<=1,"OK","DIFF"),'
             f'IF(COUNT({lv[0]["q25"]},{lv[0]["q75"]},{cells[1]["q25"]},{cells[1]["q75"]})=0,"OK","DIFF"))',
             f"={lv[0]['q25']}",
@@ -741,7 +752,7 @@ def convergence(c: Ctx):
     if e["n5"]:
         chk.append(
             (
-                "수렴 시험: 보완 전 표 사분위 = 엔진 C2 범위",
+                "수렴 시험: 보완 전 표 1 ~ 3사분위 = 앱 계산값(대조용)",
                 f'=IFERROR(IF(MAX(ABS({lv[1]["q25"]}-{cells[0]["q25"]}),ABS({lv[1]["q75"]}-{cells[0]["q75"]}))<=1,"OK","DIFF"),'
                 f'IF(COUNT({lv[1]["q25"]},{lv[1]["q75"]},{cells[0]["q25"]},{cells[0]["q75"]})=0,"OK","DIFF"))',
                 f"={lv[1]['q25']}",

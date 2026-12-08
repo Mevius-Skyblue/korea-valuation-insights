@@ -11,7 +11,7 @@ DiagRankTable, DiagOtherTable.
 from __future__ import annotations
 
 from src.excel.context import Ctx
-from src.excel.writer import a1
+from src.excel.writer import a1, judge_text
 from src.workbench import display as DS  # KVI2 R3-9: the display dictionary of judgement texts
 
 
@@ -254,8 +254,8 @@ def diagnostics(c: Ctx):
     for i, x in enumerate(comp_):
         s.eng(rr + i, 0, f"{x['rank']}{' ★' if x['top5'] else ''}")
         s.text(rr + i, 1, DS.name(x["category"]))  # KVI2 R3-9: the screen's words (label text only)
-        s.text(rr + i, 2, DS.name(x["item"])[:80], "wrap")
-        s.text(rr + i, 3, DS.name(x["alternative"])[:120], "wrap")  # KVI2 R3-10 (1-C 55): the display names
+        s.text(rr + i, 2, judge_text(DS.name(x["item"])[:80]), "wrap")  # KVI2 W2a item 16: the report's 별첨 2 words
+        s.text(rr + i, 3, judge_text(DS.name(x["alternative"])[:120]), "wrap")  # KVI2 R3-10 (1-C 55): the display names
         s.eng(rr + i, 5, x["impact"], "won")
         s.eng(rr + i, 6, x["impact_pct"], "pct")
     c.range_name("DiagRankTable", "Diagnostics", a1(rr, 0), a1(rr + max(len(comp_), 1) - 1, 6))
@@ -268,8 +268,8 @@ def diagnostics(c: Ctx):
     oth = rk["other"]
     for i, x in enumerate(oth):
         s.text(r + 1 + i, 1, DS.name(x["category"]))
-        s.text(r + 1 + i, 2, DS.name(x["item"])[:80], "wrap")
-        s.text(r + 1 + i, 3, DS.plain_words(str(x.get("detail", "")))[:150], "wrap")
+        s.text(r + 1 + i, 2, judge_text(DS.name(x["item"])[:80]), "wrap")
+        s.text(r + 1 + i, 3, judge_text(DS.plain_words(str(x.get("detail", "")))[:150]), "wrap")
     c.range_name("DiagOtherTable", "Diagnostics", a1(r + 1, 1), a1(r + max(len(oth), 1), 3))
 
     # ---- H validity guard, I v2 vs v1, J D&A sources (P7-B2b, config/p7b2b.yaml)
@@ -343,7 +343,7 @@ def diagnostics(c: Ctx):
             _row(s, r + 1 + i, lab, v, kind, "", nm)
         c.range_name("DiagSotpTable", "Diagnostics", a1(r + 1, 0), a1(r + len(rows_k), 1))
     else:
-        s.text(r + 1, 0, "SOTP 아님", "note")
+        s.text(r + 1, 0, "해당 없음 — SOTP 구조가 아닙니다", "note")
 
     # ---- L loss path, turnaround, SOTP guard, account mis-tag (P7-B3b, config/p7b3b.yaml)
     r = r + 3 + (len(rows_k) if st else 1)

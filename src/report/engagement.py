@@ -19,6 +19,23 @@ def example_label(cfg: dict) -> str | None:
 PRICE_WAIT_SRC = "미입력(예시 값 — 실제 종가 아님)"  # config/p7u5.yaml U5-2 export
 
 
+EXAMPLE_SRC = "예시 입력 시세(실제 종가 아님)"  # KVI2 W2a item 7: a price the screen gave as an example
+
+
+def pref_source(cfg: dict, code: str) -> str | None:
+    """KVI2 W2a item 7: source text of a listed preferred share's close (Inputs 표 7). None = PC (한국거래소 통계정보);
+    public mode = the example price while the typed values are still exactly the screen's example values
+    (public_mode.user.example, app/wb/model.is_example - the preferred closes are part of that set and have no typed flag
+    of their own), else '사용자 입력 시세'."""
+    pm = (cfg or {}).get("public_mode")
+    if not pm:
+        return None
+    u = pm.get("user") or {}
+    if str(code) not in {str(k) for k in (u.get("pref") or {})}:
+        return EXAMPLE_SRC
+    return EXAMPLE_SRC if u.get("example") else "사용자 입력 시세"
+
+
 def price_source(cfg: dict) -> str | None:
     """P7-U5 U5-2: source text of the target close in the Excel and the report. None = PC (한국거래소 통계정보, unchanged);
     public mode = '사용자 입력 시세', or PRICE_WAIT_SRC while the prices are the screen's example values and the user has

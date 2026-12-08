@@ -25,7 +25,12 @@ from datetime import date, datetime
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 
-from src.report.wording import plain, plain_formula  # KVI2 R3-10: visitor words in every text cell (no internal codes)
+from src import display_terms  # KVI2 W2a: the ONE display term table (config/display_terms.yaml)
+from src.report.wording import (  # KVI2 R3-10: visitor words in every text cell (no internal codes)
+    plain,
+    plain_formula,
+    price_mask,
+)
 from src.workbench.display import ko, pair_first  # KVI2 W1: the Korean edition's term table (docs/glossary_ko.md section 6)
 
 INPUT_FONT, INPUT_FILL = "#0000FF", "#FFF2CC"
@@ -82,100 +87,44 @@ PAIRS = {"WACC": ("title", "note"), "잉여현금흐름": ("title", "note", "lab
 # ---------------------------------------------------------------- Excel words (item 16 · 17)
 STATUS_WORD = {"✅": "확인", "🔸": "주의", "⚠️": "경고", "⚠": "경고"}
 STATUS_FILL = {"확인": None, "주의": WARN_FILL, "경고": ERR_FILL}
-XL_WORDS = [  # (old, new) in order: the longest phrases first; docs/glossary_ko.md words
-    ("기계적 가치산정 결과", "자동 계산 결과"),
-    ("살아 있는 수식", "수식"),
-    ("살아 있는 모델", "수식 모델"),
-    ("살아 있는 ", ""),
-    ("기계적 경로", "기본 경로"),
-    ("기계적 ", "자동 "),
-    ("(가치동인: ", "("),
-    ("Gordon(가치동인)", "Gordon"),
-    ("가치동인 영구가치", "영구가치"),
-    ("가치동인 영구현금흐름", "영구현금흐름"),  # KVI2 W1: plain() writes the new word first
-    ("가치동인", ""),
-    ("엔진 값", "앱 계산값"),
-    ("엔진값", "앱 계산값"),
-    ("엔진 대조", "앱 계산값 대조"),
-    ("엔진 기록", "앱 계산 기록"),
-    ("엔진이 쓴", "앱 계산에 쓴"),
-    ("엔진 결과", "앱 계산 결과"),
-    ("엔진 계산", "앱 계산"),
-    ("엔진은", "앱 계산은"),
-    ("엔진과", "앱 계산과"),
-    ("엔진의", "앱 계산의"),
-    ("엔진", "앱 계산"),
-    ("⚠️", "경고"),
-    ("⚠", "경고"),
-    ("🔸", "주의"),
-    ("✅", "확인"),
-    ("★", "●"),
-    ("️", ""),
-]
+# KVI2 W2a item 5: the Excel words live in the ONE display term table (config/display_terms.yaml, src/display_terms.py):
+# phrases.excel (X1 XL_WORDS then X2 XL_PHRASES, longest first), codes (X2 XL_CODES) and rules.excel (the W2a terms)
+XL_WORDS = display_terms.pairs("excel")
 EMOJI = re.compile("[\U0001f300-\U0001faff☀-➿️]")
 # KVI2 X2 item 8: internal codes shown on the sheets -> Korean. XL_CODES: a cell that IS the code (classification inputs,
 # asset kinds, peer tiers) and the formula literals comparing it ("cash_like" in SUMIFS) change together, so every formula
 # keeps its meaning; snake_case codes inside a longer text change too. XL_PHRASES: module / config references in source
 # notes, specific first. Not here (frozen tests read them as values - 「예외(test_excel_p4b.py:69 · 188)」): the structure codes
 # consolidated / sotp and the premium method / reason codes (neighbours, regression, band_table, rule_*, cv_*, warning)
-XL_CODES = {
-    "cash_like": "현금성", "non_operating": "비영업", "nonop_assoc": "관계기업(비영업)", "sub_inv": "종속기업 투자",
-    "building": "건물", "land": "토지", "core": "핵심", "extended": "확장", "reference": "참고",
-}  # fmt: skip
+XL_CODES = display_terms.codes()
 SNAKE = {k: v for k, v in XL_CODES.items() if "_" in k}
-XL_PHRASES = [
-    ("cost_of_debt.method rating_curve", "등급 곡선 방식"),
-    ("common_rules.beta.warn_r2_median_below", "공통 규칙(베타 R² 경고 기준)"),
-    ("company_dcf.peer_metrics", "Peer 지표 계산"),
-    ("company_dcf.discount_rate", "할인율 계산"),
-    ("company_dcf.", ""),
-    ("predict.mktcap_percentile", "시총 백분위 계산"),
-    ("predict.premium_range", "프리미엄 범위 계산"),
-    ("predict.adoption", "회귀 채택 판정"),
-    ("predict.GAP_WARN", "차이 경고 기준"),
-    ("peer_p3.classify", "공통 분류 규칙"),
-    ("peer_p3 규칙", "공통 분류 규칙"),
-    ("peer_p3", "공통 분류 규칙"),
-    ("common_rules", "공통 규칙"),
-    ("rf_dcf2.value", "RF 앱 계산값"),
-    ("(mktcap_fix 보정 적용)", "(시가총액 보정 적용)"),
-    ("(CB3Y_BBBm)", "(회사채 3년 BBB-)"),
-    ("(CB3Y_AAm)", "(회사채 3년 AA-)"),
-    ("CLAUDE.md 통계 원칙", "프로젝트 통계 원칙"),
-    ("접수번호 위 history", "접수번호 이력"),
-    ("config 수정", "평가 설정 수정"),
-    ("DB fs_dna(P1 파서)", "DB 감가상각 표(원문 파서)"),
-    ("fs_dna", "감가상각 표"),
-    ("fs_std", "표준 재무"),
-    ("fs_raw", "원문 재무"),
-    ("corp_master", "회사 목록"),
-    ("NI parent <- net income (NCI 0)", "지배 순이익 ← 당기순이익(비지배 0)"),
-    ("rou_depreciation", "사용권자산 상각"),
-    ("dep_rou", "사용권자산 상각"),
-    ("amort ", "무형자산 상각 "),
-    ("βu 출처 peer", "βu 출처 Peer"),
-    ("(시나리오 v2, ", "("),
-    ("등급(tier)", "등급"),
-    ("core+extended", "핵심 + 확장"),
-    ("종류 building만", "종류 「건물」만"),
-    ("토지 land는", "토지는"),
-    ("(building)", "(건물)"),
-]
+# KVI2 W2a item 4 (config/w2a.yaml code_cells): the code cells frozen tests read and formulas compare keep their codes; the
+# Korean a person reads is a display-only formula next to them (the tail of an IF on the code, the same words every sheet)
+STRUCT_KO = '"SOTP(모회사 + 종속회사 지분)","연결 · 일반")'
+STRUCT_RULE = " (규칙: 비지배지분 ≥ 10%, 또는 상장 종속회사이면서 이익률 차이 ≥ 5%p 또는 성장률 차이 ≥ 10%p이면 SOTP)"
+PREM_METHOD_KO = (
+    '"neighbours","시가총액 백분위가 가까운 거래 50건(이웃)",IF({c}="regression","분위 회귀","구간 표"))'
+)
+PREM_REASON_KO = (
+    '"rule_market","KOSPI 규칙",IF({c}="rule_top_band","KOSDAQ 상위 구간 규칙",IF({c}="warning","회귀 채택 · 차이 경고",'
+    'IF({c}="cv_adopted","회귀 채택","회귀 미채택"))))'
+)
 _SNAKE_RX = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(map(re.escape, SNAKE)) + r")(?![A-Za-z0-9_])")
 _LIT = re.compile(r'"((?:[^"]|"")*)"')
 
 
 def xl_text(s: str) -> str:
-    """Excel-only words (the shared wording.plain() is not touched): no emoji, no internal words or codes."""
+    """Excel-only words (the shared wording.plain() is not touched): no emoji, no internal words or codes. A frozen code
+    (display_terms.frozen_codes - frozen tests read it, formulas compare it) passes as it is."""
+    if s.strip() in display_terms.frozen_codes():
+        return s
     if s.strip() in XL_CODES:
         return s.replace(s.strip(), XL_CODES[s.strip()])
     for a, b in XL_WORDS:
         if a in s:
             s = s.replace(a, b)
-    for a, b in XL_PHRASES:
-        if a in s:
-            s = s.replace(a, b)
-    return ko(_SNAKE_RX.sub(lambda m: SNAKE[m.group(1)], s))  # KVI2 W1: the term table last (idempotent)
+    s = ko(_SNAKE_RX.sub(lambda m: SNAKE[m.group(1)], s))  # KVI2 W1: the term table (idempotent)
+    return display_terms.rewrite(s, "excel")  # KVI2 W2a: the W2a Excel words (display only, idempotent)
 
 
 def xl_formula(f: str) -> str:
@@ -252,6 +201,7 @@ class Book:
         self._key = {}  # id(format) -> (role, kind, extra): the finishing pass rebuilds formats from it
         self.sheets: dict[str, Sheet] = {}
         self.footer_left = ""  # set by build.write (company name · valuation date)
+        self.price_mask = False  # KVI2 W2a item 7: public mode with example prices only (set by context.make_ctx)
 
     def fmt(self, role: str, kind: str = "gen", **extra):
         key = (role, kind, tuple(sorted(extra.items())))
@@ -358,6 +308,8 @@ class Sheet:
         word with a light fill (17), a text over 60 characters is shortened unless keep=True (15; the whole text goes to
         Guide 「시트별 설명」, where the report draft reads it - X2 item 7)."""
         t = self._pair(r, c, xl_text(plain(str(s))), role)
+        if self.book.price_mask:  # KVI2 W2a item 7: no example-price value in words (as the report's 별첨 2)
+            t = price_mask(t)
         if c == 0 and t[:1] == " " and role in ("label", "bold"):
             n = len(t) - len(t.lstrip(" "))
             t = t.lstrip(" ")
@@ -460,6 +412,11 @@ class Sheet:
         """Status cell returning "OK" / "ERR" (kind check) or "OK" / "WARN" (kind warn) or info text."""
         self.fx(r, c, formula, "gen", bold=True)
         self.book.reg.checks.append((self.name, a1(r, c), label, kind))
+
+    def row_key(self, r: int, nm: str):
+        """KVI2 W2a item 3: a defined name on the column-A label cell of a row the report draft reads. The report finds
+        the row by this name, never by the label text, so the label can follow the display term table (address as is)."""
+        self.book.name(nm, self.name, a1(r, 0))
 
     def fold(self, title: int, first: int, last: int):
         """KVI2 X2 items 4 · 5: rows first..last become one outline group (level 1) saved collapsed, under the visible
@@ -857,8 +814,9 @@ FIT_ROLES_SKIP = ("wrap", "title")  # a wrapped cell grows down; a title row has
 FIT_W = (1.77, 0.922, 1.056, 0.743, 0.692, 0.787, 1.312)  # Hangul, digit, A-Z, a-z, space, ()[],.:;·, other
 FIT_PAD = 2.0
 # words a shortened name may say shorter (meaning kept; the whole text stays in Guide 「시트별 설명」)
-FIT_ABBR = [("앱 계산값 대조", "앱 대조"), ("엑셀 계산 값", "엑셀 값"), ("엑셀 재계산 주당", "엑셀 주당"), ("앱 계산 격자", "앱 격자"),
-            ("앱 계산 기록", "앱 기록"), ("앱 계산 범위", "앱 범위"), ("앱 계산 표", "앱 표")]  # fmt: skip
+# KVI2 W2a: the narrow forms of the display term table (「앱 계산값(대조용)」 -> 「앱 계산값」, 「규모위험프리미엄」 -> 「규모위험」)
+FIT_ABBR = [("앱 계산값(대조용, ", "앱 계산값("), ("앱 계산값(대조용)", "앱 계산값"), ("규모위험프리미엄", "규모위험"), ("엑셀 계산 값", "엑셀 값"),
+            ("엑셀 재계산 1주당", "엑셀 1주당")]  # fmt: skip
 PAREN = re.compile(r"(?<=[^\s(])\([^()]*\)")  # a qualifier stuck to a word (「가치(원)」), not 「= (FY2025 − 1H25)」
 
 
@@ -1051,6 +1009,25 @@ EXCEL_NOTE = (
 )
 
 
+# one symbol per line: a short line with 「=」 is a formula line, so the display rules (display_terms) leave its symbol
+SYMBOL_NOTE = "\n".join([
+    "Rf = 무위험수익률", "MRP = 시장위험프리미엄(Rm − Rf)", "SRP = 규모위험프리미엄", "Ke = 자기자본비용", "Kd = 타인자본비용",
+    "βu = Unlevered Beta, βL = Levered Beta", "D&A = 감가상각비", "ΔNWC = 순운전자본 증가", "EBIT = 영업이익",
+    "g = 영구성장률, t = 할인 연수",
+    # KVI2 W2a item 22 (fresh-context review 26 · 45 ~ 48): abbreviations the sheets keep in narrow cells
+    "RONIC = 신규투자수익률, ROIC = 투하자본수익률", "VWAP = 거래량 가중 평균 주가", "LTM = 최근 12개월", "CAGR = 연평균 성장률",
+])  # fmt: skip
+
+
+def judge_text(text) -> str:
+    """KVI2 W2a item 16: a judgement-list text (Diagnostics G · 계산할 수 없는 항목) in the words the report's 별첨 2 writes
+    (the report copies these cells): the Excel words, the 「n억」 sentences in report words, the report terms, then the
+    item-17 digits (src/report/wording). The cell write (Sheet.text) passes it through the Excel words again (no change)."""
+    from src.report.wording import digits, eok_words, report_plain, report_terms
+
+    return digits(report_terms(report_plain(eok_words(xl_text(plain(str(text)))))))
+
+
 def guide_tail(book: Book, g: Sheet) -> None:
     """Guide rows after the sheet map: the Excel note (24), the style key (6) and 「시트별 설명」 - every shortened text with
     its cell (15 · 30). Written last, below everything (no formula or name reads Guide)."""
@@ -1077,6 +1054,16 @@ def guide_tail(book: Book, g: Sheet) -> None:
         g.texts[(r, 2)] = words
         g.roles[(r, 1)] = f"key:{role}"
         r += 1
+    # KVI2 W2a item 14 (decision ④): formula lines keep their symbols (Rf, SRP, D&A ...); each symbol is read here once.
+    # Below the style key so no earlier Guide cell moves (the style key's example numbers keep their addresses)
+    r += 1
+    ws.write_string(r, 1, "용어(수식 기호)", book.fmt("bold", "gen"))
+    g.texts[(r, 1)] = "용어(수식 기호)"
+    ws.write_string(r, 2, SYMBOL_NOTE, book.fmt("wrap", "gen"))
+    g.texts[(r, 2)] = SYMBOL_NOTE
+    g.roles[(r, 2)] = "wrap"
+    ws.set_row(r, 15 * (SYMBOL_NOTE.count("\n") + 1))
+    r += 1
     long = book.reg.long_text
     if long:
         r += 1

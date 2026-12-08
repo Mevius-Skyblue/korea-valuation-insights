@@ -58,7 +58,7 @@ def scenarios(c: Ctx):
     c.range_name("ScenGridTV", "Scenarios", a1(gt[0], 1), a1(gt[2], ns))
     s.text(r, 0, "선택 칸(시나리오·SRP)의 표 값", "bold")
     s.fx(r, 2, "=INDEX(ScenGridPS,ScenIdx,MATCH(SRP_Sel,SRP_List,0))", "won", name="ScenSelPS")
-    s.text(r, 3, "= Bridge 주당 가치와 같아야 한다(Checks)", "note")
+    s.text(r, 3, "Bridge 시트 1주당 가치와 같아야 함(Checks 대조)", "note")  # KVI2 W2a: no text starting with 「=」
     c.layout["scen_grids"] = grids
     r += 2
     # ---- engine tables
@@ -360,7 +360,7 @@ def _data_tables(c: Ctx, s, r) -> int:
     specs.append(
         (
             "M",
-            "MRP × SRP (기본 시나리오)",
+            "시장위험프리미엄 × 규모위험프리미엄(기본 시나리오)",
             "SrpOvr",
             "MrpOvr",
             [("SRP", sv) for sv in srps],

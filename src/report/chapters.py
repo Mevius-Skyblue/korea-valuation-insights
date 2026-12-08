@@ -27,7 +27,18 @@ from src.report.build import (
 )
 from src.report.docfmt import Row
 from src.report.josa import J
-from src.report.wording import basis_word, date_ko, prem_method, prem_reason, structure_words
+from src.report.wording import (
+    EOK_ANY,
+    OPCASH_WORDS,
+    basis_word,
+    date_ko,
+    eok_words,
+    prem_method,
+    prem_reason,
+    report_structure,
+    structure_words,
+)
+from src.report.wording import PRICE_TXT as _PRICE_TXT
 
 # ---------------------------------------------------------------- the table of contents (= config/rp1.yaml toc, tested)
 TOC = [
@@ -73,10 +84,7 @@ ASSUMPTIONS = [  # 별첨 1 (mock-up page 13, the sentences as they are)
     "본 보고서는 투자 권유가 아니며, 다른 목적으로 이용하거나 제3자에게 배포할 수 없습니다.",
 ]
 # 별첨 2: a value carrying a market price is not written in the public mode before the person types the prices
-PRICE_TXT = [
-    (re.compile(r"우선주 시가 [\d,.]+억(?:원)?을 빼고"), "우선주를 시가로 차감하고"),
-    (re.compile(r"시가총액의 [\d.]+%"), "시가총액 대비 비중(시세 입력 필요)"),
-]
+PRICE_TXT = _PRICE_TXT  # KVI2 W2a item 7: one list for the report and the Excel (src/report/wording.py)
 PRICE_LEFT = re.compile(r"(시가|종가|VWAP)\D{0,8}\d")
 NEED_PRICE = "시세 입력 필요"
 # item 16: the alternative 「3년 평균 기준」 keeps its start margin to the end (no convergence toward the peer margin,
@@ -143,8 +151,9 @@ class Ctx:
             if self.sotp_rf
             else structure_words(cfg)
         )
+        self.struct_report = self.struct if self.sotp_rf else report_structure(cfg)  # KVI2 W2a item 16
         self.kind = {"06": "반기보고서", "12": "사업보고서"}.get(self.bs[5:7], "분기보고서")
-        self.fc = _Sheet(m, "Forecast", "추정 (기초")
+        self.fc = _Sheet(m, "Forecast")
         self.rank = [r for r in m.rng("DiagRankTable") if r[0][0] not in (None, "")] if "DiagRankTable" in m.names else []
         self.rank = [r for r in self.rank if isinstance(r[5][0], (int, float)) or r[1][0]]
         other = [r for r in m.rng("DiagOtherTable") if r[0][0] not in (None, "")] if "DiagOtherTable" in m.names else []
@@ -200,7 +209,7 @@ class Ctx:
                 return self.m.val(key), self.m.addr(key)
         ws = self.m.wb["WACC"]
         for r in range(3, 12):
-            if str(ws.cell(r, 1).value or "").startswith("포함 유사회사 수") and _num(ws.cell(r, 3).value):
+            if str(ws.cell(r, 1).value or "").startswith(("포함 유사회사 수", "선정 유사회사 수")) and _num(ws.cell(r, 3).value):
                 return self.cell("WACC", r, 3)
         return None
 
@@ -253,48 +262,41 @@ class Ctx:
         )
 
 
-class _Sheet:
-    """The Forecast block (head row = 「추정 (기초 열 …」): period columns, row numbers by label, explicit / fade flags."""
+def _name_row(m, nm: str, rows=None) -> int | None:
+    """KVI2 W2a item 3: the row of a defined name the Excel writer put on a row the report reads (Sheet.row_key / a
+    value cell), or None (also when it is outside `rows`, the window the report searched by label before W2a)."""
+    if nm not in m.names:
+        return None
+    r = int(re.sub(r"[A-Z$]", "", m.names[nm][1]))
+    return r if rows is None or r in rows else None
 
-    def __init__(self, m, sheet: str, head: str):
+
+class _Sheet:
+    """The Forecast block: period columns (head row = the row above the period-number row), row numbers by row key (the
+    defined names RowFc_<key> of src/excel/sheets_forecast.forecast_rows — KVI2 W2a item 3: never by the label text),
+    explicit / fade flags."""
+
+    def __init__(self, m, sheet: str):
         self.m, self.sh = m, sheet
         ws = m.wb[sheet]
-        self.hr = next(r for r in range(1, ws.max_row + 1) if str(ws.cell(r, 1).value or "").startswith(head))
+        self.hr = _name_row(m, "RowFc_k") - 1
         self.cols = [c for c in range(4, ws.max_column + 1) if ws.cell(self.hr, c).value]
         self.labels = {str(ws.cell(self.hr, c).value): c for c in self.cols}
-        self.rows = {}
-        for r in range(self.hr + 1, min(ws.max_row, self.hr + 40) + 1):
-            lab = str(m._cell(sheet, ws.cell(r, 1)) or "").strip()
-            if lab and lab not in self.rows:
-                self.rows[lab] = r
-        er = self.rows.get("명시 구간(1/0)")
+        self.keys = {nm[len("RowFc_"):]: _name_row(m, nm) for nm in m.names if nm.startswith("RowFc_")}
+        er = self.keys.get("explicit")
         self.explicit = [c for c in self.cols if er and ws.cell(er, c).value == 1] or self.cols[:7]
         self.fade = [c for c in self.cols if c not in self.explicit]
 
     def head(self, c: int) -> str:
         return str(self.m.wb[self.sh].cell(self.hr, c).value)
 
-    def row(self, label: str, prefix: bool = False) -> int | None:
-        if label in self.rows:
-            return self.rows[label]
-        if prefix:
-            return next((r for lab, r in self.rows.items() if lab.startswith(label)), None)
-        return None
+    def row(self, key: str) -> int | None:
+        """The row of a Forecast row key (sheets_layout FC_ROWS / FC_TAIL_MAIN: rev, g, ebit, nopat, fcff …)."""
+        return self.keys.get(key)
 
     def get(self, r: int, c: int):
         ws = self.m.wb[self.sh]
         return (ws.cell(r, c).value, f"{self.sh}!{ws.cell(r, c).coordinate}")
-
-
-def _label_row(m, sheet: str, label: str, prefix: bool = True, rows=range(1, 200)) -> int | None:
-    ws = m.wb[sheet]
-    for r in rows:
-        if r > ws.max_row:
-            break
-        a = str(m._cell(sheet, ws.cell(r, 1)) or "").strip()  # the whole text of a shortened label
-        if a == label or (prefix and a.startswith(label)):
-            return r
-    return None
 
 
 # ================================================================ write
@@ -496,8 +498,9 @@ def _comp(C: Ctx) -> dict:
     out = {}
     for r in C.rows_of("DiagCompTable"):
         lab = str(r[0][0] or "")
-        for key, word in (("cash", "+ 현금성"), ("nonop", "+ 비영업"), ("debt", "− 총차입금"), ("nci", "− 비지배"),
-                          ("ev", "영업가치"), ("equity", "= 주식가치")):  # fmt: skip
+        # KVI2 W2a: 「− 이자부부채」 is the Excel label in the display term table's words (「− 총차입금」 before W2a)
+        for key, word in (("cash", ("+ 현금성",)), ("nonop", ("+ 비영업",)), ("debt", ("− 총차입금", "− 이자부부채")),
+                          ("nci", ("− 비지배",)), ("ev", ("영업가치",)), ("equity", ("= 주식가치",))):  # fmt: skip
             if lab.startswith(word) and key not in out and _num(r[1][0]):
                 out[key] = r
     return out if {"cash", "nonop", "debt", "ev"} <= set(out) else {}
@@ -515,7 +518,7 @@ def src_under(C: Ctx, text: str) -> None:
 
 
 def _neg_fcf_years(C: Ctx) -> list[str]:
-    r = C.fc.row("잉여현금흐름", prefix=True)
+    r = C.fc.row("fcff")
     if not r:
         return []
     return [C.fc.head(c) for c in C.fc.explicit if _num(C.fc.get(r, c)[0]) and C.fc.get(r, c)[0] < 0]
@@ -531,7 +534,7 @@ def _periods(C: Ctx, labels: list[str], cell: bool = False) -> str:
 
 
 def _margin_drop(C: Ctx) -> bool:
-    rv, re_ = C.fc.row("매출"), C.fc.row("영업이익(EBIT)")
+    rv, re_ = C.fc.row("rev"), C.fc.row("ebit")
     if not rv or not re_ or len(C.fc.explicit) < 2:
         return False
     a, z = C.fc.explicit[0], C.fc.explicit[-1]
@@ -615,7 +618,7 @@ def overview(C: Ctx) -> None:
     eng = engagement(C.cfg)
     heading(C, 1)
     section(C, 1, 1)
-    D.kv([("회사명", L(C.name)), ("시장 · 종목코드", L(f"{C.market} {C.code}")), ("평가 구조", L(C.struct))])
+    D.kv([("회사명", L(C.name)), ("시장 · 종목코드", L(f"{C.market} {C.code}"))])  # W2a item 16: structure once (Ⅱ-4)
     section(C, 1, 2)
     D.p(C.f("본 평가의 목적은 「{p}」이며, 이용자는 이 참고용 초안을 읽는 사람입니다. 본 보고서를 다른 목적으로 이용하거나 제3자에게 "
             "배포할 수 없습니다.", p=L(eng["report_purpose"])))  # fmt: skip
@@ -638,7 +641,7 @@ def overview(C: Ctx) -> None:
                 L("1주당 가치 추정(가치산정, 가정 하의 예시)이며, K-IFRS 1113 및 자본시장법상의 공정가치(공정가액)가 아닙니다."),
             ),
             ("평가 전제", L(eng["premise"])),
-            ("평가 구조", L(C.struct)),
+            ("평가 구조", L(C.struct_report)),  # KVI2 W2a item 16: report words, once in chapter Ⅱ
             ("시세 입력", L(price)),
             (
                 "작성 방식",
@@ -693,32 +696,35 @@ class _Hist:
         tag = f"1H{C.bs[2:4]}A" if C.bs[5:7] == "06" else None
         self.half = next((c for c in range(3, ws.max_column + 1) if tag and str(ws.cell(5, c).value) == tag), None)
 
-    def row(self, label: str) -> int | None:
-        return _label_row(self.C.m, "FS_Hist", label, rows=range(7, 32))
+    def row(self, key: str) -> int | None:
+        """The row of an FS_Hist account key (revenue, operating_income, dna, capex_ppe, total_debt …), by its defined
+        name RowFs_<key> (KVI2 W2a item 3)."""
+        return _name_row(self.C.m, f"RowFs_{key}", range(7, 32))
 
     def get(self, r: int, c: int):
         return self.C.cell("FS_Hist", r, c)
 
 
 def _ratio_rows(C: Ctx) -> tuple[dict, dict]:
-    """The Forecast 「기초 비율」 table: {year: column} from its head row (2023A ...) and {label: row}."""
+    """The Forecast 「기초 비율」 table: {year: column} from its head row (2023A ...) and {key: row} for the rows the report
+    reads (capex · dna · dio · nopat), by defined name inside the table's window (KVI2 W2a item 3: not by label text)."""
     ws = C.m.wb["Forecast"]
     for r in range(3, 40):
         heads = {c: str(ws.cell(r, c).value or "") for c in range(3, 9)}
         yrs = {int(h[:4]): c for c, h in heads.items() if re.fullmatch(r"20\d\dA", h)}
         if len(yrs) >= 2:
-            labs = {}
-            for rr in range(r + 1, r + 14):
-                a = str(C.m._cell("Forecast", ws.cell(rr, 1)) or "").strip()
-                if a:
-                    labs[a] = rr
-            return yrs, labs
+            win = range(r + 1, r + 14)
+            labs = {k: _name_row(C.m, nm, win) for k, nm in RATIO_NAMES.items()}
+            return yrs, {k: v for k, v in labs.items() if v}
     return {}, {}
 
 
+RATIO_NAMES = {"capex": "CapexRatio", "dna": "DnaRatio", "dio": "DIO", "nopat": "RowRatio_nopat"}
+
+
 def _margin_cells(C: Ctx) -> dict:
-    """{year: (value, address)} of the Forecast row 「영업이익률 FY2021~2025」 (auto drafts)."""
-    r = _label_row(C.m, "Forecast", "영업이익률 FY", rows=range(20, 45))
+    """{year: (value, address)} of the Forecast row 「영업이익률 FY2021~2025」 (auto drafts), found by its defined name."""
+    r = _name_row(C.m, "RowFc_margin_hist", range(20, 45))
     if not r:
         return {}
     mt = re.search(r"FY(\d{4})~(\d{4})", str(C.m.wb["Forecast"].cell(r, 1).value))
@@ -733,11 +739,12 @@ def _margin_cells(C: Ctx) -> dict:
     return out
 
 
-def _peer_ltm(C: Ctx, word: str):
-    for r in range(4, 14):
-        if str(C.m.wb["Peers"].cell(r, 1).value or "").startswith(word):
-            cell = C.cell("Peers", r, 3)
-            return cell if _num(cell[0]) else None
+def _peer_ltm(C: Ctx, key: str):
+    """The Peers 「대상 LTM 지표」 value of revenue / op, by its defined name PeerLtm_<key> (KVI2 W2a item 3)."""
+    r = _name_row(C.m, f"PeerLtm_{key}", range(4, 14))
+    if r:
+        cell = C.cell("Peers", r, 3)
+        return cell if _num(cell[0]) else None
     return None
 
 
@@ -827,7 +834,7 @@ def history(C: Ctx) -> None:
     H = _Hist(C)
     yrs, labs = _ratio_rows(C)
     margins = _margin_cells(C)
-    ltm_rev, ltm_op = _peer_ltm(C, "매출("), _peer_ltm(C, "영업이익(")
+    ltm_rev, ltm_op = _peer_ltm(C, "revenue"), _peer_ltm(C, "op")
     D.p(L(f"평가대상회사의 최근 5개 사업연도 {C.basis} 기준 주요 재무지표는 다음과 같습니다."))
     rows = []
 
@@ -841,19 +848,19 @@ def history(C: Ctx) -> None:
         rows.append(row)
         return cells
 
-    rev = line("매출액", H.row("매출액"), ltm=ltm_rev, role="sub")
-    line("영업이익", H.row("영업이익"), ltm=ltm_op, role="sub")
+    rev = line("매출액", H.row("revenue"), ltm=ltm_rev, role="sub")
+    line("영업이익", H.row("operating_income"), ltm=ltm_op, role="sub")
     if margins and all(y in margins for _, y in H.fy):
         rows.append(Row([L("영업이익률")] + [C.c(margins[y], "pct1") for _, y in H.fy] + ["—"], role="indent"))
-    for label, key, fmt in (("CAPEX ÷ 매출액", "CAPEX ÷ 매출", "pct1"), ("감가상각비 ÷ 매출액", "D&A ÷ 매출", "pct1"),
-                            ("재고자산 회전일수", "재고 회전일수", "day0")):  # fmt: skip
-        r = next((rr for lab, rr in labs.items() if lab.startswith(key)), None)
+    for label, key, fmt in (("CAPEX ÷ 매출액", "capex", "pct1"), ("감가상각비 ÷ 매출액", "dna", "pct1"),
+                            ("재고자산 회전일수", "dio", "day0")):  # fmt: skip
+        r = labs.get(key)
         if r and yrs:
             vals = [C.c(C.cell("Forecast", r, yrs[y]), fmt) if y in yrs else "—" for _, y in H.fy]
             rows.append(Row([L(label)] + vals + ["—"]))
-    debt_r = H.row("총차입금")
+    debt_r = H.row("total_debt")
     debt = line("이자부부채", debt_r, ltm=H.get(debt_r, H.half) if debt_r and H.half else None)
-    lease_r = H.row("리스부채")
+    lease_r = H.row("lease_liabilities")
     line("리스부채", lease_r, ltm=H.get(lease_r, H.half) if lease_r and H.half else None)
     heads = [("구분", "t")] + [(L(f"{y}년"), "n") for _, y in H.fy] + [(L(f"LTM ({date_ko(C.bs, table=True)[:7]})"), "n")]
     D.tbl(heads, rows, unit="백만원", widths=[3.4] + [2.1] * len(H.fy) + [2.7], actual=(len(H.fy) + 1,),
@@ -885,7 +892,7 @@ def history_points(C, H, rev, debt, yrs, labs, margins) -> list[tuple[str, str]]
         out.append(("영업이익률", C.f("영업이익률은 {lo} ~ {hi} 범위로, 유사회사 중앙값({p})" + word, lo=C.c(lo, "pct1"),
                                      hi=C.c(hi, "pct1"), p=C.n("PeerMarginV2", "pct1"))))  # fmt: skip
     big = []
-    r = next((rr for lab, rr in labs.items() if lab.startswith("CAPEX ÷ 매출")), None)
+    r = labs.get("capex")  # KVI2 W2a item 3: by key (defined name CapexRatio), not the label text
     if r:
         big = [y for y, c in sorted(yrs.items()) if _num(C.cell("Forecast", r, c)[0]) and C.cell("Forecast", r, c)[0] >= 0.2]
     jump = None
@@ -1037,7 +1044,7 @@ def _fy(C: Ctx, c: int) -> str:
 def _growth_path(C: Ctx):
     """(first growth cell, first year whose growth equals GEff or None)."""
     fc = C.fc
-    r = fc.row("매출 성장률")
+    r = fc.row("g")
     if not r or not C.has("GEff"):
         return None, None
     first = fc.get(r, fc.explicit[0])
@@ -1153,7 +1160,7 @@ def dcf_basis(C: Ctx) -> None:
 
 def tax_range(C: Ctx):
     """(lowest, highest) effective tax rate cells of the explicit years (Forecast 「실효세율」 row) or None."""
-    r = C.fc.row("실효세율", prefix=True)
+    r = C.fc.row("tax_rate")
     if not r:
         return None
     cells = [C.fc.get(r, c) for c in C.fc.explicit if _num(C.fc.get(r, c)[0])]
@@ -1245,22 +1252,24 @@ def plan_reference(C: Ctx) -> None:
 
 
 # ---------------------------------------------------------------- Ⅵ-5 추정손익 및 잉여현금흐름 (item 9)
-FC_ROWS = [  # (report label, Forecast label, role, FS_Hist label for the actual years or None, ratio-table label or None)
-    ("매출액", "매출", "sub", "매출액", None),
-    ("매출액 성장률", "매출 성장률", "indent", None, None),
-    ("영업이익", "영업이익(EBIT)", "sub", "영업이익", None),
-    ("(−) 법인세", "(−) 법인세", None, None, None),
-    ("세후영업이익", "세후영업이익", "sub", None, "세후영업이익"),
-    ("(+) 감가상각비", "(+) 감가상각비(D&A)", None, "감가상각비·무형자산상각비", None),
-    ("(−) CAPEX", "(−) CAPEX", None, "유형자산 취득", None),
-    ("(−) 순운전자본 증가", "(−) 순운전자본 증가", None, None, None),
-    ("(−) 재투자(수렴 구간)", "체감 구간 재투자", None, None, None),
-    ("잉여현금흐름", "잉여현금흐름(FCFF)", "sub", None, None),
+FC_ROWS = [  # (report label, Forecast row key, role, FS_Hist account key for the actual years or None, ratio-table key)
+    # KVI2 W2a item 3: keys (defined names RowFc_* / RowFs_* / ratio names), not the Excel label texts
+    ("매출액", "rev", "sub", "revenue", None),
+    ("매출액 성장률", "g", "indent", None, None),
+    ("영업이익", "ebit", "sub", "operating_income", None),
+    ("(−) 법인세", "tax", None, None, None),
+    ("세후영업이익", "nopat", "sub", None, "nopat"),
+    ("(+) 감가상각비", "dna", None, "dna", None),
+    ("(−) CAPEX", "capex", None, "capex_ppe", None),
+    ("(−) 순운전자본 증가", "dnwc", None, None, None),
+    ("(−) 재투자(수렴 구간)", "reinv", None, None, None),
+    ("잉여현금흐름", "fcff", "sub", None, None),
 ]
 
 
-def _dcf_row(C: Ctx, word: str) -> int | None:
-    return _label_row(C.m, "DCF", word, prefix=False, rows=range(4, 20))
+def _dcf_row(C: Ctx, key: str) -> int | None:
+    """The DCF period row of a key (df · pv), by its defined name RowDcf_<key> (KVI2 W2a item 3)."""
+    return _name_row(C.m, f"RowDcf_{key}", range(4, 20))
 
 
 def dcf_table(C: Ctx) -> None:
@@ -1283,7 +1292,7 @@ def dcf_table(C: Ctx) -> None:
             if hlab and H.row(hlab):
                 cell = H.get(H.row(hlab), c)
             elif rlab:
-                rr = next((x for lab, x in labs.items() if lab.startswith(rlab)), None)
+                rr = labs.get(rlab)
                 if rr and y in yrs:
                     cell = C.cell("Forecast", rr, yrs[y])
             act.append(C.c(cell, fmt) if cell and _num(cell[0]) else "—")
@@ -1295,7 +1304,7 @@ def dcf_table(C: Ctx) -> None:
         if name == "(−) 재투자(수렴 구간)":
             est = ["—"] * len(fc.explicit)
         rows.append(Row([L(name)] + act + est + ([conv] if fc.fade else []), role=role))
-    for word, name, fmt, role in (("현가계수", "현가계수", "f3", None), ("현재가치", "잉여현금흐름의 현재가치", "mn", "result")):
+    for word, name, fmt, role in (("df", "현가계수", "f3", None), ("pv", "잉여현금흐름의 현재가치", "mn", "result")):
         r = _dcf_row(C, word)
         if not r:
             continue
@@ -1305,7 +1314,7 @@ def dcf_table(C: Ctx) -> None:
             a, b = C.c(C.cell("DCF", r, fc.fade[0]), fmt), C.c(C.cell("DCF", r, fc.fade[-1]), fmt)
             conv = a if a == b else f"{a}\n→ {b}"
         rows.append(Row([L(name)] + [""] * len(acts) + est + ([conv] if fc.fade else []), role=role))
-    r = fc.row("EBITDA")
+    r = fc.row("ebitda")
     if r:
         est = [C.c(fc.get(r, c), "mn") for c in fc.explicit]
         conv = "—"  # the convergence span has no D&A line (one reinvestment line), so its EBITDA cell = operating income
@@ -1328,7 +1337,7 @@ def dcf_table(C: Ctx) -> None:
     notes = [L("실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")]
     if neg:
         # RP1F review C11: when working capital falls in every negative year, CAPEX alone is the cause
-        rn = fc.row("(−) 순운전자본 증가")
+        rn = fc.row("dnwc")
         cols = [c for c in fc.explicit if fc.head(c) in neg]
         down = bool(rn) and all(_num(fc.get(rn, c)[0]) and fc.get(rn, c)[0] <= 0 for c in cols)
         why = (
@@ -1434,34 +1443,37 @@ def peer_rule(C: Ctx) -> str:
     sentence, and the company's own counts from the selection record (config peer_screen: the last KSIC level tried, its
     pass count, the peers kept) - never the PeerWords text of the Excel. A hand-built config (RF · JW, no record): the
     peers were set by hand."""
+    from src.report.wording import PEER_COUNT_ALL_KO, PEER_COUNT_SOME_KO, PEER_MANUAL_KO, PEER_RULE_KO, PEER_SHORT_KO, peer_kept
+
     ps = C.cfg.get("peer_screen") or {}
     lv = (ps.get("levels") or [None])[-1]
-    kept = [p for p in C.cfg.get("peers") or [] if p.get("include", True)]
+    kept = peer_kept(C.cfg)
     if not lv:
-        return C.L("평가자가 정한 후보 목록에서 사업 유사성을 검토하여 선정하였습니다.") if kept else ""
+        return C.L(PEER_MANUAL_KO) if kept else ""
     band = lv.get("band") or [None, None]
     R = C.R
-    text = C.f(
-        "금융업을 제외한 상장 보통주 중 최근 3개 사업연도 영업이익이 모두 흑자이고 시가총액이 평가대상회사의 {lo} ~ {hi}배인 "
-        "회사를 같은 업종(한국표준산업분류)에서 찾되, 조건을 통과한 회사가 적으면 업종 범위를 한 자리씩 앞 2자리까지 넓혀 시가총액이 가까운 "
-        "순으로 선정하였으며, 지주형 회사와 계열회사(지분 20% 이상 관계 포함)는 제외하였습니다.",
-        lo=C.L(f"{band[0]:g}"),
-        hi=C.L(f"{band[1]:g}"),
-    )  # fmt: skip (config peer_screen band)
+    text = C.f(PEER_RULE_KO, lo=C.L(f"{band[0]:g}"), hi=C.L(f"{band[1]:g}"))  # config peer_screen band
     every = lv.get("pass") == len(kept)  # RP1F review: 「8곳 중 8곳」 -> 「8곳을 모두」
-    text += C.f(" 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 " + ("{p}곳을 모두" if every else "{p}곳 중 {k}곳을") + " 선정하였습니다.",
+    text += C.f(PEER_COUNT_ALL_KO if every else PEER_COUNT_SOME_KO,
                 d=R.num(lv.get("ksic_digits"), "int", "config:peer_screen.levels[-1].ksic_digits", "config"),
                 p=R.num(lv.get("pass"), "int", "config:peer_screen.levels[-1].pass", "config"),
                 k=R.num(len(kept), "int", "config:peers (selected)", "config"))  # fmt: skip
     if ps.get("short"):
-        text += C.L(" 선정된 유사회사가 3곳 미만이어서 평가자가 유사회사를 직접 지정할 필요가 있습니다(별첨 2).")
+        text += C.L(PEER_SHORT_KO)
     return text
 
 
 # ---------------------------------------------------------------- Ⅵ-7 · 8 영구현금흐름 및 주식가치의 산정 (item 11)
-def _dcf_cell(C: Ctx, label: str, prefix: bool = True):
-    r = _label_row(C.m, "DCF", label, prefix=prefix, rows=range(14, 60))
-    if not r:
+# KVI2 W2a item 3: the DCF value cells the report reads, by defined name (src/excel/sheets_calc.dcf_sheet), not by label
+DCF_CELL = {
+    "next_fcf": "DcfNextFcf", "tv": "TV_Gordon", "years_n": "DcfYearsN", "pv_tv": "DcfPvTv", "pv_sum": "DcfPvSum",
+    "ev_disc": "EV_630", "ev_val": "EV_930",
+}  # fmt: skip
+
+
+def _dcf_cell(C: Ctx, key: str):
+    r = _name_row(C.m, DCF_CELL[key], range(14, 60))
+    if not r or C.m.names[DCF_CELL[key]][0] != "DCF":
         return None
     cell = C.cell("DCF", r, 3)
     return cell if _num(cell[0]) else None
@@ -1472,19 +1484,17 @@ def terminal(C: Ctx) -> None:
     section(C, 5, 7)
     D.p(L("영구현금흐름은 영구성장모형으로 산정하였으며, 내역은 다음과 같습니다."))
     spec = [
-        ("다음 해 FCF", "다음 해 잉여현금흐름", "mn", "수렴 구간 마지막 해의 다음 해 세후영업이익 × (1 − 영구성장률 ÷ 신규투자수익률)", None),
+        ("next_fcf", "다음 해 잉여현금흐름", "mn", "수렴 구간 마지막 해의 다음 해 세후영업이익 × (1 − 영구성장률 ÷ 신규투자수익률)", None),
         (None, "영구성장률", "pct1", "설정값(Ⅷ ②)", "GEff"),
         (None, "신규투자수익률(RONIC)", "pct1", "추정기간의 증분 투하자본수익률(ROIC). 재투자가 0 이하이면 가중평균자본비용", "RONIC"),
         (None, "가중평균자본비용", "pct2", "Ⅵ-6", "WaccCalc"),
-        ("영구현금흐름(영구성장모형)", "영구현금흐름", "mn", "다음 해 잉여현금흐름 ÷ (가중평균자본비용 − 영구성장률), 연중 할인 반영", None),
-        ("마지막 기간 말까지 연수", "할인 기간", "yr1", "할인 기준일부터 마지막 기간 말까지", None),
-        ("영구현금흐름의 현재가치", "영구현금흐름의 현재가치", "mn", "영구현금흐름을 마지막 기간 말까지 가중평균자본비용으로 할인한 값", None),
+        ("tv", "영구현금흐름", "mn", "다음 해 잉여현금흐름 ÷ (가중평균자본비용 − 영구성장률), 연중 할인 반영", None),
+        ("years_n", "할인 기간", "yr1", "할인 기준일부터 마지막 기간 말까지", None),
+        ("pv_tv", "영구현금흐름의 현재가치", "mn", "영구현금흐름을 마지막 기간 말까지 가중평균자본비용으로 할인한 값", None),
     ]  # fmt: skip
     rows = []
     for label, name, fmt, basis, key in spec:
-        cell = (C.v(key), C.m.addr(key)) if key and C.has(key) else (_dcf_cell(C, label, prefix=False) if label else None)
-        if label and not cell:
-            cell = _dcf_cell(C, label)
+        cell = (C.v(key), C.m.addr(key)) if key and C.has(key) else (_dcf_cell(C, label) if label else None)
         if not cell:
             continue
         role = "result" if name == "영구현금흐름의 현재가치" else None
@@ -1517,11 +1527,15 @@ BRIDGE_SKIP = (
     "순차입금 =",
     "주식가치(Exit",
     "1주당 가치(원, Exit",
+    "주식가치(출구 배수",  # KVI2 W2a: the Excel labels in the display term table's words (rules.excel)
+    "1주당 가치(원, 출구 배수",
 )
 BRIDGE_NAME = [  # (Excel label start, report label)
     ("총차입금", "(−) 이자부부채(차입금 · 사채)"),
+    ("이자부부채", "(−) 이자부부채(차입금 · 사채)"),  # KVI2 W2a: the Excel label in the display term table's words
     ("리스부채", "(−) 리스부채"),
     ("현금성(", "(+) 현금성자산"),
+    ("현금성자산(", "(+) 현금성자산"),  # KVI2 W2a item 22: the Excel label in the term table's words
     ("비영업자산(", "(+) 비영업자산"),
     ("비지배지분", "(−) 비지배지분"),
 ]
@@ -1543,7 +1557,7 @@ def _bridge_rows(C: Ctx):
         cell = C.cell("Bridge", r, 3)
         if not _num(cell[0]):
             continue
-        out.append((a.replace("(API 표준 계정)", ""), cell, str(ws.cell(r, 2).value or "")))
+        out.append((a.replace("(API 표준 계정)", "").replace("(DART 재무제표 계정)", ""), cell, str(ws.cell(r, 2).value or "")))
     return out
 
 
@@ -1553,14 +1567,14 @@ def equity(C: Ctx) -> None:
     D.p(L("영업가치에 현금성자산과 비영업자산을 더하고 이자부부채와 비지배지분을 차감하여 주식가치를 산정하였으며, 내역은 다음과 "
           "같습니다."))  # fmt: skip
     rows = []
-    for label, name, role in (("추정기간 현재가치 합", "추정기간 및 수렴 구간 현재가치 합", None),
-                              ("영구현금흐름의 현재가치", "영구현금흐름의 현재가치", None),
-                              ("영업가치(할인 기준일", None, "sub"), ("영업가치(평가기준일)", None, "sub")):  # fmt: skip
+    for label, name, role in (("pv_sum", "추정기간 및 수렴 구간 현재가치 합", None),
+                              ("pv_tv", "영구현금흐름의 현재가치", None),
+                              ("ev_disc", None, "sub"), ("ev_val", None, "sub")):  # fmt: skip
         cell = _dcf_cell(C, label)
         if not cell:
             continue
         if name is None:
-            when = C.dk(C.bs, table=True) if "할인 기준일" in label else C.dk(C.asof, table=True)
+            when = C.dk(C.bs, table=True) if label == "ev_disc" else C.dk(C.asof, table=True)
             name = C.f("영업가치({d})", d=when)
         rows.append(Row([L(name), C.c(cell, "mn")], role=role))
     for a, cell, unit in _bridge_rows(C):
@@ -1615,7 +1629,7 @@ def nonop_detail(C: Ctx) -> None:
     basis = {"현금성": "장부금액(현금성)", "비영업": "장부금액(공정가치로 가정)", "종속기업 투자": "제외(SOTP 가치로 대신)"}
     bridge = {a.strip(): cell for a, cell, _ in _bridge_rows(C)}
     rows = []
-    for kind, sub_start in (("현금성", "현금성("), ("비영업", "비영업자산("), ("종속기업 투자", None)):
+    for kind, sub_start in (("현금성", ("현금성(", "현금성자산(")), ("비영업", ("비영업자산(",)), ("종속기업 투자", None)):
         lines = [(n_[0], a_[0]) for n_, c_, a_ in zip(names, cls, amts) if c_[0][0] == kind]
         if kind == "비영업" and C.sotp_kg:
             lines += [((L(a.replace("SOTP:", "").strip()), cell)) for a, cell in bridge.items()
@@ -1671,8 +1685,9 @@ def nonop_detail(C: Ctx) -> None:
 
 # ---------------------------------------------------------------- Ⅶ 상대가치에 의한 검토 (item 12)
 METRIC = {"EV/EBITDA": "EBITDA", "EV/Sales": "매출액", "PER": "지배주주 순이익", "PBR": "지배주주 자본"}
-REV_NAME = [("목표 주당", "목표 1주당 가치(EV/EBITDA 중앙값)", "num0", "num0"), ("정상 영업이익률", "정상 영업이익률", "pct1", "pp"),
-            ("출발 성장률", "출발 매출액 성장률", "pct1", "pp"), ("WACC", "가중평균자본비용", "pct2", "pp")]  # fmt: skip
+REV_NAME = [(("목표 주당", "목표 1주당"), "목표 1주당 가치(EV/EBITDA 중앙값)", "num0", "num0"),  # KVI2 W2a: 「1주당」 (term table)
+            ("정상 영업이익률", "정상 영업이익률", "pct1", "pp"), ("출발 성장률", "출발 매출액 성장률", "pct1", "pp"),
+            ("WACC", "가중평균자본비용", "pct2", "pp")]  # fmt: skip
 
 
 def relative(C: Ctx) -> None:
@@ -1949,28 +1964,21 @@ def _rank_alt(C: Ctx, text: str) -> str:
     return text
 
 
-EOK_OPCASH = re.compile(r"영업용 현금 [\d,.]+억을 (?:브리지|주식가치 조정)에서 (?:뺌|제외)")  # Excel words 「브리지에서 뺌」
-EOK_NONREC = re.compile(r"FY(20\d\d) 세전이익 − 영업이익 = -?[\d,.]+억[(]영업이익 -?[\d,.]+억의 (\d+)% 초과[)]: 영업외 손익 확인")
-EOK_PREF = re.compile(r"우선주 시가 [\d,.]+억(?:원)?을 빼고")
-EOK_ANY = re.compile(r"\s?-?\d[\d,.]*억(?!원)")
-
-
 def _eok(C: Ctx, text: str) -> str:
     """RP1F item 6: an amount in 「n억」 (engine judgement words) is written in 백만원 from the Excel cell of the same item
-    (the operating-cash alternative = the Ⅵ-8 customer-funds cell), otherwise left out (listed in the report)."""
-    if "억" not in text:
-        return text
-
-    def opcash(_m):
+    (the operating-cash alternative = the Ⅵ-8 customer-funds cell), otherwise left out (listed in the report). KVI2 W2a
+    item 16: the Excel judgement tables already say the sentences in report words (src/report/wording.eok_words), so the
+    report only adds the operating-cash amount to the same words."""
+    text = eok_words(text)  # an older workbook still holding the engine sentence
+    if OPCASH_WORDS in text:
         op = C.op_cash()
         if op:
-            return C.f("고객 자금 성격 부채 {a}백만원만큼 현금을 영업용으로 보아 주식가치 조정에서 제외", a=C.c(op[1], "mn"))
-        return C.L("고객 자금 성격 부채만큼 현금을 영업용으로 보아 주식가치 조정에서 제외")
-
-    text = EOK_OPCASH.sub(opcash, text)
-    text = EOK_NONREC.sub(lambda m: C.L(f"{m[1]}년 세전이익과 영업이익의 차이가 영업이익의 {m[2]}%를 넘어 영업외 손익을 확인할 "
-                                        "필요가 있습니다"), text)  # fmt: skip
-    text = EOK_PREF.sub("우선주를 시가로 차감하고", text)
+            text = text.replace(OPCASH_WORDS, C.f("고객 자금 성격 부채 {a}백만원만큼 현금을 영업용으로 보아 주식가치 조정에서 제외",
+                                                  a=C.c(op[1], "mn")))  # fmt: skip
+        else:
+            C.L(OPCASH_WORDS)
+    if "억" not in text:
+        return text
     return EOK_ANY.sub("", text)
 
 

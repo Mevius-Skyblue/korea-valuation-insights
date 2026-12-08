@@ -47,6 +47,8 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
 
     for _i, (k, lab, unit, _kind) in enumerate(rows):
         s.text(R[k], 0, lab)
+        if main and s.name == "Forecast":
+            s.row_key(R[k], f"RowFc_{k}")  # KVI2 W2a item 3: the report reads these rows by name
         if unit:
             s.text(R[k], 1, unit, "note")
     s.style_row(R["nopat"], "subtotal")  # X1 7: NOPAT subtotal, FCFF total (found by row key)
@@ -72,7 +74,7 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
         f = {
             "k": f"={W('k', j)}+1",
             "year": f"=YEAR(CfStart)+{X('k', j)}-1",
-            "stage": f'=IF({X("explicit", j)}=1,"명시","체감")',
+            "stage": f'=IF({X("explicit", j)}=1,"추정","수렴")',  # KVI2 W2a: term table words (config/w2a.yaml translated)
             "start": f"=MAX(DATE({X('year', j)},1,1),CfStart)",
             "end": f"=DATE({X('year', j)},12,31)",
             "f": f"=({X('end', j)}-{X('start', j)}+1)/DaysYr",
@@ -165,7 +167,7 @@ def forecast(c: Ctx):
         "예측 — " + ("모회사" if d["type"] == "scenario_capex" else basis_word(d["meta"].get("fs_div"))) + ", 선택한 시나리오",
         "title",
     )
-    s.fx(1, 0, '="선택 시나리오: "&ScenSel&"   (2H26~"&ExplicitEnd&" 명시, 이후 "&FadeYears&"년 체감 → 영구)"', "gen")
+    s.fx(1, 0, '="선택 시나리오: "&ScenSel&"   (2H26~"&ExplicitEnd&" 추정기간, 이후 "&FadeYears&"년 수렴 구간 → 영구)"', "gen")
     r = 3
     # ---- tax delta table (from Inputs table 1)
     s.text(r, 0, "세율표(누진) — Inputs 표 1 연결, 한계세율 차이", "subtitle")
@@ -291,7 +293,7 @@ def _plan_reference(c: Ctx, s, r, fr):
     ref = c.d["p5b_ref"]
     F = c.layout["fc_rows"]
     c0 = 5
-    s.text(r, c0, "참고: P5-B 스팩 합병 외부평가 추정의 실제 달성률(실적 ÷ 예측, 표시만) " + ref["status"], "subtitle")
+    s.text(r, c0, "참고: 스팩 합병 외부평가 추정의 실제 달성률(실적 ÷ 추정, 표시만)", "subtitle")  # W2a B4: no status word
     for j, h in enumerate(["계정", "차연도 h", "n", "달성률 중앙값", "Q1", "Q3"]):
         s.text(r + 1, c0 + j, h, "header")
     ach = ref["achievement"]
@@ -521,6 +523,7 @@ def _base_mech(c: Ctx, s, r):
     ic = r
     r += 1
     s.text(r, 0, "NOPAT = 영업이익 − 누진 세금")
+    s.row_key(r, "RowRatio_nopat")  # KVI2 W2a item 3
     for j, y in enumerate(av):
         op = o("operating_income", f"FY{y}")
         s.fx(r, 2 + j, f"={op}-{tax_of(op)}", "mn")
@@ -572,6 +575,7 @@ def _base_mech(c: Ctx, s, r):
         r += 1
         hy = list(range(L - 5, L))  # P7-X2b: FY(Y−5)~FY(Y−1), the engine's v2 window (was typed 2021~2025)
         s.text(r, 0, f"영업이익률 FY{hy[0]}~{hy[-1]}(매출 > 0인 해)")
+        s.row_key(r, "RowFc_margin_hist")  # KVI2 W2a item 3
         for j, y in enumerate(hy):
             k = f"FY{y}"
             f = (

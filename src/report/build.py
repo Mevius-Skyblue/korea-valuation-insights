@@ -27,7 +27,7 @@ from src.report.wording import date_ko, period_kind, period_ko, report_plain, re
 from src.report.xlsx import Model
 
 HEADER = "주식가치 평가보고서 (자동 생성 초안) — 투자 권유 아님"
-HUMAN = "[사람 작성 칸]"
+HUMAN = "[평가자 작성란]"  # KVI2 W2a item 22 (77): the term table D20 (was 「[사람 작성 칸]」)
 WRITTEN = "[평가자 작성]"  # P7-U1: a box the evaluator filled on the confirm screen
 MEMO_KEY = {
     "평가방법 선택 근거·채택·가중치": "method",
@@ -342,7 +342,7 @@ class Doc:
         return self.tbl(cols, rows, widths=widths, group=group)
 
     def human(self, title, guidance):
-        """A person-written box (별첨 4). Empty: 「[사람 작성 칸] 제목」 + 「작성 안내: …」 + room to write; written on
+        """A person-written box (별첨 4). Empty: 「[평가자 작성란] 제목」 + 「작성 안내: …」 + room to write; written on
         the confirm screen: 「[평가자 작성] 제목」 + the text."""
         text = self.memos.get(MEMO_KEY.get(title, ""), "")
         if text:

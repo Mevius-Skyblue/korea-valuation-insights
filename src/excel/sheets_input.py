@@ -8,10 +8,11 @@ consolidated cross-check) and the segment note, each column with its DART receip
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from src.excel.context import Ctx
-from src.excel.writer import a1
+from src.excel.writer import STRUCT_KO, a1
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 from src.workbench import pubcut
 
@@ -100,7 +101,7 @@ def cover(c: Ctx):
     s.text(
         2,
         1,
-        "자동 생성 초안. 기계적 가치산정 결과이며 전문가 판단을 거친 가치평가(평가보고서)가 아님. 투자 권유 아님",
+        "자동 생성 초안입니다. 자동 계산 결과이며 전문가 판단을 거친 가치평가(평가보고서)가 아니고, 투자 권유가 아닙니다.",
         "bold",
         font_color=V4_ACCENT_TEXT,
         bg_color=V4_ACCENT_BG,
@@ -112,7 +113,7 @@ def cover(c: Ctx):
         ("평가대상", cover_target(m)),
         ("평가기준일", m["as_of"]),
         ("재무 기준일", f"{m['bs_date']} · {fs_basis(m).removeprefix('재무 기준: ')}"),  # R3-6 0-3: the basis once
-        ("기준가치", "주당 내재가치 추정(가치산정, 가정 하의 예시). '공정가치'(K-IFRS 1113·자본시장법 공정가액)가 아님"),
+        ("기준가치", "1주당 가치 추정(가치산정, 가정 하의 예시). 「공정가치」(K-IFRS 1113 · 자본시장법 공정가액)는 아닙니다."),
         ("평가 전제", (d.get("engagement") or {}).get("premise", "계속기업")),
         ("목적", (d.get("engagement") or {}).get("excel_purpose", "평가 방법 예시·교육(실제 거래·공시용 아님)")),
         *([("평가자", d["engagement"]["evaluator"])] if (d.get("engagement") or {}).get("evaluator") else []),
@@ -136,7 +137,7 @@ def cover(c: Ctx):
         s.text(4 + i, 2, v, "wrap", keep=True, font_color=V4_TEXT, **rule)  # X1 15: the cover reads as a page (exception)
     s.text(16, 1, "현재 선택", "bold", font_color=V4_TEXT, top=1, top_color=V4_LINE)
     s.fx(
-        16, 2, '="시나리오: "&ScenSel&" / SRP: "&TEXT(SRP_Sel,"0.0%")&" / 주당 가치(Gordon): "&TEXT(PerShare,"#,##0")&"원"', "gen"
+        16, 2, '="시나리오: "&ScenSel&" / 규모위험프리미엄: "&TEXT(SRP_Sel,"0.0%")&" / 주당 가치(Gordon): "&TEXT(PerShare,"#,##0")&"원"', "gen"
     )
     s.text(17, 1, "전체 점검", "bold", font_color=V4_TEXT)  # KVI2 R3-10 (1-C 58): the defined name stays MasterCheck
     s.fx(17, 2, "=MasterCheck", "gen", bold=True)
@@ -151,7 +152,7 @@ def cover(c: Ctx):
             18, 2, f"{DS.INPUT_LABEL_LONG} — 입력 데이터 이상" + (f"({why})" if why else "") + ". 위 주당 가치는 보류 전 계산값",
             "wrap", keep=True, font_color=V4_ACCENT_TEXT, bg_color=V4_ACCENT_BG, bold=True,
         )  # fmt: skip
-    s.text(19, 1, "사람이 작성할 칸", "bold", font_color=V4_TEXT, bg_color=V4_BG)
+    s.text(19, 1, "평가자 작성란", "bold", font_color=V4_TEXT, bg_color=V4_BG)
     s.ws.write_blank(19, 2, None, c.book.fmt("label", "gen", bg_color=V4_BG))
     for i, t in enumerate(["평가방법 선택 근거", "주요 가정의 합리성", "평가상 한계", "검토자·검토일"]):
         s.text(20 + i, 1, t, "label", font_color=V4_TEXT2)
@@ -165,10 +166,10 @@ def guide(c: Ctx):
     s.text(1, 1, "모델 안내", "title")
     rows = [
         ("시트 지도 — 본 모델", ""),  # KVI2 X2 item 6: the map in the sheet order (context.SHEETS), two groups
-        ("Cover", "표지: 평가 대상 · 기준일 · 평가 구조 · 현재 선택 · 사람이 작성할 칸"),
-        ("Summary", "요약: 주당가치 · 방법별 범위 · 핵심 가정 · 기업가치 → 주식가치 · 점검을 한 쪽에(모두 다른 시트를 가리키는 수식)"),
+        ("Cover", "표지: 평가 대상 · 기준일 · 평가 구조 · 현재 선택 · 평가자 작성란"),
+        ("Summary", "요약: 1주당 가치 · 방법별 범위 · 핵심 가정 · 영업가치 → 주식가치 · 점검을 한 쪽에(모두 다른 시트를 가리키는 수식)"),
         ("Guide", "이 안내: 시트 지도 · 색 규칙 · 읽는 법 · 서식 키 · 시트별 설명"),
-        ("Inputs", "모든 입력값(파란 글씨·노란 바탕). 출처·기준일·상태(✅/🔸/⚠️) 열. 시나리오·SRP·RONIC 규칙 선택 칸이 맨 위"),
+        ("Inputs", "모든 입력값(파란 글씨 · 노란 바탕). 출처 · 기준일 · 상태(확인/주의/경고) 열. 시나리오 · 규모위험프리미엄 · 신규투자수익률 출발점 선택 칸이 맨 위"),
         (
             "FS_Hist",
             "엔진이 쓴 과거 재무(모회사 별도, 연결 2026-06-30)와 부문 주석, 열마다 DART 접수번호"
@@ -177,80 +178,100 @@ def guide(c: Ctx):
         ),  # KVI2 R6-1a ⑦: the auto draft's basis from meta.fs_div
         (
             "Forecast",
-            "선택한 시나리오의 2H26~2040 예측: 매출·EBIT·D&A·CAPEX·ΔNWC·누진 세금·NOPAT·FCFF. 2032까지 명시, 2033~2040 체감",
+            "선택한 시나리오의 2H26~2040 추정: 매출 · 영업이익 · 감가상각비 · CAPEX · 순운전자본 증가 · 누진 세금 · 세후영업이익 · "
+            "잉여현금흐름. 2032년까지 추정기간, 2033~2040년 수렴 구간",
         ),
-        ("WACC", "피어 베타(원 β → Blume → Hamada 언레버 → 중앙값) → 리레버 → Ke, Kd 규칙(등급·Rf 하한), WACC, R² 경고"),
-        ("DCF", "할인계수(mid-year, 6/30 할인 → 9/30 이월), RONIC, 가치동인 영구가치, EV, 영구가치 비중, 함의 배수, Exit 병행"),
+        (
+            "WACC",
+            "유사회사 베타(원 β → Blume → Hamada 식 Unlevered Beta → 중앙값) → Levered Beta → 자기자본비용, 타인자본비용 규칙"
+            "(등급 · 무위험수익률 하한), 가중평균자본비용(WACC), R² 경고",
+        ),
+        (
+            "DCF",
+            "현가계수(연중 할인, 6/30 할인 → 9/30 이월), 신규투자수익률(RONIC), 영구현금흐름, 영업가치, 영구현금흐름 비중, "
+            "내재 배수, 출구 배수 병행",
+        ),
         (
             "Bridge",
-            "SOTP(모회사 EV + 종속회사 지분 시가 + 순현금·비영업) → 주당 가치. 구조 판단, 연결 교차 확인"
+            "SOTP(모회사 영업가치 + 종속회사 지분 시가 + 순현금 · 비영업자산) → 1주당 가치. 구조 판단, 연결 교차 확인"
             if c.d["meta"]["structure"] == "sotp"
-            else f"{c.d.get('structure_words') or '연결 DCF − 비지배지분'}: EV − 순차입금(리스 포함) + 비영업 − 비지배 → 주당 가치. "
-            "계열사 대여금 표시·토글, 구조 판단",
+            else f"{c.d.get('structure_words') or '연결 DCF − 비지배지분'}: 영업가치 − 순차입금(리스 포함) + 비영업자산 − 비지배지분 → "
+            "1주당 가치. 계열사 대여금 표시 · 선택, 구조 판단",
         ),
-        ("Peers", "피어 배수 4종(LTM), N/M 처리, 사분위(QUARTILE.INC) → 주당 가치"),
-        ("Premium", "시총 백분위와 적용 규칙(방법·이유) → 20일 VWAP × (1+프리미엄) 블록 1주당 범위, 상증법 할증 비교"),
+        ("Peers", "유사회사 배수 4종(LTM), N/M 처리, 사분위(QUARTILE.INC) → 1주당 가치"),
+        (
+            "Premium",
+            "시가총액 백분위와 적용 규칙(방법 · 이유) → 20일 VWAP × (1 + 프리미엄) 블록 1주당 범위, 상속세 및 증여세법 할증 비교",
+        ),
         (
             "Scenarios",
-            f"시나리오 {len(c.d['excel']['scenarios'])} × SRP 3 표(살아 있는 수식, Scen_Calc), 데이터 표 4개(WACC×g, 성장×이익률, MRP×SRP, Rf×SRP — 엑셀 What-If), 역DCF(엔진 값)",
+            f"시나리오 {len(c.d['excel']['scenarios'])} × 규모위험프리미엄 3 표(수식, Scen_Calc), 데이터 표 4개(WACC × g, "
+            "성장 × 이익률, 시장위험프리미엄 × 규모위험프리미엄, 무위험수익률 × 규모위험프리미엄 — 엑셀 What-If), 역DCF(앱 계산값(대조용))",
         ),
-        ("Football", "방법별 주당 범위 그림(수식 셀 참조) + 기준일 종가 선"),
+        ("Football", "방법별 1주당 범위 그림(수식 셀 참조) + 기준일 종가 선"),
         ("시트 지도 — 부록", ""),
         ("Scen_Calc", "Scenarios 표를 계산하는 시나리오별 블록(Forecast와 같은 수식, 시나리오 고정)"),
-        ("Convergence", "수렴 시험(사전 고정 기준): 엔진 기록 판정(1차 판정, 공통 규칙 수정 후 판정)과 살아 있는 모델 재계산"),
-        ("Checks", "항목별 점검과 전체 점검(전부 OK면 OK). INFO는 엔진 대조(입력을 바꾸면 달라지는 것이 정상)"),
-        ("Diagnostics", "신뢰도 진단: 대표값 판정(보류 사유) · 신호등 · 원인 분해 · 감가상각 출처 등 앱 계산 기록(표시만)"),
+        ("Convergence", "수렴 시험(KVI 판정 기준): 현금흐름할인법 1주당 가치가 유사회사 EV/EBITDA 1 ~ 3사분위 안인지 현재 판정 한 줄"),
+        ("Checks", "항목별 점검과 전체 점검(전부 OK면 OK). INFO는 앱 계산값(대조용)과의 대조(입력을 바꾸면 달라지는 것이 정상)"),
+        ("Diagnostics", "신뢰도 진단: 자동 결과 판정(보류 사유) · 신호등 · 원인 분해 · 감가상각비 출처 등 앱 계산값(대조용, 표시만)"),
         *([("Judgements", "확정한 세션의 사람 판단 표(항목 · 선택 · 사유)")] if "Judgements" in c.S else []),
         ("접힌 줄", "Forecast · Scenarios의 보조 표와 아래 「시트별 설명」은 묶어서 접어 두었습니다. 접힌 줄은 제목 옆 + 단추로 펼칩니다"),
         ("", ""),
         (
             "색 규칙",
-            "파란 글씨·노란 바탕 = 입력 / 검정 = 같은 시트 수식 / 초록 = 다른 시트 참조 / 회색 바탕 = 앱 계산값(수식 아님). 아래 「서식 키」",
+            "파란 글씨 · 노란 바탕 = 입력 / 검정 = 같은 시트 수식 / 초록 = 다른 시트 참조 / 회색 바탕 = 앱 계산값(대조용). 아래 「서식 키」",
         ),
-        ("단위", "금액 백만원, 주당 값 원, 비율 %. 열 머리·행 이름에 단위 표시"),
+        ("단위", "금액 백만원, 1주당 값 원, 비율 %. 열 머리 · 행 이름에 단위 표시"),
         (
             "시나리오 선택",
             "Inputs의 '시나리오 선택' 칸에서 "
             + "/".join(c.d["excel"]["scenario_labels"][k] for k in c.d["excel"]["scenarios"])
-            + " 중 고른다(목록). Forecast·DCF·Bridge가 바뀐다",
+            + " 중 고릅니다(목록). Forecast · DCF · Bridge가 바뀝니다.",
         ),
-        ("SRP 선택", "Inputs의 'SRP 선택' 칸에서 0%/1%/2% 중 고른다. 표 전체(3 × 3)는 Scenarios 시트에 항상 같이 나온다"),
+        (
+            "규모위험프리미엄 선택",
+            "Inputs의 「규모위험프리미엄 선택」 칸에서 0% / 1% / 2% 중 고릅니다. 표 전체(3 × 3)는 Scenarios 시트에 항상 같이 나옵니다.",
+        ),
         (
             "점검 결과 읽는 법",
-            "Checks 시트: OK = 통과, ERR = 모델 오류(전체 점검이 ERR), WARN = 주의(표본 수 등), INFO = 엔진 값과의 대조",
+            "Checks 시트: OK = 통과, ERR = 모델 오류(전체 점검이 ERR), WARN = 주의(표본 수 등), INFO = 앱 계산값(대조용)과의 대조",
         ),
         (
             "생성 시 고정",
-            "기간 열 수(명시 끝 연도·체감 연수)는 생성 시 고정. 바꾸려면 평가 설정을 고치고 다시 생성(Checks에 표시)",
+            "기간 열 수(추정기간 마지막 연도 · 수렴 구간 연수)는 생성할 때 고정됩니다. 바꾸려면 평가 설정을 고치고 다시 생성합니다(Checks에 표시).",
         ),
         (
             "데이터 표",
-            "WACC×g, 성장×이익률은 엑셀 데이터 표({=TABLE()})다. 입력 칸(WaccOvr 등)은 Scenarios 시트에 있고 비워 둔다. 계산 옵션이 '데이터 표 제외 자동'이면 F9. 역DCF는 엔진 값",
+            "WACC × g, 성장 × 이익률은 엑셀 데이터 표({=TABLE()})입니다. 데이터 표 입력 칸은 Scenarios 시트에 있고 비워 둡니다. "
+            "계산 옵션이 「데이터 표 제외 자동」이면 F9를 누릅니다. 역DCF는 앱 계산값(대조용)입니다.",
         ),
         (
             "KRX 자료",
-            "종가·시가총액·20일 VWAP·베타 회귀 결과·시총 백분위는 기준일 단일 값·집계값만 넣었다(시세 시계열 없음). 출처 한국거래소 통계정보",
+            "종가 · 시가총액 · 20일 VWAP · 베타 회귀 결과 · 시가총액 백분위는 기준일 단일 값 · 집계값만 넣었습니다(시세 시계열 없음). "
+            "출처: 한국거래소 통계정보",
         ),
         (
-            "Rf 만기 선택",
-            "Inputs의 'Rf 만기 선택' 칸: 5 = 국고채 5년(기본, 사전 고정 결과) / 10 = 국고채 10년. 10이면 모델 전체(Ke·Kd 하한)가 10년 값으로 바뀌고 "
-            "Checks의 'Rf 10년' 대조가 Scenarios G-2(엔진)와 비교한다. 기본 결과를 바꾸지 않고 보려면 Scenarios G-1 데이터 표",
+            "무위험수익률 만기 선택",
+            "Inputs의 「무위험수익률 만기 선택」 칸: 5 = 국고채 5년(기본) / 10 = 국고채 10년. 10이면 모델 전체(자기자본비용 · 타인자본비용 "
+            "하한)가 10년 값으로 바뀌고, Checks의 「무위험수익률 10년」 대조가 Scenarios G-2(앱 계산값(대조용))와 비교합니다. 기본 결과를 "
+            "바꾸지 않고 보려면 Scenarios G-1 데이터 표를 봅니다.",
         ),
         (
-            "외부평가 의견서 참고값",
-            "Forecast 사업계획 검증 옆 달성률 표, Inputs SRP 옆 한공회 인용 표는 스팩 합병 외부평가 의견서 집계(회색, 표시만). 자동 감액·경고 판정 없음",
+            "외부평가의견서 참고값",
+            "Forecast 사업계획 검증 옆 달성률 표, Inputs 규모위험프리미엄 옆 한국공인회계사회 인용 표는 스팩 합병 외부평가의견서 집계"
+            "(회색, 표시만)입니다. 자동 감액 · 경고 판정은 없습니다.",
         ),
     ]
     rows += [  # X1 30: the calculation methods the short Forecast / DCF row names no longer carry (appended: rows only grow)
         (
-            "예측 줄 계산",
-            "(+) 감가상각비(D&A)·(−) CAPEX = 매출 × 과거 3년 평균 비율(자동 초안), (−) 순운전자본 증가 = 늘면 현금 유출, "
-            "(−) 법인세 = 누진 세율. FCFF = NOPAT + D&A − CAPEX − 순운전자본 증가 − 체감 구간 재투자",
+            "추정 줄 계산",
+            "(+) 감가상각비(D&A) · (−) CAPEX = 매출 × 과거 3년 평균 비율(자동 초안), (−) 순운전자본 증가 = 늘면 현금 유출, "
+            "(−) 법인세 = 누진 세율. 잉여현금흐름 = 세후영업이익 + 감가상각비 − CAPEX − 순운전자본 증가 − 수렴 구간 재투자",
         ),
         (
             "DCF 줄 계산",
-            "할인 연수(년): mid-year면 기간 중앙. 할인계수 = (1 + WACC)^−t. 영구가치(Gordon): mid-year면 × (1 + WACC)^0.5. "
-            "기업가치(EV, 평가기준일) = 할인 기준일 EV × (1 + WACC)^(이월 일수 ÷ 365). 영구가치 비중 = 영구가치 현재가치 ÷ EV",
+            "할인 연수(년): 연중 할인이면 기간 중앙. 현가계수 = (1 + WACC)^−t. 영구현금흐름(영구성장모형): 연중 할인이면 × (1 + WACC)^0.5. "
+            "영업가치(평가기준일) = 할인 기준일 영업가치 × (1 + WACC)^(이월 일수 ÷ 365). 영구현금흐름 비중 = 영구현금흐름의 현재가치 ÷ 영업가치",
         ),
     ]
     sheet_names = set(c.S)
@@ -469,6 +490,8 @@ def inputs(c: Ctx):
         ),  # KVI2 R3-10 (1-C 53 · 58): the code stays, words beside it
         name="StructureChoice",
     )
+    # KVI2 W2a item 4: the code stays (Checks compare it with StructureRule); the Korean a person reads, display only
+    s.fx(w.r - 1, 2, f'=IF({a1(w.r - 1, 1)}="sotp",{STRUCT_KO}', "gen")
 
     w.sec("3. 할인율 (공통 장부)")
     w.item(
@@ -480,7 +503,7 @@ def inputs(c: Ctx):
         rt["rf_series"],
         asof,
         rt["rf_status"],
-        "평가 표본 5년 48%·10년 39%(P3) → 5년 기본. 모델이 쓰는 Rf = WACC 시트 'Rf'(Rf 만기 선택)",
+        "평가 표본 5년 48% · 10년 39% → 5년 기본. 모델에 쓰는 무위험수익률은 WACC 시트의 「Rf」 칸입니다(무위험수익률 만기 선택)",
         name="Rf_5Y",
     )
     w.item(
@@ -1233,7 +1256,7 @@ def inputs(c: Ctx):
         )
         w.item(
             "prem_gap",
-            "경고: 회귀 vs 이웃 중앙값 차이 >",
+            "경고 기준: 분위 회귀와 이웃 50건 중앙값 차이",
             pr["gap_warn"],
             "pct",
             "%p",
@@ -1584,7 +1607,9 @@ def _de_table(c: Ctx, s, r):
 
 
 def _pref_table(c: Ctx, s, r):
-    s.text(r, 0, "표 7. 상장 우선주 (시장 주식가치 계산용, 한국거래소 통계정보 기준일 값)", "subtitle")
+    ps = c.d.get("pref_src") or {}  # KVI2 W2a item 7: public mode -> the typed / example price, not KRX
+    pub = any(ps.values())
+    s.text(r, 0, "표 7. 상장 우선주 (시장 주식가치 계산용, " + ("기준일 값)" if pub else "한국거래소 통계정보 기준일 값)"), "subtitle")
     _hdr(s, r + 1, ["종목코드", "종가(원)", "상장주식수", "출처"])
     lp = c.d["shares"]["listed_pref"]
     for i, p in enumerate(lp):
@@ -1592,7 +1617,7 @@ def _pref_table(c: Ctx, s, r):
         s.text(rr, 0, p["code"])
         s.inp(rr, 1, p["close"], "won", krx="preferred close")
         s.inp(rr, 2, p["listed"], "int")
-        s.text(rr, 3, KRX if i == 0 else "")
+        s.text(rr, 3, (ps.get(str(p["code"])) or "") if pub else (KRX if i == 0 else ""))
     r0, r1 = r + 2, r + 1 + len(lp)
     c.range_name("PrefClose", "Inputs", a1(r0, 1), a1(r1, 1))
     c.range_name("PrefListed", "Inputs", a1(r0, 2), a1(r1, 2))
@@ -1908,6 +1933,8 @@ def fs_hist(c: Ctx):
     for i, a in enumerate(accts):
         rr = 7 + i
         s.text(rr, 0, FS_LABELS.get(a, a))
+        if re.fullmatch(r"[A-Za-z_]+", a):
+            s.row_key(rr, f"RowFs_{a}")  # KVI2 W2a item 3: the report reads these rows by name
         s.text(rr, 1, "백만원", "note")  # KVI2 X2 item 8: the unit column (was the account code, e.g. revenue)
         for j, (div, k) in enumerate(cols):
             v = d["fs"][div][k]["values"].get(a)

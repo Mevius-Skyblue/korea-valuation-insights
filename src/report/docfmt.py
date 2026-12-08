@@ -17,7 +17,7 @@ from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor, Twips
 from docx.text.paragraph import Paragraph
 
 # ---------------------------------------------------------------- colours (format F5 / F6)
@@ -324,14 +324,22 @@ def _fixed_widths(tbl, widths: list[float]) -> None:
     if tw is None:
         tw = OxmlElement("w:tblW")
         _put(pr, tw, TBL_ORDER)
-    tw.set(qn("w:w"), str(int(sum(widths) * 567)))
+    # KVI2 W2a item 18: grid, cell and table widths from the same twips (Cm() rounds through EMU and gave a cell 1 twip off
+    # its grid column - 7143 vs 7144 - which Word draws as a white line through the dark head row)
+    tws = [int(round(w * 567)) for w in widths]
+    # a centred table whose width leaves an odd number of twips in the text width sits half a twip off, and Word draws a
+    # white line at a column edge of the dark head row (mid18b: 8505 / 9412) -> at most the text width, even remainder
+    text_tw = Cm(PAGE_W).twips - Cm(MARGIN_L).twips - Cm(MARGIN_R).twips
+    over = max(sum(tws) - text_tw, 0)
+    tws[-1] -= over + (text_tw - sum(tws) + over) % 2
+    tw.set(qn("w:w"), str(sum(tws)))
     tw.set(qn("w:type"), "dxa")
     grid = tbl._tbl.tblGrid
-    for gc, w in zip(grid.findall(qn("w:gridCol")), widths):
-        gc.set(qn("w:w"), str(int(w * 567)))
+    for gc, t in zip(grid.findall(qn("w:gridCol")), tws):
+        gc.set(qn("w:w"), str(t))
     for row in tbl.rows:
-        for c, w in zip(row.cells, widths):
-            c.width = Cm(w)
+        for c, t in zip(row.cells, tws):
+            c.width = Twips(t)
 
 
 def repeat_head(row) -> None:
@@ -401,14 +409,16 @@ def table(doc, cols, rows, widths=None, group=None, actual=(), size: float = 8.5
                 c = c.merge(t.rows[0].cells[j + span - 1])
             _write(c, label, "c", size, bold=True, color="FFFFFF")
             shade(c, GROUP)
-            _cell_borders(c, left=(GROUP, 4), right=(GROUP, 4))  # RP1F item 9: no light seam between dark head cells
+            # KVI2 W2a item 18: no side rules on dark head cells - Word stops a cell's shading short of a side rule, which left
+            # a 1 px light seam (RP1F item 9's head-colour side rules); without them the shaded cells meet (seams 15 -> 0)
+            _cell_borders(c, left=None, right=None)
             j += span
         repeat_head(t.rows[0])
     hr = t.rows[head_rows - 1]
     for j, (h, k) in enumerate(cols):
         _write(hr.cells[j], h, "r" if k == "n" else ("c" if k == "c" else "l"), size, bold=True, color="FFFFFF")
         shade(hr.cells[j], INK)
-        _cell_borders(hr.cells[j], left=(INK, 4), right=(INK, 4))  # RP1F item 9: side rules in the head colour (invisible)
+        _cell_borders(hr.cells[j], left=None, right=None)  # KVI2 W2a item 18: no side rules on head cells (no seam)
     repeat_head(hr)
     for r in rows:
         role = getattr(r, "role", None)
@@ -439,7 +449,9 @@ def table(doc, cols, rows, widths=None, group=None, actual=(), size: float = 8.5
     return t
 
 
-KEEP_ROWS = 12  # a table up to this many rows stays on one page (a longer one breaks, its head row repeats)
+# a table up to this many rows (head rows included, Word's row count) stays on one page (a longer one breaks, its head row
+# repeats). KVI2 W2a item 18: 12 -> 15 (Ⅵ-8 주식가치 table: its last row 「1주당 가치」 went to the next page)
+KEEP_ROWS = 15
 
 
 def keep_prev(doc) -> None:

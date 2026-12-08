@@ -24,7 +24,7 @@ from src import yamlio
 from src.collect.core import ROOT
 from src.db.build import DB_PATH
 from src.pathtext import label
-from src.report.wording import basis_word, structure_words
+from src.report.wording import basis_word, peer_sentence, structure_words
 from src.valuation.assumptions import load_ledger
 from src.workbench.snapdata import seam
 
@@ -74,6 +74,10 @@ def _load_model_data(cfg_path: str, with_engine: bool) -> dict:
     from src.report.engagement import price_source
 
     data["price_src"] = price_source(raw)  # P7-U5 U5-2: public mode -> the user's / example price, not KRX
+    from src.report.engagement import pref_source, price_wait
+
+    data["price_wait"] = price_wait(raw)  # KVI2 W2a item 7: example prices only -> price-derived words masked
+    data["pref_src"] = {str(cd): pref_source(raw, cd) for cd in ((raw.get("shares") or {}).get("listed_pref_codes") or [])}  # config key (mid18: listed_pref is a data key, not in the config)
     from src.valuation.company_dcf import _close, _con
     from src.workbench.public_deploy import p5b_excel_data  # P6-A: P5-B reference aggregates (display only)
 
@@ -803,6 +807,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "debt_reclass": (cfg.get("bridge") or {}).get("debt_reclass") or [],  # P7-B3b mistag.text_rule
         "peer_relax": _relax_note(cfg),  # P7-B5 peer_relax
         "peer_words": _peer_words(cfg, cfg_path, beta_rows, peers, replay),  # KVI2 R6-1b ④ one peer wording
+        "peer_sentence": peer_sentence(cfg),  # KVI2 W2a B5
         "overrides": dict(cfg.get("overrides") or {}),  # P7-C1 workbench confirmed assumptions
         "workbench": cfg.get("workbench"),  # P7-C1 session record (changes table)
         "associates": None  # P7-X2b listed associates at market value

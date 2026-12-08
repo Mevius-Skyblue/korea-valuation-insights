@@ -1,0 +1,1142 @@
+# 공개 축약본(P7-C3): 비공개 저장소 config/display_terms.yaml에서 공개 앱이 읽는 최상위 키만 (banned, banned_words, codes, decided, frozen_codes, phrases, rules, terms, version)
+version: 1
+decided:
+  W1: 2026-12-07 (external valuation opinions, 63 cases)
+  W2a: 2026-12-08 user decisions + Cowork Excel census
+terms:
+- id: T1
+  use: 추정 · 추정기간
+  narrow: ''
+  avoid_text: 예측, 예측 기간
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Forecast · Forecast period
+  meaning: 명시적으로 숫자를 세우는 기간과 그 숫자
+  basis: 추정기간 63/63 · 예측기간 3/63
+- id: T2
+  use: 영업가치
+  narrow: ''
+  avoid_text: 기업가치(DCF 합계 · 브리지 출발 · 배수로 낸 값을 뜻할 때), 홀로 쓴 EV
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Enterprise value (EV)
+  meaning: 잉여현금흐름의 현재가치 합(영구현금흐름 포함). 「영업가치 + 비영업자산 = 기업가치 − 이자부부채 = 주식가치」
+  basis: 영업가치 63/63
+- id: T3
+  use: 영구현금흐름 · 영구현금흐름의 현재가치 · 영구현금흐름 비중
+  narrow: ''
+  avoid_text: 영구가치, 영구가치 현재가치, 영구가치 비중, TV
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Terminal value
+  meaning: 추정기간 뒤 현금흐름의 가치와 그 현재가치 · 영업가치 중 비중
+  basis: 영구현금흐름 63/63 · 의 현재가치 61/63
+- id: T4
+  use: 영구성장모형
+  narrow: ''
+  avoid_text: Gordon, 항상성장모형
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Gordon growth model
+  meaning: 영구현금흐름을 「다음 해 현금흐름 ÷ (WACC − g)」로 구하는 방법
+  basis: 61/63 · Gordon 1/63
+- id: T5
+  use: 현가계수
+  narrow: ''
+  avoid_text: 할인계수
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Discount factor
+  meaning: 1 ÷ (1 + WACC)^t
+  basis: 63/63 · 할인계수 0/63
+- id: T6
+  use: 잉여현금흐름
+  narrow: ''
+  avoid_text: FCFF(한국어 문장 · 줄 이름)
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Free cash flow to firm (FCFF)
+  meaning: 세후영업이익 + 감가상각비 − CAPEX − 순운전자본 증가. 쪽 · 시트 · 절의 첫 언급은 「잉여현금흐름(FCFF)」
+  basis: 63/63 · FCFF 32/63
+- id: T7
+  use: 주식가치
+  narrow: ''
+  avoid_text: 주주가치
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Equity value
+  meaning: 영업가치 − 순차입금 + 비영업자산 − 비지배지분
+  basis: 52/63 · 주주가치 26/63
+- id: T8
+  use: 1주당 가치
+  narrow: 1주당(원)
+  avoid_text: 주당가치, 주당 가치
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Value per share
+  meaning: 주식가치 ÷ 주식 수. 좁은 표 머리는 「1주당(원)」
+  basis: 「1주당 ○○」 63/63
+- id: T9
+  use: 수렴 구간
+  narrow: ''
+  avoid_text: fade, Fade(한국어 판)
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Fade period
+  meaning: 명시 추정기간 뒤 이익률 · 성장률이 영구 값으로 다가가는 구간
+  basis: 공시에 이름 붙은 말 없음
+- id: T10
+  use: 유사회사
+  narrow: ''
+  avoid_text: Peer, 피어(한국어 판)
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Peers
+  meaning: 업종 · 규모가 비슷해 배수 · 베타를 빌려 오는 상장사. 엑셀 시트 이름 `Peers`는 그대로
+  basis: 유사회사 62/63 · Peer 2/63
+- id: T11
+  use: 1주당 가치 · 평가액
+  narrow: ''
+  avoid_text: 내재가치
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Value per share · value
+  meaning: 문맥대로(가정 하의 추정 1주당 가치(예시))
+  basis: 내재가치 1/63
+- id: T12
+  use: 가중평균자본비용(WACC)
+  narrow: WACC
+  avoid_text: 「WACC(가중평균자본비용)」 순서
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: WACC
+  meaning: 쪽 · 시트 · 절마다 첫 언급은 「가중평균자본비용(WACC)」, 뒤는 WACC(좁은 칸은 WACC)
+  basis: 61/63, 반대 순서 0
+- id: T13
+  use: 연중 할인
+  narrow: ''
+  avoid_text: 기중 할인, Mid-year, mid-year(한국어 판)
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: Mid-year convention
+  meaning: 현금흐름이 연중 균등하게 발생한다고 가정해 기간 중간으로 할인. 「기말 할인」은 그대로
+  basis: 연중 42/63 · 기중 23/63
+- id: T14
+  use: 세후영업이익
+  narrow: ''
+  avoid_text: NOPAT(한국어 판)
+  scope:
+  - 화면
+  - 엑셀
+  - 보고서
+  en: NOPAT
+  meaning: 영업이익 − 영업이익에 대한 법인세
+  basis: 63/63 · NOPAT 0/63
+- id: D1
+  use: 규모위험프리미엄
+  narrow: 규모위험
+  avoid_text: SRP, 회사고유위험
+  scope:
+  - 엑셀
+  - 보고서
+  en: Size risk premium (SRP)
+  meaning: 회사 규모가 작아 더하는 자기자본비용 가산(한국공인회계사회 연구 구간)
+  basis: 보고서 RP1 12/8 · 엑셀 W2a 12/8
+- id: D2
+  use: 무위험수익률
+  narrow: ''
+  avoid_text: 무위험이자율, 홀로 쓴 Rf
+  scope:
+  - 엑셀
+  - 보고서
+  en: Risk-free rate (Rf)
+  meaning: 국고채 수익률. 시트 · 절의 첫 언급이나 수식 줄은 「무위험수익률(Rf)」
+  basis: 12/8 결정
+- id: D3
+  use: 시장위험프리미엄
+  narrow: ''
+  avoid_text: 홀로 쓴 MRP
+  scope:
+  - 엑셀
+  - 보고서
+  en: Market risk premium (MRP)
+  meaning: 주식시장 기대수익률 − 무위험수익률. 병기는 「시장위험프리미엄(Rm − Rf)」
+  basis: 12/8 결정
+- id: D4
+  use: 타인자본비용 · 자기자본비용
+  narrow: ''
+  avoid_text: 홀로 쓴 Kd · Ke
+  scope:
+  - 엑셀
+  - 보고서
+  en: Cost of debt (Kd) · cost of equity (Ke)
+  meaning: 병기는 「타인자본비용(Kd)」 · 「자기자본비용(Ke)」, 수식 줄의 기호는 그대로
+  basis: 12/8 결정 ④
+- id: D5
+  use: Unlevered Beta · Levered Beta
+  narrow: ''
+  avoid_text: βu, βL, 무부채 베타, 부채 반영 베타, 언레버, 리레버
+  scope:
+  - 엑셀
+  - 보고서
+  en: Unlevered beta · levered beta
+  meaning: 부채 효과를 뺀 베타와 목표 자본구조로 다시 넣은 베타(수식 줄의 βu · βL은 그대로)
+  basis: 외부평가의견서 관행 · 12/8 결정
+- id: D6
+  use: 수렴 구간
+  narrow: ''
+  avoid_text: 체감, 체감 구간
+  scope:
+  - 엑셀
+  - 보고서
+  en: Fade period
+  meaning: T9와 같음
+  basis: W1 T9 · 12/8 결정
+- id: D7
+  use: 추정기간
+  narrow: ''
+  avoid_text: 명시, 명시 기간, 명시적 추정기간
+  scope:
+  - 엑셀
+  - 보고서
+  en: Forecast period
+  meaning: T1과 같음(「추정기간 마지막 연도」)
+  basis: W1 T1 · 12/8 결정
+- id: D8
+  use: 내재 배수 · 내재 영구성장률
+  narrow: ''
+  avoid_text: 함의
+  scope:
+  - 엑셀
+  - 보고서
+  en: Implied multiple · implied growth
+  meaning: 영구현금흐름이 전제하는 배수 · 출구 배수가 전제하는 영구성장률
+  basis: 12/8 결정
+- id: D9
+  use: 출구 배수
+  narrow: ''
+  avoid_text: Exit, Exit 배수
+  scope:
+  - 엑셀
+  - 보고서
+  en: Exit multiple
+  meaning: 유사회사 EV/EBITDA 중앙값으로 낸 영구현금흐름(참고 방식)
+  basis: 보고서 RP1 12/8
+- id: D10
+  use: 영업가치 → 주식가치
+  narrow: ''
+  avoid_text: 브리지(시트 이름 Bridge는 그대로)
+  scope:
+  - 엑셀
+  - 보고서
+  en: Equity bridge
+  meaning: 영업가치에서 순차입금 · 비영업자산 · 비지배지분을 거쳐 주식가치로 가는 표
+  basis: 12/8 결정
+- id: D11
+  use: 기준값
+  narrow: ''
+  avoid_text: 대표값, 홀로 쓴 대표
+  scope:
+  - 엑셀
+  - 보고서
+  en: Base value
+  meaning: 범위의 가운데 값(하단 · 기준값 · 상단)
+  basis: 보고서 RP1 12/8
+- id: D12
+  use: 하단 · 기준값 · 상단
+  narrow: ''
+  avoid_text: —
+  scope:
+  - 엑셀
+  - 보고서
+  en: Low · base · high
+  meaning: 평가방법별 범위의 세 값
+  basis: 12/8 결정
+- id: D13
+  use: 1주당
+  narrow: 1주당(원)
+  avoid_text: 홀로 쓴 주당
+  scope:
+  - 엑셀
+  - 보고서
+  en: Per share
+  meaning: T8과 같음
+  basis: W1 T8
+- id: D14
+  use: 이자부부채
+  narrow: ''
+  avoid_text: 총차입금(이름만, 값은 같음)
+  scope:
+  - 엑셀
+  - 보고서
+  en: Interest-bearing debt
+  meaning: 차입금 · 사채(리스부채는 따로)
+  basis: 외부평가의견서 「이자부부채 − 현금성자산」
+- id: D15
+  use: 잉여현금흐름 · 영업이익 · 감가상각비 · 순운전자본 증가
+  narrow: ''
+  avoid_text: 홀로 쓴 FCF · EBIT · D&A, ΔNWC
+  scope:
+  - 엑셀
+  - 보고서
+  en: FCFF · EBIT · D&A · increase in NWC
+  meaning: 병기는 「잉여현금흐름(FCFF)」 · 「영업이익(EBIT)」 · 「(+) 감가상각비(D&A)」
+  basis: 12/8 결정
+- id: D16
+  use: 한국공인회계사회 · 시가총액 · 상속세 및 증여세법
+  narrow: ''
+  avoid_text: 한공회, 시총, 상증법
+  scope:
+  - 엑셀
+  - 보고서
+  en: KICPA · market capitalisation · Inheritance and Gift Tax Act
+  meaning: 줄임말 대신 원래 이름
+  basis: 12/8 결정
+- id: D17
+  use: 1사분위 · 중앙값 · 3사분위
+  narrow: ''
+  avoid_text: q25, q50, q75, Q1
+  scope:
+  - 엑셀
+  - 보고서
+  en: Q1 · median · Q3
+  meaning: 분위수
+  basis: 12/8 결정
+- id: D18
+  use: 외부평가의견서
+  narrow: ''
+  avoid_text: 외부평가 의견서
+  scope:
+  - 엑셀
+  - 보고서
+  en: External valuation opinion
+  meaning: 증권신고서 등에 붙는 외부평가기관의 평가의견서(띄어 쓰지 않음)
+  basis: 12/8 결정
+- id: D19
+  use: 앱 계산값(대조용)
+  narrow: 앱 계산값
+  avoid_text: 앱 계산 기록, 앱 대조, 앱 격자
+  scope:
+  - 엑셀
+  en: App value (check)
+  meaning: 엑셀 수식과 대조하려고 넣은 앱 계산 결과(수식 아님)
+  basis: 12/8 결정 ①
+- id: D20
+  use: 평가자 작성란
+  narrow: ''
+  avoid_text: 사람이 작성할 칸, 사람 작성 칸
+  scope:
+  - 엑셀
+  - 보고서
+  en: Reviewer's section
+  meaning: 평가자가 직접 쓰는 칸(보고서 별첨 4)
+  basis: 12/8 결정 C9
+- id: D21
+  use: 재무기준일 · 현금성자산 · 정상 영업이익률
+  narrow: ''
+  avoid_text: 재무 기준일, 현금성 자산, 정상 이익률
+  scope:
+  - 엑셀
+  - 보고서
+  en: Balance-sheet date · cash and equivalents · normal operating margin
+  meaning: 한 꼴로만 씀
+  basis: W2a 항목 16
+rules:
+  excel:
+  - re: (?:[\w.\-]+/)*세션 설정
+    to: 평가 설정
+  - re: '평가 설정 [A-Za-z_][\w.\[\]]*(?:\s*\+\s*1일)?(?: \(D2\))?'
+    to: 평가 설정
+  - re: 평가 설정 \(
+    to: 평가 설정(
+  - re: EXPLICIT_END \(P3-B2 구조\)
+    to: KVI 기본 설정(추정기간 마지막 연도)
+  - re: \s?\((?:stockTotqySttus|otrCprInvstmntSttus)\)
+    to: ''
+  - re: WaccOvr 등
+    to: 데이터 표 입력 칸
+  - re: (?:WaccOvr|GOvr) 칸
+    to: 데이터 표 입력 칸
+  - re: \(config 공통 규칙\)
+    to: (KVI 기본 설정)
+  - re: ·config 경로
+    to: ·평가 설정
+  - re: \(formulas 재계산은 데이터 표 미지원 → 저장된 앱 계산값\)
+    to: (다시 계산하지 않은 파일은 저장된 앱 계산값(대조용)을 보여 줌)
+  - re: \(pandas 선형 보간과 같음\)
+    to: (앱 계산과 같은 선형 보간)
+  - re: consolidated = 영업가치 − 순차입금 \+ 비영업 − 비지배 / sotp = 모회사 DCF \+ 종속회사 지분 시가\.
+    to: 연결 · 일반 = 영업가치 − 순차입금 + 비영업자산 − 비지배지분 / SOTP = 모회사 DCF + 종속회사 지분 시가.
+  - re: 수렴 시험\(미리 정한 기준\)
+    to: 수렴 시험(KVI 판정 기준)
+  - re: '\((?:미리 정한 기준|사전 등록)(?: 5-fold CV)?\)'
+    to: (KVI 판정 기준)
+  - re: 미리 정한 기준 결과 그대로
+    to: KVI 판정 기준
+  - re: 미리 정한 기준 결과
+    to: KVI 판정 기준
+  - re: 수렴 시험의 미리 정한 기준 1차 판정에 쓴 표
+    to: 수렴 시험에 쓴 표
+  - re: \(미리 정한 기준 · \)
+    to: (KVI 판정 기준)
+  - re: 미리 정한 기준
+    to: KVI 판정 기준
+  - re: 공통 평가 규칙
+    to: KVI 기본 설정
+  - re: 공통 규칙\(([^)]*)\)
+    to: KVI 기본 설정(\1)
+  - re: \(공통 규칙, 위 순서\)
+    to: (KVI 기본 설정, 위 순서)
+  - re: 공통 규칙 출발점
+    to: KVI 기본 설정 출발점
+  - re: 공통 규칙
+    to: KVI 기본 설정
+  - re: \s?\(공통 장부\)
+    to: ''
+  - re: \(이 프로젝트\)
+    to: (KVI 집계값)
+  - re: 프로젝트 통계 원칙
+    to: KVI 통계 기준
+  - re: 프로젝트 결정
+    to: KVI 기본 설정
+  - re: 프로젝트 가정
+    to: 평가 가정
+  - re: 프로젝트 문서\.4 \(2026-08~09, 주의\)
+    to: 증권사 보고서 집계(2026-08~09, 주의)
+  - re: \(프로젝트 문서\.4 확인\)
+    to: (증권사 보고서 집계 확인)
+  - re: \(경영권 프리미엄 적용 규칙, 사용자 결정 2026-10-03\)
+    to: (경영권 프리미엄 적용 규칙, KVI 기본 설정)
+  - re: 사용자 결정\(2026-10-03\)
+    to: KVI 기본 설정(2026-10-03)
+  - re: \(사용자 결정·규칙 판정\)
+    to: (평가 설정 · 규칙 판정)
+  - re: \(±2%p 사용자 지시\)
+    to: (±2%p 기준)
+  - re: PC에서 계산한 집계값
+    to: 한국거래소 통계정보로 계산한 집계값
+  - re: PC 앱 계산 집계
+    to: 앱 계산값(대조용) 집계
+  - re: JW와 같은 5개 시점
+    to: 5개 시점
+  - re: \s?— 03 문서 3-2
+    to: ''
+  - re: \(·C3 보고서\)
+    to: ''
+  - re: — 확정 v(\d+)
+    to: — v\1 확정
+  - re: '평가 세션 \d{6}_\d{8}_\d{3} · '
+    to: ''
+  - re: RFHIC 위임
+    to: 최대주주(알에프에이치아이씨) 위임
+  - re: ^RFHIC$
+    to: 알에프에이치아이씨
+  - re: '앱 계산 경고: regression q50 (−?-?[\d.]+%) vs neighbour median (−?-?[\d.]+%) differ by more than 10%p'
+    to: 분위 회귀 중앙값(\1)과 이웃 50건 중앙값(\2)의 차이가 10%p를 넘습니다
+  - re: '앱 계산 경고: 없음'
+    to: '경영권 프리미엄 경고: 없음'
+  - re: 공개판는
+    to: 공개판은
+  - re: 재계산 재계산
+    to: 재계산
+  - re: 앱 계산 구조
+    to: 평가 구조(앱 판정)
+  - re: 앱 계산 기록|앱 계산 결과|앱 계산 격자|앱 계산값 대조|앱 격자|앱 대조
+    to: 앱 계산값
+  - re: 앱 계산(?!값)
+    to: 앱 계산값
+  - re: 앱 계산값(?!\(대조용)
+    to: 앱 계산값(대조용)
+  - re: 앱 계산값\(대조용\)\((?!대조용)
+    to: '앱 계산값(대조용, '
+  - re: 앱 계산값\(대조용\) — 대조용
+    to: 앱 계산값(대조용)
+  - re: 보고서 초안의 \[사람 작성 칸\]
+    to: 보고서 별첨 4 평가자 작성란
+  - re: \(수식 아님\)
+    to: ''
+  - re: 규모위험프리미엄\s?\(SRP\)|회사고유위험\s?\(SRP\)|SRP\s?\(규모위험프리미엄\)
+    to: 규모위험프리미엄
+  - re: 규모위험 프리미엄
+    to: 규모위험프리미엄
+  - re: (?<![A-Za-z_])SRP(?![A-Za-z_])
+    to: 규모위험프리미엄
+    sym: true
+  - re: 회사고유위험
+    to: 규모위험프리미엄
+  - re: 무위험이자율\s?\(Rf\)
+    to: 무위험수익률(Rf)
+  - re: 무위험이자율
+    to: 무위험수익률
+  - re: (?<![(A-Za-z−-])(?<!− )Rf(?![)a-zA-Z_])
+    to: 무위험수익률
+    sym: true
+  - re: 시장위험프리미엄\s?MRP|MRP\s?\(시장위험프리미엄\)
+    to: 시장위험프리미엄
+  - re: (?<![(A-Za-z])MRP(?![)A-Za-z_])
+    to: 시장위험프리미엄
+    sym: true
+  - re: (?<![(A-Za-z])Kd(?![)a-zA-Z_])
+    to: 타인자본비용
+    sym: true
+  - re: (?<![(A-Za-z])Ke(?![)a-zA-Z_])
+    to: 자기자본비용
+    sym: true
+  - re: Hamada 언레버
+    to: Hamada 식 Unlevered Beta
+  - re: 언레버·리레버
+    to: Unlevered · Levered Beta 환산
+  - re: 베타\(리레버\)
+    to: Levered Beta
+  - re: (?<![가-힣])리레버(?![가-힣])
+    to: Levered Beta
+  - re: (?<![가-힣])언레버(?![가-힣])
+    to: Unlevered Beta
+  - re: βu(?!\s*[=×])
+    to: Unlevered Beta
+    sym: true
+  - re: βL(?!\s*[=×])
+    to: Levered Beta
+    sym: true
+  - re: (?<!\()D&A(?!\))
+    to: 감가상각비
+    sym: true
+  - re: (?<![A-Za-z_])FCF(?![A-Za-z_])
+    to: 잉여현금흐름
+    sym: true
+  - re: (?<![(A-Za-z])EBIT(?![DA)a-zA-Z_])
+    to: 영업이익
+    sym: true
+  - re: ΔNWC
+    to: 순운전자본 증가
+    sym: true
+  - re: Exit 배수|Exit\s?\(배수\)
+    to: 출구 배수
+  - re: Exit 영구현금흐름
+    to: 출구 배수 영구현금흐름
+  - re: (?<![A-Za-z_])Exit(?![A-Za-z_])
+    to: 출구 배수
+  - re: 함의 배수
+    to: 내재 배수
+  - re: 함의
+    to: 내재
+  - re: 사분위 q25
+    to: 1사분위
+  - re: 사분위 q75
+    to: 3사분위
+  - re: \[q25, q75\]
+    to: '[1사분위, 3사분위]'
+  - re: (?<![A-Za-z0-9_])q25(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])Q1(?![A-Za-z0-9_])
+    to: 1사분위
+  - re: (?<![A-Za-z0-9_])q50(?![A-Za-z0-9_])
+    to: 중앙값
+  - re: (?<![A-Za-z0-9_])q75(?![A-Za-z0-9_])
+    to: 3사분위
+  - re: 한공회
+    to: 한국공인회계사회
+  - re: 시총
+    to: 시가총액
+  - re: 상증법
+    to: 상속세 및 증여세법
+  - re: 외부평가 의견서
+    to: 외부평가의견서
+  - re: 마지막 명시 연도|명시 마지막 연도|명시 기간 마지막 연도
+    to: 추정기간 마지막 연도
+  - re: 명시 끝 연도
+    to: 추정기간 마지막 연도
+  - re: 명시 → 수렴
+    to: 추정기간 → 수렴 구간
+  - re: 명시·체감 기간|명시 · 체감 기간|명시·체감
+    to: 추정기간 · 수렴 구간
+  - re: 명시 기간|명시 구간
+    to: 추정기간
+  - re: (\d{4})까지 명시
+    to: \1까지 추정기간
+  - re: ~명시 끝
+    to: ~추정기간 끝
+  - re: ~명시 마지막
+    to: ~추정기간 마지막
+  - re: 체감 구간|체감 기간
+    to: 수렴 구간
+  - re: 마지막 체감 연도
+    to: 수렴 구간 마지막 연도
+  - re: 체감 연수
+    to: 수렴 구간 연수
+  - re: (\d{4})~(\d{4}) 체감
+    to: \1~\2 수렴 구간
+  - re: 체감 재투자
+    to: 수렴 구간 재투자
+  - re: 체감 규칙
+    to: 수렴 구간 규칙
+  - re: g로 체감
+    to: g로 수렴
+  - re: 같은 폭으로 체감
+    to: 같은 폭으로 수렴
+  - re: 직선 체감
+    to: 직선으로 수렴
+  - re: 체감
+    to: 수렴
+  - re: 명시(?!적으로 숫자)
+    to: 추정기간
+  - re: 영업가치 → 주식가치\s?\(브리지\)
+    to: 영업가치 → 주식가치
+  - re: 브리지 — 영업가치에서 1주당 가치\(SOTP\)
+    to: 영업가치 → 1주당 가치(SOTP)
+  - re: 브리지 — 영업가치에서 1주당 가치
+    to: 영업가치 → 주식가치 → 1주당 가치
+  - re: (연결|별도) 브리지로 환산
+    to: \1 기준 환산
+  - re: 브리지 항목
+    to: 주식가치 조정 항목
+  - re: 브리지에서
+    to: 주식가치 조정에서
+  - re: 브리지
+    to: 주식가치 조정
+  - re: 자동 초안 대표값 판정\(기록\)
+    to: 자동 결과 판정
+  - re: 대표값 판정
+    to: 자동 결과 판정
+  - re: 대표 시나리오
+    to: 기준 시나리오
+  - re: 대표값
+    to: 기준값
+  - re: (?<![가-힣])대표(?![가-힣])
+    to: 기준값
+  - re: (?<![1가-힣])주당
+    to: 1주당
+  - re: 총차입금
+    to: 이자부부채
+  - re: 재무 기준일
+    to: 재무기준일
+  - re: 현금성 자산
+    to: 현금성자산
+  - re: 정상 이익률
+    to: 정상 영업이익률
+  - re: 같아야 한다(?=[.)\s(]|$)
+    to: 같아야 합니다
+  - re: ([가-힣])한다(?=[.)\s(]|$)
+    to: \1합니다
+  - re: (?<=\s)한다(?=[.)\s(]|$)
+    to: 합니다
+  - re: ([가-힣])된다(?=[.)\s(]|$)
+    to: \1됩니다
+  - re: 않는다(?=[.)\s(]|$)
+    to: 않습니다
+  - re: 넣는다(?=[.)\s(]|$)
+    to: 넣습니다
+  - re: ([가-힣])쓴다(?=[.)\s(]|$)
+    to: \1씁니다
+  - re: (?<![가-힣])쓴다(?=[.)\s(]|$)
+    to: 씁니다
+  - re: 고른다(?=[.)\s(]|$)
+    to: 고릅니다
+  - re: 바뀐다(?=[.)\s(]|$)
+    to: 바뀝니다
+  - re: 나온다(?=[.)\s(]|$)
+    to: 나옵니다
+  - re: 둔다(?=[.)\s(]|$)
+    to: 둡니다
+  - re: 넣었다(?=[.)\s(]|$)
+    to: 넣었습니다
+  - re: 않았다(?=[.)\s(]|$)
+    to: 않았습니다
+  - re: 낮다(?=[.)\s(]|$)
+    to: 낮습니다
+  - re: 있다(?=[.)\s(]|$)
+    to: 있습니다
+  - re: 없다(?=[.)\s(]|$)
+    to: 없습니다
+  - re: \)다\.
+    to: )입니다.
+  - re: 시나리오 4 × SRP 3
+    to: 시나리오 4 × 규모위험프리미엄 3
+  - re: 시나리오 × SRP
+    to: 시나리오 × 규모위험프리미엄
+  - re: 기본·SRP 0%
+    to: 기본·규모위험프리미엄 0%
+  - re: SRP 2%~0% 범위, 기준값 = SRP 0%
+    to: 규모위험프리미엄 2%~0% 범위, 기준값 = 0%
+  - re: Rf 만기 × SRP
+    to: 무위험수익률 만기 × 규모위험프리미엄
+  - re: 10년·인용 SRP는
+    to: 10년·인용 규모위험프리미엄은
+  - re: 규모위험프리미엄 선택\(규모위험프리미엄\)
+    to: 규모위험프리미엄 선택
+  - re: Rf 만기 선택
+    to: 무위험수익률 만기 선택
+  - re: \(Rf (5|10)년
+    to: (무위험수익률 \1년
+  - re: Rf (5|10)년
+    to: 무위험수익률 \1년
+  - re: 마지막 연도 D&A\(매출 × D&A/매출\)
+    to: 마지막 연도 감가상각비(매출 × 감가상각비 ÷ 매출)
+  - re: D&A 반기 ÷ 연간
+    to: 감가상각비 반기 ÷ 연간
+  - re: 반기 D&A가
+    to: 반기 감가상각비가
+  - re: FY D&A
+    to: 연간 감가상각비
+  - re: D&A ÷ 매출
+    to: 감가상각비 ÷ 매출
+  - re: 한계세율\(세후 Kd\)
+    to: 한계세율(세후 타인자본비용)
+  - re: 신용등급 척도 \(Kd 규칙\)
+    to: 신용등급 척도(타인자본비용 규칙)
+  - re: ^세후 타인자본비용\(Kd\)$
+    to: 세후 타인자본비용
+  - re: 다음 해 FCF =
+    to: 다음 해 잉여현금흐름 =
+  - re: FY(\d{4}) EBIT\(정상 = FY\d{4} 매출
+    to: \1년 영업이익(정상 = \1년 매출
+  - re: FY(\d{4}) EBIT\(혼합
+    to: \1년 영업이익(혼합
+  - re: ^Q3$
+    to: 3사분위
+  - re: ^낮음$
+    to: 하단
+  - re: ^높음$
+    to: 상단
+  - re: 막대 = 낮음~높음
+    to: 막대 = 하단~상단
+  - re: 포함 유사회사
+    to: 선정 유사회사
+  - re: Blume → Hamada 선정 유사회사 중앙값, 유사회사 없으면 대체값
+    to: 유사회사 중앙값, 없으면 대체값
+  - re: ^시나리오 × 규모위험프리미엄 — 추정 1주당 가치$
+    to: 시나리오 × 규모위험프리미엄 1주당 가치
+  - re: ^시나리오별 계산 — 시나리오 × 규모위험프리미엄$
+    to: 시나리오 × 규모위험프리미엄 계산
+  - re: 투자 권유 아님\.
+    to: 투자 권유가 아닙니다.
+  - re: 현금성\(유동 금융자산 줄 합계\)
+    to: 현금성자산(유동 금융자산 줄 합계)
+  - re: ^\+ 현금성$
+    to: + 현금성자산
+  - re: (?<!거래)20일 VWAP
+    to: 20거래일 VWAP
+  - re: 9\. 블록 프리미엄 \(프리미엄 DB 집계값만
+    to: 9. 경영권 프리미엄(집계값만
+  - re: 블록 프리미엄
+    to: 경영권 프리미엄
+  - re: 경영권 프리미엄 DB\(주 표본 n=510, 공시 전 20거래일 VWAP 기준\), 사용자 결정
+    to: 경영권 프리미엄 통계(주 표본 510건, 공시 전 20거래일 VWAP 기준)
+  - re: 프리미엄 DB
+    to: 경영권 프리미엄 통계
+  - re: 경영권 경영권 프리미엄
+    to: 경영권 프리미엄
+  - re: 공개 배포 스냅샷은 소수 첫째 자리
+    to: 공개판은 소수 첫째 자리까지 표시합니다
+  - re: 유효성 가드
+    to: 보류 점검
+  - re: SOTP 가드
+    to: SOTP 구조 점검
+  - re: CV 중앙값 손실 개선
+    to: 교차검증(CV) 중앙값 손실 개선
+  - re: CV 개선 ≥ 기준
+    to: 교차검증(CV) 개선 ≥ 기준
+  - re: 맞춘다\.
+    to: 맞춥니다.
+  - re: 정해진다\.
+    to: 정해집니다.
+  - re: 청구권으로 본다
+    to: 청구권으로 봅니다
+  - re: 값이 들어간다\)
+    to: 값이 들어갑니다)
+  - re: 앱 계산값\(대조용, 수식 아님\) — 대조용
+    to: 앱 계산값(대조용, 수식 아님)
+  - re: (기계적|자동) 성분이 있음
+    to: 구조적 성분이 있습니다
+  - re: 범위 안 해 없음
+    to: 범위 안에서 맞출 수 없음
+  - re: 기본값은 과거 3년 평균 그대로
+    to: 기본값은 그대로
+  - re: 이웃 50건
+    to: 가까운 거래 50건
+  - re: \(사람 값\)
+    to: (평가자 입력값)
+  - re: KRX 시세 마지막 적재 거래일
+    to: 한국거래소 시세가 있는 마지막 거래일
+  - re: \(API · 원문 주석\)
+    to: (재무제표 정형 데이터 · 원문 주석)
+  - re: 이자부부채\(API 표준 계정\)
+    to: 이자부부채(DART 재무제표 계정)
+  - re: ^API 줄\(접수번호\)$
+    to: DART 재무제표 줄(접수번호)
+  - re: (?:OpenDART )?등급 API 없음
+    to: DART에 신용등급 자료 없음
+  - re: ^시나리오 파라미터
+    to: 시나리오 입력값
+  - re: 허용 오차 1e-06
+    to: 허용 오차 0.000001
+  - re: (규모위험프리미엄|시장위험프리미엄|타인자본비용|자기자본비용|기준값|중앙값|영업이익|시가총액|추정기간|수렴 구간|잉여현금흐름|앱 계산값\(대조용\))(는|를|와|가(?![가-힣]))
+    to: \1\2
+    particle: true
+  report:
+  - re: 기계적 성분
+    to: 구조적 성분
+  - re: 'SOTP: 별도 재무상태표 ''종속'' 투자 줄\(비영업에서 제외\)'
+    to: 종속기업 투자(비영업자산에서 제외)
+  - re: 'SOTP: 그중 연결 범위 피투자회사 장부가\(출자현황\)'
+    to: 그중 연결 범위 종속회사 장부금액(출자현황)
+  - re: '(?:SOTP: )?합친 줄의 관계기업 몫 = max\(줄 − 장부, 0\)'
+    to: 종속기업투자 중 관계기업 몫
+  - re: '(?:SOTP: )?상장 종속회사 지분 시가 = 보유 주식수 × 종가'
+    to: 상장 종속회사 지분 시가(보유 주식수 × 종가)
+  - re: 'SOTP: 상장 지분 할인율'
+    to: 상장 종속회사 지분 할인율
+  - re: (?<![(A-Za-z])RONIC(?![A-Za-z)])
+    to: 신규투자수익률
+  - re: '(?:SOTP: )?비상장 종속회사 장부가(?!액)'
+    to: 비상장 종속회사 장부금액
+  - re: (?<![A-Za-z_])SRP 선택\s?\(규모위험프리미엄\)
+    to: 규모위험프리미엄 선택
+  - re: \(사람 값\)
+    to: (평가자 입력값)
+  - re: 규모위험프리미엄\s?\(SRP\)|회사고유위험\s?\(SRP\)|SRP\s?\(규모위험프리미엄\)
+    to: 규모위험프리미엄
+  - re: (?<![A-Za-z_])SRP(?![A-Za-z_])|회사고유위험
+    to: 규모위험프리미엄
+  - re: 총차입금\s?\(리스 포함\)|총차입금\s?\(리스부채 포함\)
+    to: 이자부부채(리스부채 포함)
+  - re: 총차입금
+    to: 이자부부채
+  - re: 무부채 베타
+    to: Unlevered Beta
+  - re: 부채 반영 베타
+    to: Levered Beta
+  - re: (?<![A-Za-z_])Exit\s?\(배수\)
+    to: 출구 배수
+  - re: (?<![A-Za-z_])Exit 배수
+    to: 출구 배수
+  - re: (?<![A-Za-z_])Exit(?![A-Za-z_])
+    to: 출구 배수
+  - re: 브리지
+    to: 주식가치 조정
+  - re: 대표값
+    to: 기준값
+  - re: 풋볼필드
+    to: 평가방법별 1주당 가치
+  - re: 명시적 추정기간
+    to: 추정기간
+  - re: 수렴 기간
+    to: 수렴 구간
+  - re: 본 평가인
+    to: 평가자
+  - re: 쓰임
+    to: 사용
+  - re: 했습니다
+    to: 하였습니다
+  - re: 두었습니다
+    to: 설정하였습니다
+  - re: 썼습니다
+    to: 사용하였습니다
+  - re: 감가상각비\s?\(D&A\)
+    to: 감가상각비
+  - re: D&A
+    to: 감가상각비
+  - re: FY(20\d\d)\s?[~～]\s?(?:FY)?(20\d\d)
+    to: \1 ~ \2년
+  - re: FY(20\d\d)\s?→\s?FY(20\d\d)
+    to: \1년 → \2년
+  - re: FY(20\d\d)
+    to: \1년
+  - re: (?<![가-힣A-Za-z(])Kd(?![a-z])(?!\))
+    to: 타인자본비용
+  - re: βu
+    to: Unlevered Beta
+  - re: (?<![(A-Za-z])MRP
+    to: 시장위험프리미엄
+  - re: (?<![(−-])\bRf\b(?!\))
+    to: 무위험수익률
+  - re: 무위험이자율
+    to: 무위험수익률
+  - re: 한공회
+    to: 한국공인회계사회
+  - re: 영구성장률\s?g(?![A-Za-z])
+    to: 영구성장률
+  - re: (?<![A-Za-z가-힣])g(?= \d)
+    to: 영구성장률
+  - re: 마지막 명시 연도|명시 마지막 연도|명시 기간 마지막 연도
+    to: 추정기간 마지막 연도
+  - re: 명시\s?→\s?수렴
+    to: 추정기간 → 수렴 구간
+  - re: 명시·체감 기간|명시 · 체감 기간
+    to: 추정기간 · 수렴 구간
+  - re: 명시 기간|명시 구간
+    to: 추정기간
+  - re: 수렴 규칙\(A\)
+    to: 수렴 구간 규칙
+  - re: (?<!구간 )수렴 규칙
+    to: 수렴 구간 규칙
+  - re: 에서 뺌(?=$|[),])
+    to: 에서 제외
+  - re: 장부금액를
+    to: 장부금액을
+  - re: 투자 줄은 빼고 바꿔 넣었습니다
+    to: 투자 장부금액을 차감하였습니다
+  - re: PC에서 계산한 집계값\. 시점별 시가총액은 공개판에 표시하지 않음
+    to: 한국거래소 통계정보로 계산한 집계값. 시점별 시가총액은 한국거래소 이용 조건에 따라 싣지 않음
+  - re: \(포함 유사회사\)
+    to: (선정 유사회사)
+  - re: (?<!1)주당\(원\)
+    to: 1주당 가치(원)
+  - re: 범위 안 해 없음
+    to: 범위 안에서 맞출 수 없음
+  - re: 재무 기준일
+    to: 재무기준일
+  - re: 현금성 자산
+    to: 현금성자산
+  - re: 정상 이익률
+    to: 정상 영업이익률
+phrases:
+  excel:
+  - - 기계적 가치산정 결과
+    - 자동 계산 결과
+  - - 살아 있는 수식
+    - 수식
+  - - 살아 있는 모델
+    - 수식 모델
+  - - '살아 있는 '
+    - ''
+  - - 기계적 경로
+    - 기본 경로
+  - - 기계적 성분
+    - 구조적 성분
+  - - '기계적 '
+    - '자동 '
+  - - '(가치동인: '
+    - (
+  - - Gordon(가치동인)
+    - Gordon
+  - - 가치동인 영구가치
+    - 영구가치
+  - - 가치동인 영구현금흐름
+    - 영구현금흐름
+  - - 가치동인
+    - ''
+  - - 엔진 값
+    - 앱 계산값
+  - - 엔진값
+    - 앱 계산값
+  - - 엔진 대조
+    - 앱 계산값 대조
+  - - 엔진 기록
+    - 앱 계산 기록
+  - - 엔진이 쓴
+    - 앱 계산에 쓴
+  - - 엔진 결과
+    - 앱 계산 결과
+  - - 엔진 계산
+    - 앱 계산
+  - - 엔진은
+    - 앱 계산은
+  - - 엔진과
+    - 앱 계산과
+  - - 엔진의
+    - 앱 계산의
+  - - 엔진
+    - 앱 계산
+  - - ⚠️
+    - 경고
+  - - ⚠
+    - 경고
+  - - 🔸
+    - 주의
+  - - ✅
+    - 확인
+  - - ★
+    - ●
+  - - ️
+    - ''
+  - - cost_of_debt.method rating_curve
+    - 등급 곡선 방식
+  - - common_rules.beta.warn_r2_median_below
+    - 공통 규칙(베타 R² 경고 기준)
+  - - company_dcf.peer_metrics
+    - Peer 지표 계산
+  - - company_dcf.discount_rate
+    - 할인율 계산
+  - - company_dcf.
+    - ''
+  - - predict.mktcap_percentile
+    - 시총 백분위 계산
+  - - predict.premium_range
+    - 프리미엄 범위 계산
+  - - predict.adoption
+    - 회귀 채택 판정
+  - - predict.GAP_WARN
+    - 차이 경고 기준
+  - - peer_p3.classify
+    - 공통 분류 규칙
+  - - peer_p3 규칙
+    - 공통 분류 규칙
+  - - peer_p3
+    - 공통 분류 규칙
+  - - common_rules
+    - 공통 규칙
+  - - rf_dcf2.value
+    - RF 앱 계산값
+  - - (mktcap_fix 보정 적용)
+    - (시가총액 보정 적용)
+  - - (CB3Y_BBBm)
+    - (회사채 3년 BBB-)
+  - - (CB3Y_AAm)
+    - (회사채 3년 AA-)
+  - - CLAUDE.md 통계 원칙
+    - 프로젝트 통계 원칙
+  - - 접수번호 위 history
+    - 접수번호 이력
+  - - config 수정
+    - 평가 설정 수정
+  - - DB fs_dna(P1 파서)
+    - DB 감가상각 표(원문 파서)
+  - - fs_dna
+    - 감가상각 표
+  - - fs_std
+    - 표준 재무
+  - - fs_raw
+    - 원문 재무
+  - - corp_master
+    - 회사 목록
+  - - NI parent <- net income (NCI 0)
+    - 지배 순이익 ← 당기순이익(비지배 0)
+  - - rou_depreciation
+    - 사용권자산 상각
+  - - dep_rou
+    - 사용권자산 상각
+  - - 'amort '
+    - '무형자산 상각 '
+  - - βu 출처 peer
+    - βu 출처 Peer
+  - - '(시나리오 v2, '
+    - (
+  - - 등급(tier)
+    - 등급
+  - - core+extended
+    - 핵심 + 확장
+  - - 종류 building만
+    - 종류 「건물」만
+  - - 토지 land는
+    - 토지는
+  - - (building)
+    - (건물)
+codes:
+  cash_like: 현금성
+  non_operating: 비영업
+  nonop_assoc: 관계기업(비영업)
+  sub_inv: 종속기업 투자
+  building: 건물
+  land: 토지
+  core: 핵심
+  extended: 확장
+  reference: 참고
+frozen_codes:
+- consolidated
+- sotp
+- neighbours
+- regression
+- band_table
+- rule_market
+- rule_top_band
+- warning
+- cv_adopted
+- cv_not_adopted
+banned_words:
+  report:
+  - 쓰임
+  - 대표값
+  - 풋볼필드
+  - 브리지
+  - Exit
+  - 본 평가인
+  - 했습니다
+  - 두었습니다
+  - 수렴 기간
+  - 명시적 추정기간
+  - SRP
+  - 회사고유위험
+  - 총차입금
+  - 무부채 베타
+banned:
+  report:
+  - 이웃 ?50건
+  - 서식 7120
+  - 완화 \d단계
+  - otrCpr
+  - \+09:00
+  - \{=TABLE
+  - 수식이 (그대로 )?살아
+  - 명시 마지막
+  - (?<![가-힣A-Za-z(])Kd(?![a-z])(?!\))
+  - βu
+  - (?<![(A-Za-z])MRP
+  - D&A
+  - FY20\d\d
+  - \d억(?!원)
+  - (?<![(−-])\bRf\b(?!\))
+  - Hamada
+  - Blume
+  - 설정 출처
+  - 요건 3-[23]
+  - 재무 기준일
+  - 현금성 자산
+  - 정상 이익률
+  excel:
+  - SRP
+  - 회사고유위험
+  - 무위험이자율
+  - 총차입금
+  - 체감
+  - 명시(?!적으로 숫자)
+  - 함의
+  - \bExit\b
+  - 브리지
+  - 대표값|(?<![가-힣])대표(?![가-힣])
+  - (?<![1가-힣])주당
+  - 언레버|리레버
+  - β[uL](?!\s*[=×])
+  - (?<![(A-Za-z])MRP(?![)])
+  - (?<![(A-Za-z−-])Rf(?![)a-z])
+  - (?<![(A-Za-z])K[de](?![)a-z])
+  - (?<!\()D&A(?!\))
+  - \bFCF\b
+  - (?<![(A-Za-z])EBIT(?![DA)])
+  - ΔNWC
+  - 한공회
+  - 시총
+  - 상증법
+  - \bq\d\d\b|\bQ1\b
+  - 외부평가 의견서
+  - outputs/|config|WaccOvr|GOvr|otrCpr|stockTotqy|neighbours?|regression|rule_|consolidated|\bsotp\b|formulas 재계산|pandas
+  - 프로젝트|사용자 (결정|지시)|사전 등록|JW와 같은|RFHIC|03 문서|확정 v\d|평가 세션 \d|PC에서 계산|미리 정한 기준|공통 (평가 )?규칙|공통 장부|1차 판정|공통 규칙 수정
+  - 앱 대조|앱 격자|앱 계산 구조
+  - '[가-힣](한다|된다|는다|쓴다|바뀐다|나온다|넣었다|둔다)(?=[.)\s]|$)'
+  - (맞춘|정해진|들어간)다(?=[.)\s]|$)|청구권으로 본다
+  - 아님\.?$
+  - 공개판는|재계산 재계산|[가-힣]\(\)

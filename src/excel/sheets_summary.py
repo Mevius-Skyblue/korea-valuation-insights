@@ -51,6 +51,7 @@ BRIDGE_ROWS = [
     ("ps", "주당 가치(Gordon)", "원"),
 ]
 INDENT = ("sot_listed", "sot_unl", "sot_rem")
+NETDEBT_NOTE = "순차입금 = 이자부부채 + 리스부채 − 현금성자산(보고서 Ⅵ-8과 같은 값)"
 
 
 def _named(c: Ctx, nm: str) -> bool:
@@ -139,7 +140,8 @@ def summary(c: Ctx):
         if key not in bv:
             continue
         kind = {"원": "won", "주": "int"}.get(unit, "mn")
-        rr = row(lab, unit, f"=Bridge!{a1(bv[key], 2, True)}", kind, "Bridge", bold=key in ("equity", "ps"),
+        note = NETDEBT_NOTE if key == "netdebt" else "Bridge"  # KVI2 W2a item 15: what the net debt holds, as the report
+        rr = row(lab, unit, f"=Bridge!{a1(bv[key], 2, True)}", kind, note, bold=key in ("equity", "ps"),
                  indent=key in INDENT)  # fmt: skip
         if key == "equity":
             s.style_row(rr, "total")

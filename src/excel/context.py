@@ -83,6 +83,7 @@ def sheets_for(d: dict) -> list[tuple[str, str]]:
 
 def make_ctx(path, d: dict, cached: dict | None = None) -> Ctx:
     bk = Book(path, cached)
+    bk.price_mask = bool(d.get("price_wait"))  # KVI2 W2a item 7
     c = Ctx(bk, d)
     for nm, tab in sheets_for(d):
         c.S[nm] = bk.sheet(nm, tab)
