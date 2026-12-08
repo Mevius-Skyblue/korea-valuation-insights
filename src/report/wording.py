@@ -24,11 +24,11 @@ from src.workbench.display import ko  # KVI2 W1: the Korean edition's term table
 # and the engine reconciliation read them); the report sentence says what they mean.
 PREM_METHOD = {"regression": "분위 회귀", "neighbours": "이웃 50건", "band_table": "시총 백분위 구간표"}
 PREM_REASON = {
-    "rule_market": "KOSPI 상장 회사라 이웃 50건을 씁니다",
-    "rule_top_band": "KOSDAQ 시총 백분위 상위 구간이라 이웃 50건을 씁니다",
-    "warning": "회귀와 이웃 50건의 차이가 커서 이웃 50건을 씁니다",
-    "cv_adopted": "조건부 회귀가 사전 기준을 넘어 회귀를 씁니다",
-    "cv_not_adopted": "조건부 회귀가 사전 기준을 넘지 못해 시총 백분위 구간표를 씁니다",
+    "rule_market": "KOSPI 상장 회사에 적용하는 규칙",
+    "rule_top_band": "KOSDAQ 시총 백분위 상위 구간에 적용하는 규칙",
+    "warning": "회귀와 이웃 50건의 차이가 큰 경우의 규칙",
+    "cv_adopted": "조건부 회귀가 사전 기준을 넘은 경우의 규칙",
+    "cv_not_adopted": "조건부 회귀가 사전 기준을 넘지 못한 경우의 규칙",
 }
 
 
@@ -234,12 +234,52 @@ def report_plain(text):
     return t
 
 
+# KVI2 RP1 (config/rp1.yaml style.terms_report_only): the 12/8 term decisions in the REPORT only (the Excel and the screens
+# keep their words until W2), plus words the report never writes (banned_report_words). Applied after report_plain to every
+# report text, also to the Excel cell texts the report copies. Longest first; no new word contains an old one (idempotent).
+REPORT_TERMS = [
+    (re.compile(r"(?<![A-Za-z_])SRP 선택\s?\(규모위험프리미엄\)"), "규모위험프리미엄 선택"),  # RP1 item 20: no echo
+    (re.compile(r"\(사람 값\)"), "(평가자 입력값)"),
+    (re.compile(r"규모위험프리미엄\s?\(SRP\)|회사고유위험\s?\(SRP\)|SRP\s?\(규모위험프리미엄\)"), "규모위험프리미엄"),
+    (re.compile(r"(?<![A-Za-z_])SRP(?![A-Za-z_])|회사고유위험"), "규모위험프리미엄"),
+    (re.compile(r"총차입금\s?\(리스 포함\)|총차입금\s?\(리스부채 포함\)"), "이자부부채(리스부채 포함)"),
+    (re.compile(r"총차입금"), "이자부부채"),
+    (re.compile(r"무부채 베타"), "Unlevered Beta"),
+    (re.compile(r"부채 반영 베타"), "Levered Beta"),
+    (re.compile(r"(?<![A-Za-z_])Exit\s?\(배수\)"), "출구 배수"),
+    (re.compile(r"(?<![A-Za-z_])Exit 배수"), "출구 배수"),
+    (re.compile(r"(?<![A-Za-z_])Exit(?![A-Za-z_])"), "출구 배수"),
+    (re.compile(r"브리지"), "주식가치 조정"),
+    (re.compile(r"대표값"), "기준값"),
+    (re.compile(r"풋볼필드"), "평가방법별 1주당 가치"),
+    (re.compile(r"명시적 추정기간"), "추정기간"),
+    (re.compile(r"수렴 기간"), "수렴 구간"),
+    (re.compile(r"본 평가인"), "평가자"),
+    (re.compile(r"쓰임"), "사용"),
+    (re.compile(r"했습니다"), "하였습니다"),
+    (re.compile(r"두었습니다"), "설정하였습니다"),
+    (re.compile(r"썼습니다"), "사용하였습니다"),
+]
+REPORT_BANNED = ["쓰임", "대표값", "풋볼필드", "브리지", "Exit", "본 평가인", "했습니다", "두었습니다", "수렴 기간",
+                 "명시적 추정기간", "SRP", "회사고유위험", "총차입금", "무부채 베타"]  # fmt: skip
+
+
+def report_terms(text):
+    """KVI2 RP1: the report-only words (REPORT_TERMS) on one text. Non-text passes."""
+    if not isinstance(text, str) or not text:
+        return text
+    for pat, rep in REPORT_TERMS:
+        text = pat.sub(rep, text)
+    return text
+
+
 # ---------------------------------------------------------------- KVI2 W1 notation (report · 1-page summary)
 # docs/glossary_ko.md section 6, items 17 · 19: Korean report periods and dates. A period label
 # 2H26E · 2027E · 2025A · 1H25A -> 2026년 하반기 · 2027년 · 2025년 · 2025년 상반기 (a bare year 2032 stays); a date
 # 2026-09-30 -> 2026년 9월 30일 in sentences, 2026.09.30 in tables; a file name (_2026-09-30.xlsx) stays
 PERIOD = re.compile(r"(?<![A-Za-z0-9])(?:([12])H(\d{2}|20\d{2})[AE]?|(20\d{2})[AE])(?![A-Za-z0-9])")
 DATE = re.compile(r"(?<![\w/.-])(\d{4})-(\d{2})-(\d{2})(?![\d])")
+
 
 def period_ko(s: str) -> str:
     """「2H26E」 -> 「2026년 하반기」, 「2027E」 -> 「2027년」, 「1H25A」 -> 「2025년 상반기」 (any other text unchanged)."""
@@ -341,7 +381,10 @@ def screen_record(summ: dict | None, cfg: dict | None) -> dict:
     """KVI2 R6-1b: the peer-selection record a screen reads - the draft's record (cfg.peer_screen: short, pass_2digit,
     affiliate lists) with the run summary's copy on top (src/pipeline/run keeps only relax_step and levels there, so the
     summary alone never says 「Peer 부족」). One source for every screen."""
-    return {**((cfg or {}).get("peer_screen") or {}), **{k: v for k, v in ((summ or {}).get("peer_screen") or {}).items() if v is not None}}
+    return {
+        **((cfg or {}).get("peer_screen") or {}),
+        **{k: v for k, v in ((summ or {}).get("peer_screen") or {}).items() if v is not None},
+    }
 
 
 def peer_words(ps: dict | None, kept: int, both: int | None, own_ksic: str = "", lang: str = "ko") -> str:
