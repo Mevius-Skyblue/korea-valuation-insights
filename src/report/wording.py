@@ -22,13 +22,21 @@ from src.workbench.display import ko  # KVI2 W1: the Korean edition's term table
 # ---------------------------------------------------------------- engine codes read back from the Excel model
 # predict.premium_range method / reason (src/premium/predict.choose_method). The Excel cells keep the codes (formulas
 # and the engine reconciliation read them); the report sentence says what they mean.
-PREM_METHOD = {"regression": "분위 회귀", "neighbours": "이웃 50건", "band_table": "시총 백분위 구간표"}
+# KVI2 RP1F item 4: the meaning as src/premium/predict.py computes it (report words; the screen's words are W2) -
+#   neighbours  the 50 deals nearest by market-cap percentile (same market first): their q25 / q50 / q75
+#   regression  quantile regression of the premium on the market-cap percentile
+#   band_table  the market's 20-point market-cap percentile band: its q25 / q50 / q75
+PREM_METHOD = {
+    "regression": "시가총액 백분위에 대한 분위 회귀 추정값",
+    "neighbours": "시가총액 백분위가 가까운 거래 50건의 분위수",
+    "band_table": "같은 시장 시가총액 백분위 구간(20%p 간격)의 분위수",
+}
 PREM_REASON = {
-    "rule_market": "KOSPI 상장 회사에 적용하는 규칙",
-    "rule_top_band": "KOSDAQ 시총 백분위 상위 구간에 적용하는 규칙",
-    "warning": "회귀와 이웃 50건의 차이가 큰 경우의 규칙",
-    "cv_adopted": "조건부 회귀가 사전 기준을 넘은 경우의 규칙",
-    "cv_not_adopted": "조건부 회귀가 사전 기준을 넘지 못한 경우의 규칙",
+    "rule_market": "평가대상회사가 KOSPI 상장 회사인 경우의 규칙",
+    "rule_top_band": "KOSDAQ 시가총액 백분위 상위 구간(80 이상)인 경우의 규칙",
+    "warning": "분위 회귀 추정값과 가까운 거래 50건의 중앙값 차이가 큰 경우의 규칙",
+    "cv_adopted": "분위 회귀가 미리 정한 개선 기준을 넘은 경우의 규칙",
+    "cv_not_adopted": "분위 회귀가 미리 정한 개선 기준을 넘지 못한 경우의 규칙",
 }
 
 
@@ -238,6 +246,14 @@ def report_plain(text):
 # keep their words until W2), plus words the report never writes (banned_report_words). Applied after report_plain to every
 # report text, also to the Excel cell texts the report copies. Longest first; no new word contains an old one (idempotent).
 REPORT_TERMS = [
+    # KVI2 RP1F: the SOTP bridge rows of the Excel (label with its formula) in report words (the Excel keeps its labels)
+    (re.compile(r"SOTP: 별도 재무상태표 '종속' 투자 줄\(비영업에서 제외\)"), "종속기업 투자(비영업자산에서 제외)"),
+    (re.compile(r"SOTP: 그중 연결 범위 피투자회사 장부가\(출자현황\)"), "그중 연결 범위 종속회사 장부금액(출자현황)"),
+    (re.compile(r"(?:SOTP: )?합친 줄의 관계기업 몫 = max\(줄 − 장부, 0\)"), "종속기업투자 중 관계기업 몫"),
+    (re.compile(r"(?:SOTP: )?상장 종속회사 지분 시가 = 보유 주식수 × 종가"), "상장 종속회사 지분 시가(보유 주식수 × 종가)"),
+    (re.compile(r"SOTP: 상장 지분 할인율"), "상장 종속회사 지분 할인율"),
+    (re.compile(r"(?<![(A-Za-z])RONIC(?![A-Za-z)])"), "신규투자수익률"),  # the pair 「신규투자수익률(RONIC)」 stays
+    (re.compile(r"(?:SOTP: )?비상장 종속회사 장부가(?!액)"), "비상장 종속회사 장부금액"),
     (re.compile(r"(?<![A-Za-z_])SRP 선택\s?\(규모위험프리미엄\)"), "규모위험프리미엄 선택"),  # RP1 item 20: no echo
     (re.compile(r"\(사람 값\)"), "(평가자 입력값)"),
     (re.compile(r"규모위험프리미엄\s?\(SRP\)|회사고유위험\s?\(SRP\)|SRP\s?\(규모위험프리미엄\)"), "규모위험프리미엄"),
@@ -259,6 +275,38 @@ REPORT_TERMS = [
     (re.compile(r"했습니다"), "하였습니다"),
     (re.compile(r"두었습니다"), "설정하였습니다"),
     (re.compile(r"썼습니다"), "사용하였습니다"),
+    # KVI2 RP1F item 6 / 10 (config/rp1.yaml rp1f.banned_regex): abbreviations and engine words of the judgement lists
+    # and Excel labels the report copies, in report words. The paired forms 「타인자본비용(Kd)」 · 「무위험수익률(Rf)」 ·
+    # 「시장위험프리미엄(Rm − Rf)」 · 「시장위험프리미엄(MRP)」 are left as they are (look-arounds = the banned rules')
+    (re.compile(r"감가상각비\s?\(D&A\)"), "감가상각비"),
+    (re.compile(r"D&A"), "감가상각비"),
+    (re.compile(r"FY(20\d\d)\s?[~～]\s?(?:FY)?(20\d\d)"), r"\1 ~ \2년"),
+    (re.compile(r"FY(20\d\d)\s?→\s?FY(20\d\d)"), r"\1년 → \2년"),
+    (re.compile(r"FY(20\d\d)"), r"\1년"),
+    (re.compile(r"(?<![가-힣A-Za-z(])Kd(?![a-z])(?!\))"), "타인자본비용"),
+    (re.compile(r"βu"), "Unlevered Beta"),
+    (re.compile(r"(?<![(A-Za-z])MRP"), "시장위험프리미엄"),
+    (re.compile(r"(?<![(−-])\bRf\b(?!\))"), "무위험수익률"),
+    (re.compile(r"무위험이자율"), "무위험수익률"),
+    (re.compile(r"한공회"), "한국공인회계사회"),
+    (re.compile(r"영구성장률\s?g(?![A-Za-z])"), "영구성장률"),
+    (re.compile(r"(?<![A-Za-z가-힣])g(?= \d)"), "영구성장률"),
+    (re.compile(r"마지막 명시 연도|명시 마지막 연도|명시 기간 마지막 연도"), "추정기간 마지막 연도"),
+    (re.compile(r"명시\s?→\s?수렴"), "추정기간 → 수렴 구간"),
+    (re.compile(r"명시·체감 기간|명시 · 체감 기간"), "추정기간 · 수렴 구간"),
+    (re.compile(r"명시 기간|명시 구간"), "추정기간"),
+    (re.compile(r"수렴 규칙\(A\)"), "수렴 구간 규칙"),
+    (re.compile(r"에서 뺌(?=$|[),])"), "에서 제외"),
+    # KVI2 RP1F item 12 (fresh-context review): Excel labels and notes the report copies, in report words
+    (re.compile(r"장부금액를"), "장부금액을"),
+    (re.compile(r"투자 줄은 빼고 바꿔 넣었습니다"), "투자 장부금액을 차감하였습니다"),
+    (
+        re.compile(r"PC에서 계산한 집계값\. 시점별 시가총액은 공개판에 표시하지 않음"),
+        "한국거래소 통계정보로 계산한 집계값. 시점별 시가총액은 한국거래소 이용 조건에 따라 싣지 않음",
+    ),
+    (re.compile(r"\(포함 유사회사\)"), "(선정 유사회사)"),
+    (re.compile(r"(?<!1)주당\(원\)"), "1주당 가치(원)"),
+    (re.compile(r"범위 안 해 없음"), "범위 안에서 맞출 수 없음"),
 ]
 REPORT_BANNED = ["쓰임", "대표값", "풋볼필드", "브리지", "Exit", "본 평가인", "했습니다", "두었습니다", "수렴 기간",
                  "명시적 추정기간", "SRP", "회사고유위험", "총차입금", "무부채 베타"]  # fmt: skip

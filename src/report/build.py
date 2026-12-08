@@ -39,7 +39,6 @@ MEMO_KEY = {
 }
 FORBIDDEN = ["매수", "매도", "목표주가", "저평가", "고평가", "상승 여력", "상승여력", "투자의견", "추천", "목표 주가"]
 TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?")
-PREREG = ["1386d1d", "19b03c4", "370efdb", "bf5211c", "7e14f06"]
 CHECK_KO = {"OK": "통과", "WARN": "주의", "ERR": "오류", "INFO": "엔진 대조", "DIFF": "차이"}  # KVI2 R3-10 (1-C 55)
 NO_VALUE = "—"  # config/rp1.yaml format F3: a missing value
 PAREN_FMTS = {"won", "num0", "mn", "int", "pct0", "pct1", "pct2", "pct3", "x", "x1", "x2", "b2", "beta", "f3", "days",
@@ -50,6 +49,37 @@ def _pct_step(v: float) -> str:
     """A sensitivity step in %p: whole numbers without a decimal (2%p), others with one (0.5%p)."""
     a = abs(v) * 100
     return f"{a:.0f}" if abs(a - round(a)) < 1e-6 else f"{a:.1f}"
+
+
+MINUS = "−"  # U+2212, the minus sign of a negative amount written in a sentence
+
+
+def _sentence(v, fmt: str) -> str | None:
+    """KVI2 RP1F (config/rp1.yaml rp1f.hold_display.sentence_format): number forms for sentences - table brackets
+    (1,234) never stand in prose.
+        won_s   a signed amount            −17,319원 · 81,452원
+        mn_s    a signed million-won amount −48,335 (the sentence adds 백만원)
+        ps      a per-share value          81,452원 · 0 이하(계산값 −17,319원)   (11/28 decision: 「0 이하」 + the value)
+        dwon    a difference in won        13,616원 감소 · 7,930원 증가 · 0원
+        dwon_v  the same as a predicate    13,616원 감소합니다 · 7,930원 증가합니다 · 기본과 같습니다
+        dpct    a difference in %          16.7% 낮음 · 4.2% 높음 · 0.0%
+    None for every other format (the table forms below)."""
+    if fmt == "won_s":
+        return (MINUS if v < 0 and round(abs(v)) else "") + f"{abs(v):,.0f}원"
+    if fmt == "mn_s":  # a signed amount in million won (the sentence adds 「백만원」)
+        return (MINUS if v < 0 and round(abs(v)) else "") + f"{abs(v):,.0f}"
+    if fmt == "ps":
+        return f"{v:,.0f}원" if v > 0 and round(v) else "0 이하(계산값 " + _sentence(v, "won_s") + ")"
+    if fmt == "dwon":
+        a = f"{abs(v):,.0f}원"
+        return a if not round(abs(v)) else a + (" 감소" if v < 0 else " 증가")
+    if fmt == "dwon_v":  # the same difference as the predicate of a sentence (no 「0원합니다」)
+        a = f"{abs(v):,.0f}원"
+        return "기본과 같습니다" if not round(abs(v)) else a + (" 감소합니다" if v < 0 else " 증가합니다")
+    if fmt == "dpct":
+        a = f"{abs(v) * 100:.1f}%"
+        return a if a == "0.0%" else a + (" 낮음" if v < 0 else " 높음")
+    return None
 
 
 def fmtv(v, fmt: str) -> str:
@@ -66,6 +96,9 @@ def fmtv(v, fmt: str) -> str:
         return f"{abs(v) * 100:.1f}%p"
     if fmt == "year":
         return f"{v:.0f}"
+    s = _sentence(v, fmt)
+    if s is not None:
+        return s
     a = abs(v)
     body = {
         "won": f"{a:,.0f}",
@@ -83,7 +116,7 @@ def fmtv(v, fmt: str) -> str:
         "beta": f"{a:.3f}",
         "f3": f"{a:.3f}",
         "days": f"{a:.1f}",
-        "day0": f"{a:.0f}일",
+        "day0": f"{a:,.0f}일",
         "yr1": f"{a:.1f}년",
     }[fmt]
     if v < 0 and fmt in PAREN_FMTS and body.strip("0.,%배일") != "":
@@ -244,7 +277,10 @@ class Doc:
         self.d.add_heading(self.w(text), level=level)
 
     def p(self, text, size=None, bold=None, color=None, align=None, before=None, after=None):
-        return docfmt.para(self.d, self.w(text), size=size, bold=bold, color=color, align=align, before=before, after=after)
+        out = docfmt.para(self.d, self.w(text), size=size, bold=bold, color=color, align=align, before=before, after=after)
+        if "다음과 같습니다" in out.text:  # RP1F item 9: a lead sentence stays on the page of what it introduces
+            out.paragraph_format.keep_with_next = True
+        return out
 
     def b(self, text, head=None, size=None):
         """A bullet; with `head` the style rule 「명사구 — 문장」 (head in bold)."""
@@ -259,8 +295,11 @@ class Doc:
         return docfmt.para(self.d, f"(단위: {text})", size=7.5, color=docfmt.NOTE, align="right", after=1)
 
     def src(self, text: str):
-        """「(출처: …)」 under a table (format F3)."""
-        return docfmt.para(self.d, self.w(text), size=7.5, color=docfmt.NOTE, before=2, after=8)
+        """「(출처: …)」 under a table (format F3). RP1F item 9: never split over two pages (with the last row kept with it,
+        the source line stays on the page of the table's last row)."""
+        out = docfmt.para(self.d, self.w(text), size=7.5, color=docfmt.NOTE, before=2, after=8)
+        out.paragraph_format.keep_together = True
+        return out
 
     def note(self, text: str):
         return docfmt.para(self.d, self.w(text), size=8, color=docfmt.NOTE, after=6)
@@ -313,12 +352,6 @@ class Doc:
         docfmt.para(self.d, "", size=4, after=6)
 
 
-def git_record(h: str) -> str:
-    r = subprocess.run(["git", "log", "-1", "--format=%h %cI %s", h], capture_output=True, text=True, cwd=ROOT, encoding="utf-8")
-    return r.stdout.strip()  # full first line of the commit message (no cut inside a word)
-
-
-P7B_PREREG = "ed17691"  # P7-B pre-registration (auto drafts)
 WITHHELD = "공개판: 경영권 프리미엄 집계는 한국거래소 서면 확인 뒤 공개(블록 1주당 가격은 PC 모드에서 계산)"
 PRICE_WAIT = "주가 입력 시 표시"  # KVI2 R3-10 (1-C 52): same words as the screen (app/wb/model.PRICE_WAIT)
 

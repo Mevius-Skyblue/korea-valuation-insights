@@ -401,12 +401,14 @@ def table(doc, cols, rows, widths=None, group=None, actual=(), size: float = 8.5
                 c = c.merge(t.rows[0].cells[j + span - 1])
             _write(c, label, "c", size, bold=True, color="FFFFFF")
             shade(c, GROUP)
+            _cell_borders(c, left=(GROUP, 4), right=(GROUP, 4))  # RP1F item 9: no light seam between dark head cells
             j += span
         repeat_head(t.rows[0])
     hr = t.rows[head_rows - 1]
     for j, (h, k) in enumerate(cols):
         _write(hr.cells[j], h, "r" if k == "n" else ("c" if k == "c" else "l"), size, bold=True, color="FFFFFF")
         shade(hr.cells[j], INK)
+        _cell_borders(hr.cells[j], left=(INK, 4), right=(INK, 4))  # RP1F item 9: side rules in the head colour (invisible)
     repeat_head(hr)
     for r in rows:
         role = getattr(r, "role", None)
@@ -552,8 +554,9 @@ def toc(doc, entries: list[tuple[str, str, str]]) -> None:
     _fixed_widths(t, [1.8, TEXT_W - 1.8])
 
 
-def headline(doc, label: str, big: str, right_top: str, right_sub: str) -> None:
-    """Ⅰ's large per-share figure (left) and its range (right), no borders."""
+def headline(doc, label: str, big: str, right_top: str, right_sub: str, big_sub: str = "") -> None:
+    """Ⅰ's large per-share figure (left) and its range (right), no borders. KVI2 RP1F: big_sub = a small line right under
+    the large figure (a held company: 「계산값 … · 자동 결과 보류(사유: …)」)."""
     t = doc.add_table(rows=1, cols=2)
     _no_borders(t)
     _cell_margins(t, 0.0)
@@ -561,6 +564,9 @@ def headline(doc, label: str, big: str, right_top: str, right_sub: str) -> None:
     _write(left, label, "l", 8, color=NOTE)
     p = left.add_paragraph()
     _font(p.add_run(big), size=24, bold=True, color=INK)
+    if big_sub:
+        p = left.add_paragraph()
+        _font(p.add_run(big_sub), size=8, bold=True, color=INK)
     _write(right, right_top, "l", 10.5, color=INK)
     p = right.add_paragraph()
     _font(p.add_run(right_sub), size=8, color=NOTE)

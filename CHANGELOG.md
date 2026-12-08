@@ -7,7 +7,8 @@
 - 보고서 초안을 공시된 외부평가의견서의 목차와 모양으로 다시 짰습니다: 표지 · 목차 → Ⅰ 평가결과 요약 → Ⅱ 평가의 개요 → Ⅲ 정보의 원천 → Ⅳ 평가대상회사의 개요 → Ⅴ 평가방법 → Ⅵ 수익가치의 산정(현금흐름할인법) → Ⅶ 상대가치에 의한 검토 → Ⅷ 민감도 분석 → Ⅸ 종합의견 → Ⅹ 평가의 한계 → 별첨 1~4. 흩어져 있던 사람 작성 칸 6개는 별첨 4 「평가자 작성란」 한 곳에 모았습니다.
 - 표는 숫자 오른쪽 · 글자 왼쪽 정렬, 음수 괄호, 값 없음 「—」, 표 위 단위 · 표 아래 출처, 쪽을 넘으면 머리줄 반복으로 맞추고, 쪽마다 머리글과 가운데 쪽 번호를 넣었습니다. Ⅰ에는 결론 1주당 가치와 범위, 핵심 수치 5칸, 평가방법별 1주당 가치 표, 조건이 맞을 때만 나오는 주요 사항(평가방법 간 일관성 · 비영업자산 비중 · 이익률 하락과 잉여현금흐름)을 둡니다.
 - 공개판에서 주가를 입력하지 않으면 시세가 들어간 값(우선주 시가 차감 등)은 숫자 대신 「시세 입력 필요」로 적습니다. 보고서의 모든 숫자는 지금처럼 엑셀 모델의 칸에서 옮기며, 엑셀에 없는 숫자(연도별 영업이익률, 내재 배수 등)는 넣지 않았습니다.
-- The report draft now follows the table of contents and layout of Korean external valuation opinions (summary, overview, sources, company, methods, DCF, peer multiples, sensitivity, conclusion, limitations, four annexes), with the six analyst boxes gathered in one annex.
+- 보고서에 남아 있던 내부 말(설정 · 서식 번호 · 계산 규칙 이름)과 풀지 않은 약어를 보고서 말로 바꾸고, 문장 속 음수는 괄호 대신 「13,616원 감소」 · 「−48,335백만원」처럼 씁니다. 주식가치가 0 이하인 회사는 큰 글씨에 「0 이하」와 계산값 · 보류 사유를 함께 적습니다. 별첨 3은 가이드라인 점검표 · 엑셀 점검 결과 · 자동 진단 요약 몇 문장으로 줄이고 나머지 점검 기록은 엑셀 모델 시트를 가리킵니다. 제목만 쪽 끝에 남거나 출처 줄이 표와 다른 쪽으로 넘어가지 않게 맞췄습니다.
+- The report draft now follows the table of contents and layout of Korean external valuation opinions (summary, overview, sources, company, methods, DCF, peer multiples, sensitivity, conclusion, limitations, four annexes), with the six analyst boxes gathered in one annex; internal terms and bracketed negatives in sentences are gone, and a company whose equity value is zero or less shows "zero or less" with the computed value and the hold reason.
 - 값 변화: 없음. 엑셀 모델(바이트 그대로), 1주당 가치 · 판정(통과 108 · 보류 50 · 제외 32) · 검증 수치 · 화면 · 1쪽 요약은 그대로이고, 바뀐 것은 보고서 초안의 구성과 서식뿐입니다.
 
 ## 2.7.0 — 2026-12-08 · 감가상각비 추출 정정

@@ -15,17 +15,15 @@ import re
 from datetime import date
 from pathlib import Path
 
+from docx.oxml.ns import qn
+
 from src.report import docfmt
 from src.report.build import (
     CHECK_KO,
-    FORBIDDEN,
     MEMO_KEY,
-    P7B_PREREG,
-    PREREG,
     PRICE_WAIT,
     WITHHELD,
     _srp_cite_summary,
-    git_record,
 )
 from src.report.docfmt import Row
 from src.report.josa import J
@@ -67,7 +65,7 @@ GUIDE = {  # 별첨 4: the guide line of each person-written box (MEMO_KEY order
 }
 ASSUMPTIONS = [  # 별첨 1 (mock-up page 13, the sentences as they are)
     "평가결과는 평가기준일 현재, 본 보고서에 기술한 목적에 한하여 유효합니다.",
-    "공시 자료(DART) · 금리(한국은행 ECOS) · 업종 통계(한국거래소)는 신뢰할 수 있는 원천에서 입수하였으나, 그 정확성과 완전성을 "
+    "공시 자료(DART) · 금리(한국은행 ECOS) · 시세 집계(한국거래소)는 신뢰할 수 있는 원천에서 입수하였으나, 그 정확성과 완전성을 "
     "검증하는 절차는 수행하지 않았습니다.",
     "추정은 정해진 규칙에 따른 것이며, 미래의 실적이 추정과 일치함을 보증하지 않습니다. 추정과 실제 결과 사이에는 중요한 차이가 "
     "발생할 수 있습니다.",
@@ -136,6 +134,8 @@ class Ctx:
         self.hold_reasons = (
             [r[0][0].strip().replace("사유: ", "") for r in m.rng("DiagGuardTable")[1:] if r[0][0]] if self.hold else []
         )
+        b = self.grid[self.bi][0][0]
+        self.nonpos = not self.inp_hold and _num(b) and round(b) <= 0  # RP1F: a per-share value of 0 or less
         self.pref = _num(self.v("PrefIssued")) and self.v("PrefIssued") > 0
         sub = cfg["nci"]["subsidiary"]["name"] if self.cap else ""
         self.struct = (
@@ -233,10 +233,19 @@ class Ctx:
             return self.f("추가 검토가 필요한 항목 {n}개가 남아 있습니다(별첨 2).", n=self.L(str(self.n_review)))
         return self.L("추가 검토 항목은 이 모델 구조에서 자동으로 계산하지 않았습니다(별첨 2).")
 
+    def op_cash(self):
+        """The DiagSensTable row of the operating-cash alternative (customer funds) with a positive amount, or None."""
+        op = next((r for r in self.rows_of("DiagSensTable") if str(r[0][0]).startswith("영업용 현금")), None)
+        return op if op and _num(op[1][0]) and op[1][0] > 0 else None
+
+    def hold_words(self) -> str:
+        """「자동 결과 보류(사유: …)」 (RP1F item 8), registered."""
+        return self.L("자동 결과 보류" + (f"(사유: {'; '.join(self.hold_reasons)})" if self.hold_reasons else ""))
+
     def price_line(self) -> str:
         """The price kind (cover notice, Ⅰ and Ⅹ)."""
         if self.wait:
-            return self.L("시세는 예시 입력값이며 실제 종가가 아닙니다. 시세에 기반한 값은 시세를 입력하면 표시합니다.")
+            return self.L("시세는 실제 종가가 아닌 예시 입력값이며, 시세가 필요한 값은 「시세 입력 필요」로 표시하였습니다.")
         if self.psrc is None:
             return self.L("시세는 한국거래소 통계정보의 평가기준일 값입니다.")
         return self.L(
@@ -326,7 +335,7 @@ def cover(C: Ctx) -> None:
             ("평가기준일", C.dk(C.asof)),
             ("재무 기준일", C.dk(C.bs) + L(f" ({C.kind}, {C.basis})")),
             ("보고서 작성일", C.dk(today)),
-            ("작성", "Korea Valuation Insights (자동 계산 초안)"),
+            ("작성", "Korea Valuation Insights(KVI) 자동 계산 초안"),
         ],
         widths=(4.2, 9.0),
     )
@@ -380,19 +389,31 @@ def _wide(row) -> bool:
 
 
 def summary(C: Ctx) -> None:
-    from src.workbench.display import INPUT_BAND, INPUT_LABEL_LONG
+    from src.workbench.display import INPUT_LABEL_LONG
 
     D, L = C.D, C.L
     heading(C, 0)
     lo, hi = C.grid_lo_hi()
-    big = L(INPUT_LABEL_LONG) if C.inp_hold else C.c(C.base_ps(), "won")
+    # RP1F item 8 (config/rp1.yaml rp1f.hold_display): a non-positive value is 「0 이하」 with the value under it; a held
+    # company says so right under the large figure; the range in the sentence form (no table brackets)
+    big_sub = ""
+    if C.inp_hold:
+        big = L(INPUT_LABEL_LONG)
+    elif C.nonpos:
+        big = L("0 이하")
+        big_sub = C.f("계산값 {v}", v=C.c(C.base_ps(), "won_s"))
+    else:
+        big = C.c(C.base_ps(), "won")
+    if C.hold:
+        big_sub += (L(" · ") if big_sub else "") + C.hold_words()
     D.paired = set()
     docfmt.headline(
         D.d,
         D.w(C.L("1주당 가치 (현금흐름할인법, 기본 시나리오)")),
         big,
-        D.w(C.f("범위 {lo} ~ {hi}", lo=C.c(lo, "won"), hi=C.c(hi, "won"))),
+        D.w(C.f("범위 {lo} ~ {hi}", lo=C.c(lo, "won_s"), hi=C.c(hi, "won_s"))),
         D.w(C.f("비관 ~ 낙관 시나리오 × 규모위험프리미엄 {a} ~ {b}", a=C.c(C.srp[0], "pct2"), b=C.c(C.srp[-1], "pct2"))),
+        D.w(big_sub),
     )
     docfmt.para(D.d, "", size=4, after=4)
     fade_end = C.fc.head(C.fc.fade[-1]) if C.fc.fade else None
@@ -404,20 +425,30 @@ def summary(C: Ctx) -> None:
             (D.w("주식가치", cell=True), C.n("Equity", "mn"), "백만원"),
             (D.w("가중평균자본비용(WACC)", cell=True), C.n("WaccCalc", "pct2"), "기본 시나리오"),
             ("영구성장률", C.n("GEff", "pct1"), term),
-            ("영구현금흐름 비중", C.n("TVShare", "pct1"), "영업가치 대비"),
+            (
+                "영구현금흐름 비중",
+                C.L("N/M") if not (_num(C.v("EV_930")) and C.v("EV_930") > 0) else C.n("TVShare", "pct1"),
+                "영업가치 대비",
+            ),
         ],
     )
     if C.inp_hold:
-        D.note(L(INPUT_BAND + ". 아래 장의 현금흐름할인법 숫자는 보류 전 계산값입니다(원문 재무상태표 확인 필요)."))
+        D.note(
+            L(
+                "입력 데이터 이상으로 아래 장의 현금흐름할인법 숫자는 틀릴 수 있는 보류 전 계산값이며, 원문 재무상태표를 "
+                "확인할 필요가 있습니다."
+            )
+        )  # fmt: skip (RP1F: report sentence, the screen band words stay)
     if C.hold:
-        D.note(L("자동 결과 보류 — 사유: " + "; ".join(C.hold_reasons) + ". 아래 숫자는 참고용 계산값입니다(별첨 3)."))
+        D.note(L("아래 장의 현금흐름할인법 숫자는 참고용 계산값이며, 보류 사유와 확인할 항목은 별첨 2에 있습니다."))
 
     small(C, "평가방법별 1주당 가치")
+    held = C.hold or C.nonpos
     rows = [
         Row(
             [L("현금흐름할인법"), L("—") if C.inp_hold else C.c(lo, "num0"),
              L(INPUT_LABEL_LONG) if C.inp_hold else C.c(C.base_ps(), "num0"), L("—") if C.inp_hold else C.c(hi, "num0"),
-             L("결론에 반영")],
+             L("보류(참고용 계산값)") if held else L("결론에 반영")],
             role="result",
         )
     ]  # fmt: skip
@@ -436,8 +467,9 @@ def summary(C: Ctx) -> None:
         widths=[5.6, 2.2, 2.2, 2.2, 4.4],
         note_cols=(4,),
         src=C.f("(출처: DART 사업보고서 · 반기보고서, 한국은행 ECOS, KVI 분석) 기준값은 현금흐름할인법의 경우 기본 시나리오 · "
-                "규모위험프리미엄 {s}, 상대가치의 경우 유사회사 배수의 중앙값이며, 하단 · 상단은 각각 비관 · 낙관 시나리오(현금흐름할인법)와 "
-                "1사분위 · 3사분위(상대가치)입니다.", s=C.c(C.srp[0], "pct2")),
+                "규모위험프리미엄 {s}, 상대가치의 경우 유사회사 배수의 중앙값이며, 하단 · 상단은 시나리오와 규모위험프리미엄({s} ~ {t}) "
+                "조합의 최저 · 최고값(현금흐름할인법)과 1사분위 · 3사분위(상대가치)입니다.", s=C.c(C.srp[0], "pct2"),
+                t=C.c(C.srp[-1], "pct2")),
     )  # fmt: skip
 
     small(C, "평가결과 관련 주요 사항")
@@ -456,7 +488,7 @@ def consistency(C: Ctx):
     if not ev or not _num(ev[8][0]) or not _num(b[0]) or ev[8][0] == 0 or C.inp_hold:
         return None
     gap = abs(b[0] / ev[8][0] - 1)
-    return C.c(b, "won"), C.c(ev[8], "won"), C.R.derived(gap, "pct1", [b[1], ev[8][1]])
+    return C.c(b, "ps"), C.c(ev[8], "ps"), C.R.derived(gap, "pct1", [b[1], ev[8][1]])
 
 
 def _comp(C: Ctx) -> dict:
@@ -471,11 +503,31 @@ def _comp(C: Ctx) -> dict:
     return out if {"cash", "nonop", "debt", "ev"} <= set(out) else {}
 
 
+def src_under(C: Ctx, text: str) -> None:
+    """A source line written after Doc.tbl / Doc.kv already closed the table (RP1F page check): the blank spacer paragraph
+    those put after a table has no keep_with_next, so Word kept the last row with the spacer and moved the source line
+    alone to the next page. The spacer goes; the source line follows the table's last row directly."""
+    body = C.D.d.element.body
+    kids = [el for el in body if el.tag != qn("w:sectPr")]
+    if len(kids) >= 2 and kids[-1].tag == qn("w:p") and not "".join(kids[-1].itertext()).strip() and kids[-2].tag == qn("w:tbl"):
+        body.remove(kids[-1])
+    C.D.src(text)
+
+
 def _neg_fcf_years(C: Ctx) -> list[str]:
     r = C.fc.row("잉여현금흐름", prefix=True)
     if not r:
         return []
     return [C.fc.head(c) for c in C.fc.explicit if _num(C.fc.get(r, c)[0]) and C.fc.get(r, c)[0] < 0]
+
+
+def _periods(C: Ctx, labels: list[str], cell: bool = False) -> str:
+    """Period labels for a sentence: three or more running periods as 「first ~ last」, otherwise joined with 「 · 」."""
+    heads = [C.fc.head(c) for c in C.fc.explicit]
+    idx = [heads.index(x) for x in labels if x in heads]
+    if len(labels) >= 3 and len(idx) == len(labels) and idx == list(range(idx[0], idx[0] + len(idx))):
+        return C.D.w(labels[0], cell=cell) + " ~ " + C.D.w(labels[-1], cell=cell)
+    return " · ".join(C.D.w(y, cell=cell) for y in labels)
 
 
 def _margin_drop(C: Ctx) -> bool:
@@ -519,11 +571,7 @@ def key_points(C: Ctx) -> list[tuple[str, str]]:
             first = C.L("추정 마지막 해의 영업이익률이 첫해보다 낮아지는 것으로 가정하였고")
         cap = (C.f(", CAPEX는 매출액의 {r}(최근 3년 평균)를 적용하였습니다", r=C.n("CapexRatio", "pct1"))
                if C.has("CapexRatio") and not C.cap else "")  # fmt: skip
-        tail = (
-            C.f(". 이에 따라 {y} 잉여현금흐름이 음수입니다(Ⅵ-3 · 4).", y=C.L(" · ".join(C.D.w(y) for y in neg)))
-            if neg
-            else C.L("(Ⅵ-3 · 4).")
-        )
+        tail = C.f(". 이에 따라 {y} 잉여현금흐름이 음수입니다(Ⅵ-3 · 4).", y=C.L(_periods(C, neg))) if neg else C.L("(Ⅵ-3 · 4).")
         if not cap:  # without the CAPEX clause the margin clause ends the sentence
             first = first.replace("가정하였고", "가정하였습니다")
         out.append(("영업이익률 하락 및 CAPEX 가정" if cap else "영업이익률 하락 가정", first + cap + tail))
@@ -549,8 +597,8 @@ def assumption_lines(C: Ctx) -> list[str]:
     if dtg and C.has("SRP_Cite"):
         out.append(C.f("할인율은 무위험수익률 국고채 {t}년 · 규모위험프리미엄 {s}를 기준으로 하였습니다. 실무에서 주로 사용하는 국고채 10년을 "
                        "적용하면 {a}, 외부평가의견서 인용 수준의 규모위험프리미엄({c})을 적용하면 {b}입니다(Ⅵ-6).",
-                       t=C.n("RfTenor", "int"), s=C.c(C.srp[0], "pct2"), a=C.c(dtg[1][0], "won"), c=C.n("SRP_Cite", "pct2"),
-                       b=C.c(dtg[0][-1], "won")))  # fmt: skip
+                       t=C.n("RfTenor", "int"), s=C.c(C.srp[0], "pct2"), a=C.c(dtg[1][0], "ps"), c=C.n("SRP_Cite", "pct2"),
+                       b=C.c(dtg[0][-1], "ps")))  # fmt: skip
     if C.pref:
         out.append(C.f("우선주(발행 {p}주에서 자기주식 {t}주를 뺀 주식)를 보통주와 동일한 권리로 보아 유통주식수에 포함하였습니다(Ⅵ-8).",
                        p=C.n("PrefIssued", "int"), t=C.n("PrefTreasury", "int")))  # fmt: skip
@@ -585,11 +633,20 @@ def overview(C: Ctx) -> None:
     price = C.ex_label or (C.psrc if C.psrc else "한국거래소 통계정보(평가기준일 값)")
     D.kv(
         [
-            ("가치 기준", L("1주당 가치 추정(가치산정, 가정 하의 예시). K-IFRS 1113 · 자본시장법의 '공정가치(공정가액)'가 아님")),
+            (
+                "가치 기준",
+                L("1주당 가치 추정(가치산정, 가정 하의 예시)이며, K-IFRS 1113 및 자본시장법상의 공정가치(공정가액)가 아닙니다."),
+            ),
             ("평가 전제", L(eng["premise"])),
             ("평가 구조", L(C.struct)),
             ("시세 입력", L(price)),
-            ("작성 방식", L("엑셀 모델(수식이 살아 있는 모델)의 계산값을 자동으로 옮긴 초안. 판단 문단은 별첨 4 평가자 작성란")),
+            (
+                "작성 방식",
+                L(
+                    "가정을 바꾸면 1주당 가치까지 다시 계산되는 엑셀 모델의 계산값을 자동으로 옮긴 초안이며, 판단 문단은 "
+                    "별첨 4 평가자 작성란에 작성합니다."
+                ),
+            ),
             ("하지 않은 것", L("감사 · 실사 · 자산 소유권 확인, 경영진 면담")),
         ]
     )
@@ -613,8 +670,7 @@ def sources(C: Ctx) -> None:
         [L("베타 회귀 · 시가총액 백분위"), L("한국거래소 통계정보(평가기준일 집계)"), C.dk(C.asof, table=True)],
         [L("유사회사 재무"), L("DART 정기보고서"), C.dk(C.bs, table=True)],
         [L("외부평가의견서 관행"), L("KVI 외부평가의견서 집계(무위험수익률 만기 · 규모위험프리미엄 인용 · 스팩 합병 추정 달성률)"), "—"],
-        [L("경영권 프리미엄"), L("KVI 경영권 프리미엄 DB(KIND 서식 71207 · 71209, 주 표본 n=510) 집계값" if C.has("Block_q1")
-                                 else WITHHELD), "—"],
+        [L("경영권 프리미엄"), L("경영권 프리미엄 통계(KIND 공시 집계, 510건)" if C.has("Block_q1") else WITHHELD), "—"],
         [L("엑셀 모델"), L(C.xlsx.name), C.dk(C.asof, table=True)],
     ]  # fmt: skip
     D.tbl([("자료", "t"), ("원천", "t"), ("기준일", "t")], rows, widths=[3.6, 10.6, 2.4],
@@ -694,18 +750,16 @@ def company(C: Ctx) -> None:
     if C.tgt.get("induty_code"):
         rows.append(("업종", L(f"한국표준산업분류 {C.tgt['induty_code']}")))
     acc = facts.get("acc_mt")
-    struct_src = facts.get("structure_source")
-    rows.append(("결산월 · 재무 기준", L((f"{acc}월 · " if acc else "") + f"{C.basis}재무제표"
-                                     + (f" ({struct_src})" if struct_src else ""))))  # fmt: skip
+    rows.append(("결산월 · 재무 기준", L((f"{acc}월 · " if acc else "") + f"{C.basis}재무제표")))
     if C.has("CommonIssued"):
         sh = C.f("보통주 {a}주 · 우선주 {b}주 · 자기주식 보통주 {c}주 · 우선주 {d}주", a=C.n("CommonIssued", "int"),
                  b=C.n("PrefIssued", "int"), c=C.n("CommonTreasury", "int"), d=C.n("PrefTreasury", "int"))  # fmt: skip
         rows.append((C.L(f"주식 수 ({date_ko(C.bs, table=True)})"), sh))
+    more, rcepts = fact_rows(C)
+    rows += more
     rows.append(("주요 사업", L("사업보고서 「사업의 내용」 참조")))
     D.kv(rows)
-    for line in company_facts(C):
-        D.b(line)
-    D.src(C.L(f"(출처: DART 사업보고서 · {C.kind})"))
+    src_under(C, C.L(f"(출처: DART 사업보고서 · {C.kind}" + (", 접수번호 " + ", ".join(rcepts) if rcepts else "") + ")"))
 
     section(C, 3, 2)
     history(C)
@@ -713,33 +767,59 @@ def company(C: Ctx) -> None:
     recent_shares(C)
 
 
-def company_facts(C: Ctx) -> list[str]:
-    return [C.L(EMOJI.sub("", x)).strip() for x in _facts(C)]
+def rating_sentence(rating: str, source: str) -> str:
+    """RP1F: a hand-written rating note of a config (JW: 「나이스신용평가 2026-04-27 기업신용평가(반기보고서 …). 이전 BBB+(한신평
+    2025-04)」) as a report sentence - receipt number named, short names and dates written out."""
+    src = source.replace("한신평", "한국신용평가")
+    src = re.sub(r"(\d{4})-(\d{2})-(\d{2})", lambda m: f"{m[1]}년 {int(m[2])}월 {int(m[3])}일", src)
+    src = re.sub(r"(\d{4})-(\d{2})(?!\d)", lambda m: f"{m[1]}년 {int(m[2])}월", src)
+    src = re.sub(r"\((반기보고서|사업보고서|분기보고서) (\d{14})\)", r", \1 접수번호 \2", src)
+    main, _, prev = src.partition(". 이전 ")
+    out = f"신용등급은 {rating}({main.strip().rstrip('.')})"
+    if prev:
+        grade, _, where = prev.strip().rstrip(".").partition("(")
+        out += f"이며, 이전 등급은 {grade.strip()}" + (f"({where}" if where else "")
+    return out + "입니다."
 
 
-def _facts(C: Ctx) -> list[str]:
+def fact_rows(C: Ctx) -> tuple[list, list[str]]:
+    """RP1F item 2: the facts no other chapter has, as rows of the 일반 사항 table read from structured values (the
+    company config) - 보고부문 and 상장 종속회사; the receipt numbers go to the source line. Facts written elsewhere
+    (preferred shares Ⅵ-8 · Ⅹ, credit rating and cost of debt Ⅵ-6, filings after the balance-sheet date Ⅳ-3, peers Ⅵ-6)
+    are not repeated. RF (its own hand-built model): its two segments and its listed subsidiary from the RF config."""
     L = C.L
     if C.cap:
         sub = C.cfg["nci"]["subsidiary"]
-        return [
-            L(f"{C.market} 상장. 연결 보고부문 2개: 모회사(패키지 사업)와 종속회사 {sub['name']}(KOSDAQ 474610, 상장) — 2026 "
-              "반기보고서 주석 1 · 31(20260814001631)"),
-            C.f("모회사 지분율 {s}, 위임 포함 의결권 {v} → 사실상 지배(연결)", s=C.n("Stake", "pct1"),
-                v=C.R.num(sub["voting_with_proxy"], "pct1", "config:nci.subsidiary.voting_with_proxy", "config")),
-            L("2026년 주식 사건: 주주배정 유상증자 납입(2026-06-26), 무상증자 1:1(신주 상장 2026-08-18), 자기주식 소각(2026-09-11) — "
-              "무상증자결정 20260710000266, 주식소각결정 20260908900177"),
+        rows = [
+            ("보고부문", L(f"2개 부문 — 모회사(패키지 사업) · 종속회사 {sub['name']}")),
+            ("상장 종속회사", C.f("{n} (KOSDAQ 474610) — 모회사 지분율 {s}, 위임 포함 의결권 {v}로 사실상 지배하여 연결",
+                                n=L(sub["name"]), s=C.n("Stake", "pct1"),
+                                v=C.R.num(sub["voting_with_proxy"], "pct1", "config:nci.subsidiary.voting_with_proxy",
+                                          "config"))),
         ]  # fmt: skip
-    if C.auto:
-        out = [L(EMOJI.sub("", str(x))) for x in C.cfg["report"]["facts"]]
-        if C.has("PeerWords"):
-            out.append(L("유사회사: " + str(C.m.val("PeerWords"))))
-        return out
-    return [
-        L(f"{C.market} 상장, 단일 보고부문(제약). 상장 종속회사 없음(타법인 출자현황 확인)"),
-        C.f("우선주 3종(상장 2종) — 반기보고서 「주식의 총수」 기준. 1주당 가치의 분모는 보통주와 우선주 유통주식수 합계 {n}주(동일한 "
-            "권리 가정)", n=C.n("Shares", "int")),
-        L(f"재무상태표일 뒤 사건: {C.cfg['bridge']['post_bs_event']}"),
-    ]  # fmt: skip
+        return rows, [L("20260814001631")]
+    st = C.cfg.get("structure") or {}
+    segs = [x.get("name") for x in st.get("segments") or []]
+    if len(segs) <= 1:
+        seg = "단일 부문" + (f"({segs[0]})" if segs and segs[0] not in (None, "전체") else "")
+    else:
+        seg = f"{len(segs)}개 부문 — " + " · ".join(str(x) for x in segs)
+    listed = [x for x in st.get("subsidiaries") or [] if x.get("listed")]
+    names = [f"{x['name']}({x['stock_code']})" if x.get("stock_code") else str(x["name"]) for x in listed]
+    # the scope list repeats the same companies as 「name(code, 지분 …)」: one entry per company (stock code or name)
+    have = " ".join(names)
+    for x in st.get("listed_subs_in_scope") or []:
+        t = str(x.get("name", x) if isinstance(x, dict) else x)
+        code = re.search(r"(?<!\d)\d{6}(?!\d)", t)
+        if (code.group(0) if code else t.split("(")[0]) not in have:
+            names.append(t)
+            have += " " + t
+    if not names and st.get("listed_subsidiary") and isinstance(st.get("subsidiary"), dict):
+        names = [str(st["subsidiary"].get("name") or st["subsidiary"].get("stock_code"))]
+    rows = [("보고부문", L(seg)), ("상장 종속회사", L(" · ".join(names) if names else "없음"))]
+    guard = (((C.cfg.get("draft_meta") or {}).get("facts")) or {}).get("structure_guard") or {}
+    rc = str(guard.get("scope_rcept") or "")
+    return rows, ([L(rc)] if rc.isdigit() else [])
 
 
 def history(C: Ctx) -> None:
@@ -815,13 +895,17 @@ def history_points(C, H, rev, debt, yrs, labs, margins) -> list[tuple[str, str]]
             if _num(a) and _num(b) and a > 0 and b > 2 * a:
                 jump = (H.fy[i][1], debt[i])
     if big or jump:
-        text = C.f("{y}에 CAPEX가 매출액의 20% 이상 집행되었고", y=L(" · ".join(f"{y}년" for y in big))) if big else ""
+        text = (
+            C.f(
+                "{y}에 CAPEX가 매출액의 20% 이상 집행되었" + ("고" if jump else "습니다."), y=L(" · ".join(f"{y}년" for y in big))
+            )
+            if big
+            else ""
+        )  # fmt: skip (RP1F: no sentence ends on 「~고.」)
         if jump:
-            text += (", " if text else "") + C.f("{y}년에는 이자부부채가 {d}백만원으로 늘었습니다.", y=L(str(jump[0])),
-                                                 d=C.c(jump[1], "mn"))  # fmt: skip
-        else:
-            text += L(".")
-        out.append(("대규모 투자 연도", text))
+            text += (", " if text else "") + C.f("{y}년" + ("에는" if text else "에") + " 이자부부채가 {d}백만원으로 늘었습니다.",
+                                                 y=L(str(jump[0])), d=C.c(jump[1], "mn"))  # fmt: skip
+        out.append(("대규모 투자 및 이자부부채 증가" if big and jump else "대규모 투자 연도" if big else "이자부부채 증가", text))
     return out
 
 
@@ -833,20 +917,29 @@ def recent_shares(C: Ctx) -> None:
         for r in issue:
             rows.append([L("희석증권 · 유상증자 · 사채"), L(f"{r[1][0]} — {r[2][0]}"), L("DART 공시 목록")])
     else:
-        rows.append([L("희석증권 · 유상증자 · 사채"), L("미수집(받아 둔 자료에 점검 결과 없음)"), "—"])
+        rows.append([L("희석증권 · 유상증자 · 사채"), L("검토 범위 밖(확인하지 않음)"), "—"])
     for r in C.post:
         title, text = str(r[1][0]), str(r[2][0])
         if "건(제목만" in title + text:  # the engine's summary line repeats the rows above it
             continue
-        text = re.sub(
-            r"(?<!\d)(20\d{2})(\d{2})(\d{2}) 접수번호 ", lambda m: date_ko(f"{m[1]}-{m[2]}-{m[3]}") + " 접수, 접수번호 ", text
-        )
+        mt = re.match(r"(20\d{2})(\d{2})(\d{2}) 접수번호 (\d{14})", text)  # RP1F: the receipt number -> source column
+        if mt:
+            text = date_ko(f"{mt[1]}-{mt[2]}-{mt[3]}") + " 접수" + text[mt.end() :]
         text = re.sub(
             r" — 재무상태표\(\d+/\d+\) 뒤 사건, 반영 여부 판단$",
-            ". 재무상태표일 뒤 사건으로, 가치 반영 여부는 평가자가 판단합니다",
+            ". 재무상태표일 뒤 사건으로, 가치 반영 여부는 평가자가 판단합니다.",
             text,
         )
-        rows.append([L("재무기준일 이후 공시"), L(f"{title} — {text}"), L("DART 공시 목록")])
+        rows.append([L("재무기준일 이후 공시"), L(f"{title} — {text}"), L(f"DART {mt[4]}" if mt else "DART 공시 목록")])
+    if C.cap:  # RF: the 2026 share events (hand-built config; receipt numbers in the source column)
+        rows.append([L("주식 발행 · 소각"), L("주주배정 유상증자 납입(2026-06-26) · 무상증자 1:1(신주 상장 2026-08-18) · "
+                                           "자기주식 소각(2026-09-11)"), L("DART 20260710000266 · 20260908900177")])  # fmt: skip
+    ev = (C.cfg.get("bridge") or {}).get("post_bs_event") if not (C.auto or C.cap) else None
+    if ev:  # JW (hand-built config): the event without its amount (not an Excel cell), receipt number to the source column
+        rc = re.search(r"\((\d{14})\)", ev)
+        desc = re.sub(r"\s*[\d.,]+억(?:원)?|\(\d{14}\)", "", EMOJI.sub("", ev.split(":")[0])).strip()
+        rows.append([L("재무기준일 이후 공시"), L(desc + " — 재무상태표일 뒤 사건으로, 가치에는 반영하지 않았습니다."),
+                     L(f"DART {rc[1]}" if rc else "DART 공시 목록")])  # fmt: skip
     evs = (C.cfg.get("report") or {}).get("events") or []  # P7-U1: disclosure reviews of the work screen
     for e in evs:
         if e["mark"] != "해당 없음":
@@ -857,7 +950,7 @@ def recent_shares(C: Ctx) -> None:
         rows.append(
             [L("공시 검토(작업 화면)"), L(f"검토 {len(evs)}건 중 해당 없음 {na}건. 가치는 다시 계산하지 않았습니다"), "—"]
         )
-    rows.append([L("재무기준일 이전 2년간 지분 거래"), L("미수집(받아 둔 자료 범위 밖)"), "—"])
+    rows.append([L("재무기준일 이전 2년간 지분 거래"), L("검토 범위 밖(확인하지 않음)"), "—"])
     D.tbl([("구분", "t"), ("검토 결과", "t"), ("출처", "t")], rows, widths=[3.8, 9.6, 3.2])
 
 
@@ -883,20 +976,20 @@ def methods(C: Ctx) -> None:
     D.tbl([("평가방법", "t"), ("역할 · 적용 방식", "t"), ("1주당 가치", "n")], rows, widths=[3.8, 10.2, 2.6], note_cols=(1,))
     D.p(L("평가방법의 채택 여부와 가중치는 평가자가 판단합니다(별첨 4-①)."))
     section(C, 4, 2)
-    D.b(L("배당정책 · 배당성향에 대한 검토가 필요한 방법으로, KVI는 계산하지 않으며 채택 여부는 평가자 판단 항목으로 남겼습니다."),
+    D.b(L("배당정책 · 배당성향에 대한 검토가 필요한 방법으로, 본 평가에서는 산정하지 않았으며 채택 여부는 평가자 판단 항목으로 남겼습니다."),
         head="배당할인법")  # fmt: skip
     D.b(L("자산 재평가 자료가 없어 장부 순자산가치를 참고로만 제시하였습니다."), head="자산 접근법(재평가 순자산)")
     if C.wait:
-        D.b(L("주가 미입력: 대상 회사 종가를 넣지 않아 시장가격을 비교 기준으로 사용하지 않았습니다. 계산에 사용한 화면의 예시 시세는 실제 "
-              "종가가 아니며, 시장가격 · 블록 거래가 · 시장 가격 전제(역산)는 주가를 넣으면 표시합니다."), head="시장가격")  # fmt: skip
+        D.b(L("주가 미입력: 평가대상회사의 시장가격은 비교 기준으로 사용하지 않았으며, 시장가격이 필요한 값(경영권 거래 1주당 가격 · "
+              "시장가격이 전제하는 가정)은 「시세 입력 필요」로 표시하였습니다."), head="시장가격")  # fmt: skip
     elif C.psrc is None:
-        D.b(C.f("평가기준일 종가 {c} · 20거래일 VWAP {v}(한국거래소 통계정보)는 비교 기준으로만 사용하였습니다.",
+        D.b(C.f("한국거래소 통계정보의 평가기준일 종가 {c} · 20거래일 VWAP {v}은 비교 기준으로만 사용하였습니다.",
                 c=C.n("Close", "won"), v=C.n("VWAP20", "won")), head="시장가격")  # fmt: skip
     else:
         D.b(C.f("사용자가 입력한 시세(종가 {c} · 20거래일 VWAP {v}{d})는 비교 기준으로만 사용하였습니다.", c=C.n("Close", "won"),
                 v=C.n("VWAP20", "won"), d=L(f", 시세 날짜 {C.pdate}") if C.pdate else ""), head="시장가격")  # fmt: skip
     section(C, 4, 3)
-    D.p(L("지배권 프리미엄과 시장성 할인은 적용하지 않았으며, 적용 여부는 평가자 판단 항목입니다(별첨 4-④). 경영권 거래 프리미엄 통계는 "
+    D.p(L("경영권 프리미엄과 시장성 할인(DLOM)은 적용하지 않았으며, 적용 여부는 평가자 판단 항목입니다(별첨 4-④). 경영권 거래 프리미엄 통계는 "
           "참고로만 제시합니다."))  # fmt: skip
     block(C)
     section(C, 4, 4)
@@ -913,9 +1006,9 @@ def block(C: Ctx) -> None:
     if not C.has("Block_q1"):
         D.note(L(WITHHELD + "."))
         return
-    text = C.f("경영권 프리미엄 DB(주 표본 n=510, 집계값만)의 적용 방식은 {m}입니다({r}). ", m=L(prem_method(C.v("PremMethod"))),
+    text = C.f("경영권 프리미엄 통계(KIND 공시 집계, 510건)는 {m} 적용하였습니다({r}). ", m=J(L(prem_method(C.v("PremMethod"))), "을"),
                r=L(prem_reason(C.v("PremReason"))))  # fmt: skip
-    text += C.f("평가기준일 시가총액 백분위는 {p}입니다" + ("(고정값이며, 입력한 주가로 바뀌지 않습니다)" if C.has("PremPctFixed") else "")
+    text += C.f("평가기준일 시가총액 백분위는 {p}입니다"
                 + ".", p=C.n("Prem_Pct", "days"))  # fmt: skip
     if C.wait:
         text += L(" 20거래일 VWAP와 블록 1주당 가격은 " + PRICE_WAIT + "합니다.")
@@ -927,7 +1020,7 @@ def block(C: Ctx) -> None:
               [[L(q), C.n(f"PremQ{i + 1}", "pct1"), C.n(f"Block_q{i + 1}", "num0")]
                for i, q in enumerate(("1사분위", "중앙값", "3사분위"))],
               unit="원", widths=[4.0, 3.0, 3.6],
-              src="(출처: KVI 경영권 프리미엄 DB 집계) 관찰된 경영권 거래 프리미엄(시너지 · 과다지급 포함)이며, 지분 전체 가치에 "
+              src="(출처: 경영권 프리미엄 통계(KIND 공시 집계)) 관찰된 경영권 거래 프리미엄(시너지 · 과다지급 포함)이며, 지분 전체 가치에 "
                   "곱하지 않습니다(별첨 4-④).")  # fmt: skip
 
 
@@ -973,16 +1066,19 @@ def dcf_basis(C: Ctx) -> None:
     section(C, 5, 2)
     first, reach = _growth_path(C)
     if C.cap:
-        D.p(L("모회사 매출액은 사용자가 확정한 시나리오(Inputs 표 3)의 FY2026 매출액과 연도별 성장률을 적용하였습니다. 증권사 열은 "
+        D.p(L("모회사 매출액은 사용자가 확정한 시나리오의 2026년 매출액과 연도별 성장률을 적용하였습니다. 증권사 열은 "
               "증권사 추정치에서 종속회사 단순 가정을 뺀 파생값으로 참고용입니다."))  # fmt: skip
     elif first:
         text = C.f("매출액은 {a} 성장률 {g0}에서 출발하여", a=_period(C, fc.explicit[0]), g0=C.c(first, "pct1"))
+        # RP1F review: a path that rises to the perpetual growth rate is 「조정(상승)」, not 「체감」
+        up = _num(first[0]) and first[0] < C.v("GEff")
         if reach:
             text += C.f(
-                " {y}년에 영구성장률({g}) 수준에 도달하도록 직선으로 체감시켰습니다.", y=_fy(C, reach), g=C.n("GEff", "pct1")
-            )
+                " {y}년에 영구성장률({g}) 수준에 도달하도록 직선으로 " + ("조정(상승)하였습니다." if up else "체감시켰습니다."),
+                y=_fy(C, reach), g=C.n("GEff", "pct1"),
+            )  # fmt: skip
         else:
-            text += L(" 추정기간 동안 영구성장률 쪽으로 체감시켰습니다.")
+            text += L(" 추정기간 동안 영구성장률 쪽으로 " + ("조정(상승)하였습니다." if up else "체감시켰습니다."))
         if C.has("PlanHistCAGR"):
             text += C.f(" 과거 5년 매출액 연평균 성장률은 {h}입니다.", h=C.n("PlanHistCAGR", "pct1"))
         D.p(text)
@@ -996,23 +1092,29 @@ def dcf_basis(C: Ctx) -> None:
                 m0=C.n("M0V2", "pct1"), end=C.n("ExplicitEnd", "year"), peer=C.n("PeerMarginV2", "pct1"),
                 s=C.n("ConvShare", "pct0"), d=C.n("MarginConvAmt", "pp1")))  # fmt: skip
     elif C.cap:
-        D.p(L("모회사 정상 영업이익률은 시나리오(Inputs 표 3)의 값을 적용하였습니다."))
+        D.p(L("모회사 정상 영업이익률은 사용자가 확정한 시나리오의 값을 적용하였습니다."))
     elif C.has("HistMargin"):
         D.p(C.f("정상 영업이익률은 최근 3년 평균 영업이익률 {m}를 적용하였습니다.", m=C.n("HistMargin", "pct1")))
     cand = C.rows_of("DiagCandTable")
     if cand and not C.cap:
-        D.p(L("정상 영업이익률 후보별 1주당 가치는 다음과 같습니다(표시만, 기본값은 바꾸지 않음)."))
+        D.p(L("정상 영업이익률 후보별 1주당 가치는 다음과 같습니다(참고로 표시하며, 기본값은 바꾸지 않았습니다)."))
         rows = []
         for r in cand:
             base = _num(r[3][0]) and abs(r[3][0]) < 0.5
-            rows.append(Row([L(r[0][0]), C.c(r[1], "pct1"), C.c(r[2], "num0"), C.c(r[3], "num0")],
-                            role="result" if base else None))  # fmt: skip
+            rows.append(
+                Row(
+                    [L(r[0][0]), C.c(r[1], "pct1"), C.c(r[2], "num0"), L("—") if base else C.c(r[3], "num0")],
+                    role="result" if base else None,
+                )
+            )  # fmt: skip (RP1F item 9: the base row's difference 「—」)
         D.tbl([("후보", "t"), ("영업이익률", "n"), ("1주당 가치", "n"), ("기본 대비", "n")], rows, unit="원",
               widths=[9.4, 2.4, 2.4, 2.4], src="(출처: KVI 분석) 굵은 줄이 기본값입니다.")  # fmt: skip
     conv = next((r for r in C.rank if str(r[1][0]).strip() == "이익률 수렴" and "100%" in str(r[3][0])), None)
     if conv:
-        D.p(C.f("(참고) 수렴 비율을 100%로 하면 1주당 가치 차이는 {d}입니다(기본 대비 {r}, 별첨 2).", d=C.c(conv[5], "won"),
-                r=C.c(conv[6], "pct1")), size=8.5)  # fmt: skip
+        # a % change against a base of 0 or less turns its sign around: the % is shown only when both go the same way
+        same = _num(conv[5][0]) and _num(conv[6][0]) and (conv[5][0] < 0) == (conv[6][0] < 0)
+        D.p(C.f("(참고) 유사회사 이익률 쪽으로의 수렴 비율을 100%로 하면 1주당 가치가 {d}(" + ("기본 대비 {r}, " if same else "") + "별첨 2).",
+                d=C.c(conv[5], "dwon_v"), r=C.c(conv[6], "dpct") if same else ""), size=8.5)  # fmt: skip
     D.p(L("과거 이익에 대한 정상화 조정은 하지 않았으며, 필요 여부는 평가자가 판단합니다(별첨 4-②)."))
 
     section(C, 5, 4)
@@ -1022,11 +1124,12 @@ def dcf_basis(C: Ctx) -> None:
     span = L(f"{min(yrs)} ~ {max(yrs)}년") if yrs else L("최근 3년")
     if C.cap and C.has("LifeM") and C.has("LifeB"):
         rows.append([L("감가상각비"), L("기존 자산 + 유지 CAPEX 상각 + 신규 공장 상각"),
-                     C.f("기존 자산은 FY2025 수준, 유지 CAPEX는 {a}년, 신규 공장(건물)은 {b}년 정액 상각", a=C.n("LifeM", "int"),
+                     C.f("기존 자산은 2025년 수준, 유지 CAPEX는 {a}년, 신규 공장(건물)은 {b}년 정액 상각", a=C.n("LifeM", "int"),
                          b=C.n("LifeB", "int"))])  # fmt: skip
     elif C.has("DnaRatio"):
         rows.append([L("감가상각비"), C.f("매출액의 {r}", r=C.n("DnaRatio", "pct1")),
-                     C.f("{s} 평균 감가상각비 ÷ 매출액(재무제표 주석 값). 수렴 구간은 CAPEX와 함께 재투자로 대신함", s=span)])  # fmt: skip
+                     C.f("{s} 평균 감가상각비 ÷ 매출액(재무제표 주석 값). 수렴 구간에서는 CAPEX와 함께 재투자액 하나로 계산합니다",
+                         s=span)])  # fmt: skip
     if C.has("CapexRatio"):
         rows.append([L("CAPEX"), C.f("매출액의 {r}", r=C.n("CapexRatio", "pct1")),
                      C.f("{s} 평균 CAPEX(유형 + 무형) ÷ 매출액. 수렴 구간은 세후영업이익 × 영구성장률 ÷ 신규투자수익률({k})을 "
@@ -1034,7 +1137,7 @@ def dcf_basis(C: Ctx) -> None:
     if C.has("DSO"):
         rows.append([L("순운전자본"), C.f("회전일수: 매출채권 {a} · 재고자산 {b} · 매입채무 {c}", a=C.n("DSO", "day0"),
                      b=C.n("DIO", "day0"), c=C.n("DPO", "day0")),
-                     C.f("{s} 평균 회전일수. 기초 순운전자본 {n}백만원({d})", s=span, n=C.n("NWC_Open", "mn"),
+                     C.f("{s} 평균 회전일수. 기초 순운전자본 {n}백만원({d})", s=span, n=C.n("NWC_Open", "mn_s"),
                          d=C.dk(C.bs, table=True))])  # fmt: skip
     tax = tax_range(C)
     if tax:
@@ -1095,7 +1198,7 @@ def scenario_table(C: Ctx) -> None:
         return
     D.p(L("시나리오별 가정은 다음과 같습니다(Ⅷ ④)."))
     heads = [("항목", "t")] + [(L(v), "n") for v, _ in sn]
-    D.tbl(heads, rows, widths=[8.6] + [2.0] * len(sn), src="(출처: KVI 분석, 엑셀 Inputs 표 3)")
+    D.tbl(heads, rows, widths=[8.6] + [2.0] * len(sn), src="(출처: KVI 분석)")
 
 
 def plan_reference(C: Ctx) -> None:
@@ -1107,13 +1210,17 @@ def plan_reference(C: Ctx) -> None:
         D.tbl([("구분", "t"), ("값", "n")],
               [[L(str(r[0][0]).strip()), C.c(r[2], "pp" if str(r[0][0]).strip().startswith("차이") else "pct1")] for r in pc],
               widths=[12.6, 2.4],
-              src="(출처: KVI 분석) 차이는 사실로만 표시하며, 괴리 경고 기준은 정하지 않았습니다.")  # fmt: skip
+              src="(출처: KVI 분석) 차이는 사실로만 표시하였습니다.")  # fmt: skip
     ach = C.rows_of("P5bAchTable")
     cg = C.rows_of("P5bCagrTable")
     if not ach or not cg or not C.has("PlanBand"):
         return
     small(C, "(참고) 외부평가 추정의 실제 달성률")
-    D.p(L("스팩 합병 외부평가의견서 추정의 실제 달성률(실적 ÷ 추정)은 다음과 같습니다. 중앙값 [1사분위, 3사분위] (건수)."))
+    D.p(
+        L(
+            "스팩 합병 외부평가의견서 추정의 실제 달성률(실적 ÷ 추정)은 다음과 같으며, 표의 값은 중앙값 [1사분위, 3사분위] (건수)입니다."
+        )
+    )
     rows = []
     for acc in dict.fromkeys(r[0][0] for r in ach):
         cells = [r for r in ach if r[0][0] == acc]
@@ -1126,12 +1233,14 @@ def plan_reference(C: Ctx) -> None:
         [[L(r[0][0]), C.c(r[1], "pct1") + " ~ " + C.c(r[2], "pct1"), C.c(r[3], "int"), C.c(r[4], "pct1"), C.c(r[6], "pct1"),
           C.c(r[8], "pct1")] for r in cg],
         widths=[3.8, 3.4, 1.8, 2.4, 2.4, 2.4],
-        src="(출처: KVI 외부평가의견서 집계) 달성률은 추정이 분모라 높은 추정일수록 낮게 나오는 기계적 성분이 있으며, 추정을 "
-            "자동으로 낮추거나 경고 판정하지 않습니다.",
+        src="(출처: KVI 외부평가의견서 집계) 달성률은 추정이 분모라 높은 추정일수록 낮게 나오는 기계적 성분이 있어 "
+            "추정을 조정하는 데에는 사용하지 않았습니다.",
     )  # fmt: skip
     band = int(C.v("PlanBand"))
-    D.p(C.f("이 모델(기본 시나리오)의 추정 매출 CAGR {a}는 {b}({c})에 속하며, 그 구간의 매출 달성률 중앙값은 1차 {h1}, 2차 {h2}, "
-            "3차 {h3}입니다.", a=C.n("PlanFcCAGR5", "pct1"), b=L(cg[band - 1][0][0]), c=L(str(C.v("PlanBandRange"))),
+    lab = str(cg[band - 1][0][0])
+    lab = (lab[:-1] + ", " + str(C.v("PlanBandRange")) + ")") if lab.endswith(")") else f"{lab}({C.v('PlanBandRange')})"
+    D.p(C.f("기본 시나리오의 추정 매출 CAGR {a}는 {b}에 속하며, 그 구간의 매출 달성률 중앙값은 1차 {h1}, 2차 {h2}, "
+            "3차 {h3}입니다.", a=C.n("PlanFcCAGR5", "pct1"), b=L(lab),
             h1=C.n("PlanBandH1", "pct1"), h2=C.n("PlanBandH2", "pct1"), h3=C.n("PlanBandH3", "pct1")))  # fmt: skip
 
 
@@ -1218,12 +1327,20 @@ def dcf_table(C: Ctx) -> None:
     neg = _neg_fcf_years(C)
     notes = [L("실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")]
     if neg:
-        notes.append(C.f("{y}의 잉여현금흐름이 음수인 것은 CAPEX와 순운전자본 증가가 세후영업이익과 감가상각비를 합한 것보다 "
-                         "크기 때문입니다.", y=L(" · ".join(D.w(y, cell=True) for y in neg))))  # fmt: skip
+        # RP1F review C11: when working capital falls in every negative year, CAPEX alone is the cause
+        rn = fc.row("(−) 순운전자본 증가")
+        cols = [c for c in fc.explicit if fc.head(c) in neg]
+        down = bool(rn) and all(_num(fc.get(rn, c)[0]) and fc.get(rn, c)[0] <= 0 for c in cols)
+        why = (
+            "CAPEX가 세후영업이익 · 감가상각비 · 순운전자본 감소를 합한 것보다"
+            if down
+            else "CAPEX와 순운전자본 증가가 세후영업이익과 감가상각비를 합한 것보다"
+        )
+        notes.append(C.f("{y}의 잉여현금흐름이 음수인 것은 " + why + " 크기 때문입니다.", y=L(_periods(C, neg, cell=True))))  # fmt: skip
     if fc.fade:
-        notes.append(L("수렴 구간 열은 첫해 → 마지막 해 값이며, 이 구간의 감가상각비 · CAPEX · 순운전자본 증가는 재투자 한 줄로 "
-                       "대신합니다."))  # fmt: skip
-    D.src(C.L("(출처: KVI 분석) ") + " ".join(notes))
+        notes.append(L("수렴 구간 열은 첫해 → 마지막 해 값이며, 이 구간의 감가상각비 · CAPEX · 순운전자본 증가는 재투자액 하나로 "
+                       "계산합니다."))  # fmt: skip
+    src_under(C, C.L("(출처: KVI 분석) ") + " ".join(notes))
 
 
 # ---------------------------------------------------------------- Ⅵ-6 할인율의 산정 (item 10)
@@ -1233,13 +1350,17 @@ def discount_rate(C: Ctx) -> None:
     D.p(L("할인율은 가중평균자본비용(WACC)을 적용하였으며, 산정 내역은 다음과 같습니다."))
     inp = C.m.inputs_rows()
     pn = C.peer_n()
-    beta_basis = C.f("유사회사 {n}곳의 주간 2년 회귀 베타(Blume 조정 후 Hamada로 부채 효과 제거) 중앙값. 회귀 설명력 R² 중앙값 {r}",
-                     n=C.c(pn, "int") if pn else L("—"), r=C.n("BetaR2Median", "f3"))  # fmt: skip
+    beta_basis = C.f("유사회사 {n}곳의 주간 2년 회귀 베타를 수정 베타로 조정하고 부채 효과를 제거한 값의 중앙값. 회귀 설명력 R² "
+                     "중앙값 {r}", n=C.c(pn, "int") if pn else L("—"), r=C.n("BetaR2Median", "f3"))  # fmt: skip
     de = inp.get(C.m.addr("DE_Target")) if C.has("DE_Target") else None
     de_basis = L(de["basis"]) if de and de.get("basis") else L("평가대상회사 D/E 시점 평균")
-    kd_basis = L("하한 규칙: max(규칙 타인자본비용, 무위험수익률)")
+    kd_basis = L("규칙상 타인자본비용과 무위험수익률 중 큰 값")
     if C.has("Kd_Actual") and C.has("KdActualUse"):
-        kd_basis += C.f(". 실제 이자율 {k}, 적용 여부: {u}", k=C.n("Kd_Actual", "pct2"), u=L(str(C.v("KdActualUse"))))
+        if str(C.v("KdActualUse")).startswith("사용"):
+            kd_basis += C.f(". 신용등급을 확인하지 않아 규칙상 타인자본비용은 실제 이자율(이자비용 ÷ 평균 차입금) {k}입니다",
+                            k=C.n("Kd_Actual", "pct2"))  # fmt: skip
+        else:
+            kd_basis += C.f(". 실제 이자율(이자비용 ÷ 평균 차입금) {k}는 적용하지 않았습니다", k=C.n("Kd_Actual", "pct2"))
     rows = [
         Row([L("무위험수익률(Rf)"), C.n("Rf", "pct2"),
              C.f("국고채 {t}년 평가기준일 수익률(한국은행 ECOS 817Y002)", t=C.n("RfTenor", "int"))]),
@@ -1248,7 +1369,7 @@ def discount_rate(C: Ctx) -> None:
         Row([L("Levered Beta"), C.n("BetaL", "b2"), C.f("Unlevered Beta × (1 + (1 − {t}) × D/E)", t=C.n("T_Hamada", "pct1"))]),
         Row([L("시장위험프리미엄(Rm − Rf)"), C.n("MRP_Eff", "pct2"), L("한국공인회계사회 가이던스 7 ~ 9%의 중앙값")]),
         Row([L("규모위험프리미엄"), C.n("SRP_Eff", "pct2"),
-             C.f("기본 시나리오의 첫째 열. 구간 표 원문을 확보하지 못해 {a} ~ {b}를 함께 표시(Ⅷ ③ · ④)",
+             C.f("기본 시나리오는 {a}. 구간 표 원문을 확보하지 못해 {a} ~ {b}를 함께 표시(Ⅷ ③ · ④)",
                  a=C.c(C.srp[0], "pct2"), b=C.c(C.srp[-1], "pct2"))]),
         Row([L("자기자본비용(Ke)"), C.n("Ke", "pct2"), L("무위험수익률 + Levered Beta × 시장위험프리미엄 + 규모위험프리미엄")],
             role="sub"),
@@ -1273,7 +1394,7 @@ def discount_rate(C: Ctx) -> None:
         small(C, "실무 관행과의 비교")
         D.p(L("외부평가의견서에서 주로 사용하는 무위험수익률 만기와 규모위험프리미엄을 적용한 1주당 가치는 다음과 같습니다."))
         rows = [
-            Row([L("본 산정(국고채 5년 · 첫째 열)"), C.c(left[0][0], "pct2"), C.c(top[0][0], "pct2"), C.c(dtg[0][0], "num0")],
+            Row([L("본 산정(국고채 5년 · 기본 규모위험프리미엄)"), C.c(left[0][0], "pct2"), C.c(top[0][0], "pct2"), C.c(dtg[0][0], "num0")],
                 role="result"),
             Row([L("무위험수익률 국고채 10년"), C.c(left[1][0], "pct2"), C.c(top[0][0], "pct2"), C.c(dtg[1][0], "num0")]),
             Row([L("규모위험프리미엄 인용 참고값"), C.c(left[0][0], "pct2"), C.c(top[0][-1], "pct2"), C.c(dtg[0][-1], "num0")]),
@@ -1286,8 +1407,9 @@ def discount_rate(C: Ctx) -> None:
     small(C, "유사회사의 선정")
     names = C.peer_names()
     rows = []
-    if C.has("PeerWords"):
-        rows.append((L("선정 기준"), L(str(C.v("PeerWords")))))
+    rule = peer_rule(C)
+    if rule:
+        rows.append((L("선정 기준"), rule))
     if names:
         rows.append((L("유사회사"), L(" · ".join(names))))
     if pn:
@@ -1304,9 +1426,36 @@ def discount_rate(C: Ctx) -> None:
               src="(출처: DART 정기보고서, KVI 분석)")  # fmt: skip
     kd = C.cfg.get("kd") or {}
     if kd.get("rating"):
-        D.p(L(f"신용등급: {kd['rating']}({kd.get('rating_source', '')})."))
-    else:
-        D.p(L("신용등급은 확인하지 않았으며, 타인자본비용은 위의 하한 규칙으로 산정하였습니다."))
+        D.p(L(rating_sentence(kd["rating"], str(kd.get("rating_source") or ""))))
+
+
+def peer_rule(C: Ctx) -> str:
+    """RP1F item 3: the peer rule of the engine as it is coded (src/pipeline/draft_peers.select_peers, R6-1b) in one plain
+    sentence, and the company's own counts from the selection record (config peer_screen: the last KSIC level tried, its
+    pass count, the peers kept) - never the PeerWords text of the Excel. A hand-built config (RF · JW, no record): the
+    peers were set by hand."""
+    ps = C.cfg.get("peer_screen") or {}
+    lv = (ps.get("levels") or [None])[-1]
+    kept = [p for p in C.cfg.get("peers") or [] if p.get("include", True)]
+    if not lv:
+        return C.L("평가자가 정한 후보 목록에서 사업 유사성을 검토하여 선정하였습니다.") if kept else ""
+    band = lv.get("band") or [None, None]
+    R = C.R
+    text = C.f(
+        "금융업을 제외한 상장 보통주 중 최근 3개 사업연도 영업이익이 모두 흑자이고 시가총액이 평가대상회사의 {lo} ~ {hi}배인 "
+        "회사를 같은 업종(한국표준산업분류)에서 찾되, 조건을 통과한 회사가 적으면 업종 범위를 한 자리씩 앞 2자리까지 넓혀 시가총액이 가까운 "
+        "순으로 선정하였으며, 지주형 회사와 계열회사(지분 20% 이상 관계 포함)는 제외하였습니다.",
+        lo=C.L(f"{band[0]:g}"),
+        hi=C.L(f"{band[1]:g}"),
+    )  # fmt: skip (config peer_screen band)
+    every = lv.get("pass") == len(kept)  # RP1F review: 「8곳 중 8곳」 -> 「8곳을 모두」
+    text += C.f(" 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 " + ("{p}곳을 모두" if every else "{p}곳 중 {k}곳을") + " 선정하였습니다.",
+                d=R.num(lv.get("ksic_digits"), "int", "config:peer_screen.levels[-1].ksic_digits", "config"),
+                p=R.num(lv.get("pass"), "int", "config:peer_screen.levels[-1].pass", "config"),
+                k=R.num(len(kept), "int", "config:peers (selected)", "config"))  # fmt: skip
+    if ps.get("short"):
+        text += C.L(" 선정된 유사회사가 3곳 미만이어서 평가자가 유사회사를 직접 지정할 필요가 있습니다(별첨 2).")
+    return text
 
 
 # ---------------------------------------------------------------- Ⅵ-7 · 8 영구현금흐름 및 주식가치의 산정 (item 11)
@@ -1323,13 +1472,13 @@ def terminal(C: Ctx) -> None:
     section(C, 5, 7)
     D.p(L("영구현금흐름은 영구성장모형으로 산정하였으며, 내역은 다음과 같습니다."))
     spec = [
-        ("다음 해 FCF", "다음 해 잉여현금흐름", "mn", "마지막 해 다음 해 세후영업이익 × (1 − 영구성장률 ÷ 신규투자수익률)", None),
+        ("다음 해 FCF", "다음 해 잉여현금흐름", "mn", "수렴 구간 마지막 해의 다음 해 세후영업이익 × (1 − 영구성장률 ÷ 신규투자수익률)", None),
         (None, "영구성장률", "pct1", "설정값(Ⅷ ②)", "GEff"),
-        (None, "신규투자수익률(RONIC)", "pct1", "추정기간 증분 ROIC(재투자가 0 이하이면 가중평균자본비용)", "RONIC"),
+        (None, "신규투자수익률(RONIC)", "pct1", "추정기간의 증분 투하자본수익률(ROIC). 재투자가 0 이하이면 가중평균자본비용", "RONIC"),
         (None, "가중평균자본비용", "pct2", "Ⅵ-6", "WaccCalc"),
         ("영구현금흐름(영구성장모형)", "영구현금흐름", "mn", "다음 해 잉여현금흐름 ÷ (가중평균자본비용 − 영구성장률), 연중 할인 반영", None),
         ("마지막 기간 말까지 연수", "할인 기간", "yr1", "할인 기준일부터 마지막 기간 말까지", None),
-        ("영구현금흐름의 현재가치", "영구현금흐름의 현재가치", "mn", "영구현금흐름 ÷ (1 + 가중평균자본비용)^마지막 기간 말까지 연수", None),
+        ("영구현금흐름의 현재가치", "영구현금흐름의 현재가치", "mn", "영구현금흐름을 마지막 기간 말까지 가중평균자본비용으로 할인한 값", None),
     ]  # fmt: skip
     rows = []
     for label, name, fmt, basis, key in spec:
@@ -1345,13 +1494,17 @@ def terminal(C: Ctx) -> None:
     if C.has("ImpliedMultiple") and _num(C.v("ImpliedMultiple")):
         D.p(C.f("영구현금흐름은 마지막 해 EBITDA의 {x}에 해당합니다(내재 EV/EBITDA).", x=C.n("ImpliedMultiple", "x1")))
     tv = C.rows_of("TVCross")
+    if tv and not (C.has("ExitMult") and _num(C.v("ExitMult"))):
+        small(C, "(참고) 출구 배수에 의한 영구현금흐름")
+        D.p(L("유사회사 EV/EBITDA 중앙값을 산정할 수 없어(N/M) 출구 배수 방식은 계산하지 않았습니다."))
+        tv = []
     if tv:
         small(C, "(참고) 출구 배수에 의한 영구현금흐름")
         D.tbl([("방식", "t"), ("1주당 가치", "n"), ("EV/EBITDA", "n"), ("영구성장률", "n"), ("영구현금흐름 비중", "n")],
               [Row([L(r[0][0]), C.c(r[2], "num0"), C.c(r[3], "x1"), C.c(r[4], "pct1"), C.c(r[5], "pct1")],
                    role="result" if i == 0 else "muted") for i, r in enumerate(tv)],
               unit="원", widths=[4.6, 3.0, 3.0, 3.0, 3.0],
-              src=C.f("(출처: KVI 분석) 출구 배수는 유사회사 EV/EBITDA 중앙값({x})이며, 결론에는 반영하지 않았습니다. 출구 배수 줄의 "
+              src=C.f("(출처: KVI 분석) 출구 배수는 유사회사 EV/EBITDA 중앙값({x})이며, 결론에는 반영하지 않았습니다. 출구 배수 방식의 "
                       "영구성장률은 그 배수가 전제하는 값입니다.", x=C.n("ExitMult", "x1")))  # fmt: skip
 
 
@@ -1428,15 +1581,23 @@ def equity(C: Ctx) -> None:
         src="(출처: DART "
         + C.kind
         + ", KVI 분석) 현금성자산 · 비영업자산 · 이자부부채 · 비지배지분은 재무기준일 장부금액입니다."
-        + (" 상장 종속회사 지분은 평가기준일 시가총액 기준입니다." if C.sotp_rf else ""),
+        + (" 상장 종속회사 지분은 평가기준일 시가총액 기준입니다." if C.sotp_rf else "")
+        + (" 상장 종속회사 지분은 예시 종가 기준입니다." if C.sotp_kg and C.subex else ""),
     )
     if C.has("CommonIssued") and C.has("PrefIssued"):
-        D.p(C.f("유통주식수 = 보통주 {a}주 + 우선주 {b}주 − 자기주식(보통주 {c}주 · 우선주 {d}주) = {s}주"
-                + ("(우선주를 보통주와 동일한 권리로 가정)" if C.pref else ""), a=C.n("CommonIssued", "int"),
-                b=C.n("PrefIssued", "int"), c=C.n("CommonTreasury", "int"), d=C.n("PrefTreasury", "int"),
-                s=C.n("Shares", "int")), size=8.5)  # fmt: skip
+        # RP1F review: a sentence, not a formula line; with no preferred and no treasury shares just the issued count
+        if not any(_num(C.v(k)) and C.v(k) for k in ("PrefIssued", "CommonTreasury", "PrefTreasury") if C.has(k)):
+            D.p(
+                C.f("우선주와 자기주식이 없어 발행주식수 {a}주를 유통주식수로 하였습니다.", a=C.n("CommonIssued", "int")),
+                size=8.5,
+            )
+        else:
+            D.p(C.f("유통주식수는 보통주 {a}주와 우선주 {b}주에서 자기주식(보통주 {c}주 · 우선주 {d}주)을 뺀 {s}주입니다"
+                    + ("(우선주를 보통주와 동일한 권리로 가정)." if C.pref else "."), a=C.n("CommonIssued", "int"),
+                    b=C.n("PrefIssued", "int"), c=C.n("CommonTreasury", "int"), d=C.n("PrefTreasury", "int"),
+                    s=C.n("Shares", "int")), size=8.5)  # fmt: skip
     if C.inp_hold or C.hold:
-        D.note(L("이 회사는 자동 결과 보류 대상이며, 위 숫자는 참고용 계산값입니다(Ⅰ · 별첨 3)."))
+        D.note(L("평가대상회사는 자동 결과 보류 대상이며, 위 숫자는 참고용 계산값입니다(Ⅰ · 별첨 2)."))
     if C.cap and C.has("CrossPerShare"):
         D.p(C.f("(참고) 연결 현금흐름할인법에서 비지배지분 시가를 뺀 교차 확인 1주당 가치는 {x}입니다.",
                 x=C.n("CrossPerShare", "won")), size=8.5)  # fmt: skip
@@ -1487,22 +1648,25 @@ def nonop_detail(C: Ctx) -> None:
     if op and _num(op[2][0]) and _num(op[1][0]) and op[1][0] > 0:
         cust = next((r for r in sens if str(r[0][0]).startswith("고객 자금")), None)
         why = L(str(cust[0][0]).split(":", 1)[-1].strip().replace("; ", " · ") + ", ") if cust and ":" in str(cust[0][0]) else ""
-        D.p(C.f("(참고) 고객 자금 성격 부채({w}합계 {a}백만원)만큼 현금을 영업용으로 보아 빼면 1주당 가치는 {b}(기본 대비 {c})입니다.",
-                w=why, a=C.c(op[1], "mn"), b=C.c(op[2], "won"), c=C.c(op[3], "won")), size=8.5)  # fmt: skip
+        if why and " · " not in why:  # one item: its name and the amount once (「유동예수금 3,096백만원」)
+            why = re.sub(r"\s[\d,]+, $", " ", why)
+        calc = L("계산값 ") if not (op[2][0] > 0 and round(op[2][0])) else ""
+        D.p(C.f("(참고) 고객 자금 성격 부채({w}" + ("합계 " if " · " in why else "") + "{a}백만원)만큼 현금을 영업용으로 보아 빼면 1주당 가치가 {c}({k}{b}).",
+                w=why, a=C.c(op[1], "mn"), k=calc, b=C.c(op[2], "won_s"), c=C.c(op[3], "dwon_v")),
+            size=8.5)  # fmt: skip
     if C.has("AffLoanTotal"):
-        D.p(C.f("'기타금융자산' 중 계열사 대여금 등 {a}백만원을 비영업자산에 포함하였으며, 제외하면 1주당 가치가 {b} 달라집니다.",
-                a=C.n("AffLoanTotal", "mn"), b=C.n("AffLoanImpact", "won")), size=8.5)  # fmt: skip
+        D.p(C.f("'기타금융자산' 중 계열사 대여금 등 {a}백만원을 비영업자산에 포함하였으며, 제외하면 1주당 가치가 {b}.",
+                a=C.n("AffLoanTotal", "mn"), b=C.n("AffLoanImpact", "dwon_v")), size=8.5)  # fmt: skip
     if C.sotp_kg:
         small(C, "종속회사 지분가치(SOTP)")
         if C.subex:
-            D.note(L("자회사 종가 미입력(예시값): 상장 종속회사 지분 시가와 비중은 화면의 예시 종가로 계산하였습니다(실제 종가 아님). "
-                     "자회사 종가를 넣으면 다시 계산됩니다."))  # fmt: skip
+            D.note(L("상장 종속회사 지분 시가와 비중은 실제 종가가 아닌 예시 종가로 계산한 값입니다(시세 입력 필요)."))  # fmt: skip
         D.tbl([("항목", "t"), ("값", "n")],
               [[L(r[0][0]), C.c(r[1], "pct1" if "비중" in str(r[0][0]) else ("num0" if "주당" in str(r[0][0]) else "mn"))]
                for r in C.rows_of("DiagSotpTable")],
               unit="백만원", widths=[12.6, 4.0],
               src="(출처: KVI 분석) 모회사(별도 재무) 영업가치에 상장 종속회사 지분 시가(보유 주식수 × 종가)와 비상장 종속회사 "
-                  "장부가를 더하고, 별도 재무상태표의 종속기업 투자 줄은 빼고 바꿔 넣었습니다.")  # fmt: skip
+                  "장부금액을 더하고, 별도 재무상태표의 종속기업투자 장부금액은 차감하였습니다.")  # fmt: skip
 
 
 # ---------------------------------------------------------------- Ⅶ 상대가치에 의한 검토 (item 12)
@@ -1536,7 +1700,11 @@ def relative(C: Ctx) -> None:
     rev = C.rows_of("DiagRevTable")
     if rev and not (isinstance(rev[0][0][0], str) and rev[0][0][0].startswith("RF")):
         small(C, "유사회사 배수 중앙값을 맞추는 가정")
-        D.p(L("EV/EBITDA 중앙값 기준 1주당 가치를 맞추려면 필요한 값(한 가지만 움직임)은 다음과 같습니다."))
+        if not any(_num(x[0]) for x in rev[0][1:4]):  # no EV/EBITDA median (N/M): one sentence instead of an empty table
+            D.p(L("EV/EBITDA 중앙값을 산정할 수 없어(N/M) 중앙값을 맞추는 가정은 계산하지 않았습니다."))
+            rev = []
+        else:
+            D.p(L("EV/EBITDA 중앙값 기준 1주당 가치를 맞추려면 필요한 값(다른 가정은 고정)은 다음과 같습니다."))
         rows = []
         for r in rev:
             lab = str(r[0][0])
@@ -1544,8 +1712,9 @@ def relative(C: Ctx) -> None:
             if not spec:
                 continue
             rows.append([L(spec[1]), C.c(r[1], spec[2]), C.c(r[2], spec[2]), C.c(r[3], spec[3])])
-        D.tbl([("항목", "t"), ("기본 값", "n"), ("필요 값", "n"), ("차이", "n")], rows, widths=[7.0, 3.2, 3.2, 3.2],
-              src="(출처: KVI 분석, 엑셀 모델의 다시 계산 값)")  # fmt: skip
+        if rows:
+            D.tbl([("항목", "t"), ("기본 값", "n"), ("필요 값", "n"), ("차이", "n")], rows, widths=[7.0, 3.2, 3.2, 3.2],
+                  src="(출처: KVI 분석, 엑셀 모델 재계산 값)")  # fmt: skip
     if not C.wait:
         market_premise(C)
 
@@ -1607,7 +1776,9 @@ def _grid(C: Ctx, title: str, body, left, top, lf: str, tf: str, corner: str, no
         head = C.c(left[i], lf) if isinstance(left[i], tuple) else L(left[i])
         rows.append(Row([head] + [C.c(cell, "num0") for cell in row], hi=hi))
     small(C, title)
-    heads = [(L(corner), "n")] + [(C.c(t, tf), "n") for t in top]  # row labels are numbers too (right, F1)
+    # row labels that are numbers are right-aligned (F1, RP1 D4); text labels (비관 · 기본 · 낙관) left (RP1F item 9)
+    lab_kind = "t" if any(not isinstance(x, tuple) for x in left) else "n"
+    heads = [(L(corner), lab_kind)] + [(C.c(t, tf), "n") for t in top]
     w0 = 3.4
     D.tbl(heads, rows, unit="원", widths=[w0] + [min(2.4, (docfmt.TEXT_W - w0) / len(top))] * len(top), src=note)
     return any(_num(c[0]) and c[0] <= 0 for row in body for c in row)
@@ -1616,7 +1787,7 @@ def _grid(C: Ctx, title: str, body, left, top, lf: str, tf: str, corner: str, no
 def sensitivity(C: Ctx) -> None:
     D, L = C.D, C.L
     heading(C, 7)
-    D.p(L("주요 가정의 변화에 따른 1주당 가치는 다음과 같습니다. 강조한 칸이 기본 시나리오의 결론 값입니다."))
+    D.p(L("주요 가정의 변화에 따른 1주당 가치는 다음과 같습니다. 강조한 칸이 기본 시나리오의 값입니다."))
     nonpos = False
     d_fmt = "pct1" if C.cap else "pp"
     nonpos |= _grid(C, "① 영업이익률 × 매출액 성장률", C.rows_of("DT_D"), [r[0] for r in C.rows_of("DT_D_Left")],
@@ -1633,17 +1804,19 @@ def sensitivity(C: Ctx) -> None:
     nonpos |= _grid(C, "③ 시장위험프리미엄 × 규모위험프리미엄", C.rows_of("DT_M"), [r[0] for r in C.rows_of("DT_M_Left")],
                     C.rows_of("DT_M_Top")[0], "pct2", "pct2", "시장위험 / 규모위험",
                     "(출처: KVI 분석) 행은 시장위험프리미엄, 열은 규모위험프리미엄입니다.")  # fmt: skip
-    nonpos |= _grid(C, "④ 시나리오 × 규모위험프리미엄", C.grid, C.names, C.srp, "", "pct2", "시나리오 / 규모위험",
-                    "(출처: KVI 분석) 시나리오별 가정은 Ⅵ-2(시나리오별 가정)에 있습니다.")  # fmt: skip
     wg = C.rows_of("ScenGridWACC")
+    nonpos |= any(_num(c[0]) and c[0] <= 0 for row in C.grid for c in row)
+    # RP1F item 9 / 10: one source line under the last table (kept on its page), in report words
+    last = C.L("(출처: KVI 분석) 민감도 표의 값은 엑셀 모델 민감도 표의 값과 같습니다.") + (
+        C.L(" 괄호로 표시한 음(−)의 1주당 가치는 주식가치가 0 이하인 계산값입니다.")
+        if nonpos else "")  # fmt: skip
+    four = "(출처: KVI 분석) 시나리오별 가정은 Ⅵ-2에 있습니다."
+    _grid(C, "④ 시나리오 × 규모위험프리미엄", C.grid, C.names, C.srp, "", "pct2", "시나리오 / 규모위험",
+          C.L(four) if wg else C.L(four) + " " + last[len("(출처: KVI 분석) ") :])  # fmt: skip
     if wg:
         D.tbl([(L("(참고) 가중평균자본비용"), "t")] + [(C.c(t, "pct2"), "n") for t in C.srp],
               [Row([L(C.names[i])] + [C.c(cell, "pct2") for cell in wg[i]], role="muted") for i in range(len(C.names))],
-              widths=[3.4] + [2.4] * len(C.srp))  # fmt: skip
-    if nonpos:
-        D.note(L("음(−)이거나 0인 1주당 가치는 주식가치가 0 이하인 계산값입니다. 화면과 1쪽 요약은 「0 이하」로 표시합니다."))
-    D.src(C.L("(출처: KVI 분석) 민감도 표는 엑셀 데이터 표({=TABLE()})로 살아 있으며, 보고서의 값은 생성할 때 저장된 값으로 실제 "
-              "Excel 재계산 값과 1원 안에서 같습니다."))  # fmt: skip
+              widths=[3.4] + [2.4] * len(C.srp), src=last)  # fmt: skip
 
 
 def opinion(C: Ctx) -> None:
@@ -1655,9 +1828,14 @@ def opinion(C: Ctx) -> None:
 
         D.p(C.f("평가대상회사는 재무상태표 항목 확인이 필요하여 현금흐름할인법의 기준값을 표시하지 않습니다({x}). 참고 계산값의 범위는 "
                 "{lo} ~ {hi}입니다.", x=L(INPUT_LABEL_LONG), lo=C.c(lo, "won"), hi=C.c(hi, "won")))  # fmt: skip
+    elif C.hold or C.nonpos:  # RP1F item 8: the automatic result is not the conclusion
+        D.p(C.f("현금흐름할인법에 의한 평가대상회사의 1주당 가치는 기본 시나리오 계산값이 {b}이나, {h} 대상이므로 이 계산값을 결론으로 "
+                "사용하지 않았습니다. 시나리오와 규모위험프리미엄에 따른 계산값은 {lo} ~ {hi}이며, 보류 사유와 확인할 항목은 별첨 2에 "
+                "있습니다.", b=C.c(C.base_ps(), "won_s"), h=C.hold_words() if C.hold else L("1주당 가치 0 이하"),
+                lo=C.c(lo, "won_s"), hi=C.c(hi, "won_s")))  # fmt: skip
     else:
         D.p(C.f("현금흐름할인법에 의한 평가대상회사의 1주당 가치는 기본 시나리오 기준 {b}이며, 시나리오와 규모위험프리미엄에 따라 "
-                "{lo} ~ {hi} 범위로 산정되었습니다.", b=C.c(C.base_ps(), "won"), lo=C.c(lo, "won"), hi=C.c(hi, "won")))  # fmt: skip
+                "{lo} ~ {hi} 범위로 산정되었습니다.", b=C.c(C.base_ps(), "won"), lo=C.c(lo, "won_s"), hi=C.c(hi, "won_s")))  # fmt: skip
     cs = consistency(C)
     wide = [k for k, r in _rel_rows(C) if _wide(r) and k != "EV/EBITDA"]
     text = (
@@ -1676,13 +1854,17 @@ def opinion(C: Ctx) -> None:
     cats = _top_categories(C, 3)
     cp = _comp(C)
     text = C.f("결과에 영향이 큰 추가 검토 항목은 {c}입니다(별첨 2).", c=L(" · ".join(cats))) if cats else ""
-    if cp and "equity" in cp and _num(cp["equity"][1][0]) and cp["equity"][1][0] > 0:
+    if (
+        cp
+        and "equity" in cp
+        and _num(cp["equity"][1][0])
+        and cp["equity"][1][0] > 0
+        and cp["cash"][1][0] + cp["nonop"][1][0] >= 0.5 * cp["equity"][1][0]
+    ):  # fmt: skip (the Ⅰ rule I_nonop)
         text += C.f(" 비영업자산이 주식가치의 {s}를 차지하므로 그 범위와 평가 방법을 함께 검토할 필요가 있습니다(Ⅵ-8 · Ⅹ).",
                     s=C.c(cp["nonop"][2], "pct1"))  # fmt: skip
     if text:
         D.p(text)
-    if C.hold:
-        D.p(L("자동 결과 보류 — 사유: " + "; ".join(C.hold_reasons) + ". 위 숫자는 참고용 계산값입니다(별첨 3)."))
 
 
 # ---------------------------------------------------------------- Ⅹ 평가의 한계 · 별첨 1 (item 14)
@@ -1695,7 +1877,7 @@ def limits(C: Ctx) -> None:
     out.append(("재무 기준일", C.f("재무 정보는 {d} {k}({h})이며, 평가기준일까지의 변동은 영업가치 이월 외에 반영하지 않았습니다.",
                                 d=C.dk(C.bs), k=L(C.kind), h=L(half))))  # fmt: skip
     mrp = C.rows_of("DT_M_Left")
-    text = C.f("회귀 베타의 설명력(R² 중앙값 {r})이 낮을 수 있고, 무위험수익률은 국고채 {t}년(외부평가의견서는 주로 10년)을 적용하였으며, "
+    text = C.f("베타는 유사회사 회귀 베타의 설명력(R² 중앙값 {r})에 따라 신뢰도가 달라지고, 무위험수익률은 국고채 {t}년(외부평가의견서는 주로 10년)을 적용하였으며, "
                "규모위험프리미엄 구간 표 원문은 확보하지 못하였습니다.", r=C.n("BetaR2Median", "f3"), t=C.n("RfTenor", "int"))  # fmt: skip
     if mrp:
         text += C.f(" 시장위험프리미엄 {a} ~ {b}의 영향은 Ⅷ ③에 있습니다.", a=C.c(mrp[0][0], "pct2"), b=C.c(mrp[-1][0], "pct2"))
@@ -1704,8 +1886,8 @@ def limits(C: Ctx) -> None:
         "현금성자산 · 비영업자산은 계정 이름으로 분류하였으며(보증금 · 대여금이 섞일 수 있음), 우발채무는 반영하지 않았습니다."
     )
     if C.has("AffLoanTotal"):
-        text += C.f(" 계열사 대여금 등 {a}백만원을 포함하였으며, 제외하면 1주당 가치가 {b} 달라집니다.", a=C.n("AffLoanTotal", "mn"),
-                    b=C.n("AffLoanImpact", "won"))  # fmt: skip
+        text += C.f(" 계열사 대여금 등 {a}백만원을 포함하였으며, 제외하면 1주당 가치가 {b}.", a=C.n("AffLoanTotal", "mn"),
+                    b=C.n("AffLoanImpact", "dwon_v"))  # fmt: skip
     out.append(("비영업자산", text))
     if C.pref:
         out.append(("우선주", C.f("우선주(발행 {n}주, 자기주식 {t}주 제외)를 보통주와 동일한 권리로 보았습니다.",
@@ -1731,12 +1913,22 @@ def limits(C: Ctx) -> None:
     if C.cap:
         out.append(("모회사 시나리오", L("모회사 시나리오(성장 · 이익률)는 사용자가 확정한 가정이며, 종속회사 지분은 시가총액으로 "
                                         "반영하였습니다.")))  # fmt: skip
+    if C.sotp_kg and C.subex:  # RP1F review D1 / D17: the example close inside the SOTP value
+        out.append(("종속회사 지분가치", L("상장 종속회사 지분 시가는 실제 종가가 아닌 예시 종가로 계산한 값이며 1주당 가치에 포함되어 "
+                                          "있습니다. 지주회사 할인은 적용하지 않았습니다(별첨 2).")))  # fmt: skip
     if C.inp_hold:
-        from src.workbench.display import INPUT_BAND
-
-        out.append(("입력 데이터", L(INPUT_BAND + ".")))
+        out.append(("입력 데이터", L("입력 데이터 이상으로 현금흐름할인법 숫자는 틀릴 수 있습니다.")))
     if C.hold:
-        out.append(("자동 결과 보류", L("사유: " + "; ".join(C.hold_reasons) + ".")))
+        out.append(
+            (
+                "자동 결과 보류",
+                L(
+                    "평가대상회사는 현금흐름할인법 결과를 결론으로 쓰지 않는 대상이며(사유: "
+                    + "; ".join(C.hold_reasons)
+                    + "), 현금흐름할인법 숫자는 참고용 계산값입니다."
+                ),
+            )
+        )  # fmt: skip (RP1F: a sentence, not 「사유: …」)
     for head, text in out:
         D.b(text, head=head)
     D.p(L("평가자가 아는 그 밖의 한계는 별첨 4-⑥에 작성합니다."))
@@ -1755,6 +1947,31 @@ def _rank_alt(C: Ctx, text: str) -> str:
     for pat, rep in PRICE_TXT:
         text = pat.sub(rep, text)
     return text
+
+
+EOK_OPCASH = re.compile(r"영업용 현금 [\d,.]+억을 (?:브리지|주식가치 조정)에서 (?:뺌|제외)")  # Excel words 「브리지에서 뺌」
+EOK_NONREC = re.compile(r"FY(20\d\d) 세전이익 − 영업이익 = -?[\d,.]+억[(]영업이익 -?[\d,.]+억의 (\d+)% 초과[)]: 영업외 손익 확인")
+EOK_PREF = re.compile(r"우선주 시가 [\d,.]+억(?:원)?을 빼고")
+EOK_ANY = re.compile(r"\s?-?\d[\d,.]*억(?!원)")
+
+
+def _eok(C: Ctx, text: str) -> str:
+    """RP1F item 6: an amount in 「n억」 (engine judgement words) is written in 백만원 from the Excel cell of the same item
+    (the operating-cash alternative = the Ⅵ-8 customer-funds cell), otherwise left out (listed in the report)."""
+    if "억" not in text:
+        return text
+
+    def opcash(_m):
+        op = C.op_cash()
+        if op:
+            return C.f("고객 자금 성격 부채 {a}백만원만큼 현금을 영업용으로 보아 주식가치 조정에서 제외", a=C.c(op[1], "mn"))
+        return C.L("고객 자금 성격 부채만큼 현금을 영업용으로 보아 주식가치 조정에서 제외")
+
+    text = EOK_OPCASH.sub(opcash, text)
+    text = EOK_NONREC.sub(lambda m: C.L(f"{m[1]}년 세전이익과 영업이익의 차이가 영업이익의 {m[2]}%를 넘어 영업외 손익을 확인할 "
+                                        "필요가 있습니다"), text)  # fmt: skip
+    text = EOK_PREF.sub("우선주를 시가로 차감하고", text)
+    return EOK_ANY.sub("", text)
 
 
 def _rank_price(C: Ctx, r) -> bool:
@@ -1781,7 +1998,7 @@ def annex2(C: Ctx) -> None:
               [[L(r[1][0]), L(r[2][0]), cell(r[3]), cell(r[4]), L(r[5][0] or ""), L(r[6][0])] for r in jt],
               widths=[2.6, 3.4, 2.2, 2.2, 4.6, 1.6])  # fmt: skip
     else:
-        D.p(L("없음(자동 초안 그대로 확정)."))
+        D.p(L("평가자가 바꾼 가정은 없습니다(자동 초안 상태)."))
     small(C, "추가 검토가 필요한 항목")
     if not C.n_review:
         D.p(L("이 모델 구조(모회사 사업 현금흐름할인법 + 상장 종속회사 지분 시가)에서는 다른 선택별 1주당 차이를 자동으로 계산하지 "
@@ -1792,14 +2009,14 @@ def annex2(C: Ctx) -> None:
     rows = []
     for r in C.rank:
         price = _rank_price(C, r)
-        alt = L(_rank_alt(C, str(r[3][0] or "")))
+        alt = L(_eok(C, _rank_alt(C, str(r[3][0] or ""))))
         rk = L(str(r[0][0]).replace("●", "").strip())
         diff = L(NEED_PRICE) if price else C.c(r[5], "num0")
         ratio = "—" if price else C.c(r[6], "pct1")
-        item = L(_rank_alt(C, str(r[2][0] or "")))
+        item = L(_eok(C, _rank_alt(C, str(r[2][0] or ""))))
         rows.append([rk, L(r[1][0]), item, alt, diff, ratio])
     for r in C.other:
-        rows.append(["—", L(r[0][0]), L(r[1][0]), L(r[2][0]), L("미산정"), "—"])
+        rows.append(["—", L(r[0][0]), L(_eok(C, str(r[1][0]))), L(_eok(C, str(r[2][0]))), L("미산정"), "—"])
     if rows:
         D.tbl([("순위", "c"), ("구분", "t"), ("항목", "t"), ("다른 선택", "t"), ("1주당 차이", "n"), ("기본 대비", "n")], rows,
               unit="원", widths=[1.0, 2.5, 3.6, 5.6, 2.3, 1.6], size=7.5, note_cols=(3,),
@@ -1821,29 +2038,26 @@ GUIDELINE = [  # 별첨 3: the 7 check items of the external valuation guideline
     ("평가접근법 및 평가방법", "Ⅴ · Ⅵ · Ⅶ", "적용하지 않은 방법과 사유 포함"),
     ("가치의 조정", "Ⅴ-3 · 별첨 4-④", "조정하지 않음(평가자 판단)"),
     ("가치평가의 도출", "Ⅵ-8 · Ⅷ · Ⅸ", "가중평균하지 않음"),
-    ("최근 2년 내 주식 거래", "Ⅳ-3", "받아 둔 자료 범위 밖은 미수집"),
-    ("문서화", "별첨 3 · 엑셀 모델", "수식이 살아 있는 모델, 항목별 점검"),
+    ("최근 2년 내 주식 거래", "Ⅳ-3", "검토 범위 밖은 확인하지 않음"),
+    ("문서화", "별첨 3 · 엑셀 모델", "가정을 바꾸면 1주당 가치까지 다시 계산되는 엑셀 모델, 항목별 점검"),
 ]
-REQ_TABLE = [
-    ("3-2 시가 · 자산 · 수익 · 상대가치 병행", "Ⅴ-1 · Ⅴ-2(시가 · 장부 순자산 · 현금흐름할인법 · 유사회사 배수 4종)",
-     "배당할인법 미적용, 채택 · 가중치는 별첨 4-①"),
-    ("3-2 주요 가정의 합리성 · 평가상 한계", "Ⅵ 각 절 산정근거, Ⅹ 자동 목록", "합리성 서술(별첨 4-⑤ · ⑥)"),
-    ("3-3 #1 대상 · 기준일 · 기준가치 · 전제 · 목적", "Ⅱ", "—"),
-    ("3-3 #2 초안 표시 · 판단 칸", "표지 · 머리글 「자동 생성 초안」, 별첨 4 평가자 작성란 6개", "—"),
-    ("3-3 #3 병행 · 가중 근거", "Ⅰ 평가방법별 1주당 가치, Ⅴ-1", "가중치 · 근거(별첨 4-①)"),
-    ("3-3 #4 사업계획 검증", "Ⅵ-2 (참고) 과거 실적 대비 추정 비교 · 외부평가 추정의 실제 달성률", "괴리 경고 기준(평가자)"),
-    ("3-3 #5 할인율", "Ⅵ-6(실무 관행과의 비교 포함), Ⅷ ③ · ④", "규모위험프리미엄 구간 표 원문"),
-    ("3-3 #6 순차입금(리스 포함) · 비영업 · 우발채무", "Ⅵ-8, 현금성자산 및 비영업자산의 내역", "우발채무 명세(별첨 4-③)"),
-    ("3-3 #7 정상화 조정 · 회전일수", "Ⅵ-3 · Ⅵ-4", "정상화 조정 안 함(별첨 4-②)"),
-    ("3-3 #8 영구성장모형 · 출구 배수 · 내재 배수 · 연중 할인", "Ⅵ-1 · Ⅵ-7", "—"),
-    ("3-3 #9 민감도 · 시나리오 · 범위", "Ⅰ, Ⅷ ① ~ ④", "—"),
-    ("3-3 #10 시장성 할인 · 경영권 프리미엄 조정 여부", "Ⅴ-3(통계는 참고, 조정 없음)", "조정 여부 · 근거(별첨 4-④)"),
-    ("3-3 #11 엑셀 표준", "입력 · 계산 · 출력 분리, 항목별 점검 · 전체 점검(별첨 3)", "—"),
-]  # fmt: skip
-STATUS = {"✅": "1차 출처", "🔸": "단일 출처 · 직접 계산", "⚠️": "미확인 · 가정"}
+# RP1F item 5: the data-warning checks of the Diagnostics sheet (DiagFlagTable, engine words) in report words, by a word
+# of the engine label (the label itself is not written: it carries 「FY」, 「SRP」 and comparison signs)
+FLAG_WORDS = [
+    ("영업손실 연도", "정상 이익률 계산 연도에 영업손실 연도 포함"),
+    ("영업이익률 표준편차", "과거 영업이익률의 변동이 시나리오 폭보다 큼"),
+    ("성장률 표준편차", "과거 매출액 성장률의 변동이 시나리오 폭보다 큼"),
+    ("ROIC", "과거 3년 투하자본수익률이 가중평균자본비용보다 낮음"),
+    ("영구현금흐름 비중", "영구현금흐름 비중이 75%를 넘거나 음수"),
+    ("항목 하나의 절댓값", "주식가치 조정 항목 하나가 주식가치의 50%를 넘음"),
+    ("주당 < 0", "시나리오 × 규모위험프리미엄 표에 1주당 가치가 음수인 칸이 있음"),
+]
 
 
 def annex3(C: Ctx) -> None:
+    """별첨 3 (RP1F item 5, config/rp1.yaml rp1f.annex3): ① the guideline table ② the Excel check result ③ a short
+    automatic-diagnosis summary ④ one line to the Excel sheets that hold the config sources and the check records (the
+    old config-source, requirement and convergence-test tables and the pre-registration times are no longer written)."""
     D, L, m = C.D, C.L, C.m
     heading(C, 12)
     small(C, "외부평가업무 가이드라인 점검항목 대조")
@@ -1865,89 +2079,77 @@ def annex3(C: Ctx) -> None:
     for r in ck:
         if r[1][0] in ("WARN", "ERR", "DIFF"):
             D.b(L(f"{ko(r[1][0])}: {r[0][0]}"))
-    D.p(L(f"엑셀 파일: {C.xlsx.name}"))
-    small(C, "설정 출처")
-    rows = []
-    for r in m.inputs_rows().values():
-        if any(w in r["src"] for w in ("설정", "공통 평가 규칙", "적용 규칙", ".yaml")) and not any(
-            w in r["label"] for w in FORBIDDEN
-        ):
-            src = r["src"].rsplit("/", 1)[-1]
-            rows.append([L(r["label"]), L(src), L(STATUS.get(r["status"], r["status"]))])
-    if rows:
-        D.tbl([("항목", "t"), ("설정 출처", "t"), ("상태", "t")], rows, widths=[7.0, 6.4, 3.2], size=8)
-    small(C, "산출물 요건 대조(평가보고서 요건 3-2 · 3-3)")
-    D.tbl([("요건", "t"), ("이 초안", "t"), ("남은 것", "t")], [[L(a), L(b), L(c)] for a, b, c in REQ_TABLE],
-          widths=[5.2, 6.6, 4.8], size=8)  # fmt: skip
-    cv, live = C.rows_of("ConvEngine"), C.rows_of("ConvLive")
-    if cv:
-        small(C, "수렴 시험(미리 정한 기준)")
-        D.tbl([("기록", "t"), ("현금흐름할인법", "n"), ("1사분위", "n"), ("3사분위", "n"), ("유사회사 수", "n"), ("판정", "t")],
-              [[L(r[0][0])] + [C.c(r[k], "num0") for k in (1, 2, 3)] + [C.c(r[4], "int"), L(r[5][0])] for r in cv + live],
-              unit="원", widths=[5.4, 2.8, 2.0, 2.0, 2.0, 2.4], size=8)  # fmt: skip
-    small(C, "자동 진단")
-    diagnostics(C)
+    small(C, "자동 진단 요약")
+    for text in diagnosis_summary(C):
+        D.b(text)
+    have = [sh for sh in ("Inputs", "Checks", "Convergence", "Diagnostics") if sh in m.wb.sheetnames]
+    D.p(C.L("설정값별 출처와 점검 기록은 엑셀 모델(" + C.xlsx.name + ")의 " + " · ".join(f"「{sh}」" for sh in have)
+            + " 시트에 있습니다."))  # fmt: skip
 
 
-def diagnostics(C: Ctx) -> None:
-    """The rest of the old 「결과 해석 주의」 (P7-B2 · B2b · B3 · B3b): every number an Excel Diagnostics cell."""
-    D, L, m = C.D, C.L, C.m
-    if C.has("DiagLight"):
-        if C.wait:
-            D.b(C.f("신호등(미리 정한 기준): 유사회사 {p}(현금흐름할인법 {d} vs 유사회사 {b} 사분위 {q1} ~ {q3}). 시장 신호와 종합은 "
-                    "주가를 입력하면 표시합니다.", p=L(C.v("DiagLightPeer")), d=C.n("DiagDcf", "won"), b=L(C.v("DiagPeerBasis")),
-                    q1=C.n("DiagQ25", "num0"), q3=C.n("DiagQ75", "won")))  # fmt: skip
+def diagnosis_summary(C: Ctx) -> list[str]:
+    """RP1F item 5: three to five 「~입니다」 sentences from the Diagnostics cells (every number an Excel cell): the
+    validity check of the base value, the DCF against the peer quartiles, the data warnings, the weight of the equity
+    adjustments, and one line for a special path (loss path, turnaround, SOTP check, mis-tagged debt, peers not usable)."""
+    L, out = C.L, []
+    if not C.has("DiagHeadline"):
+        return [L("이 모델 구조에서는 자동 진단을 계산하지 않았습니다.")]
+    if C.inp_hold:
+        from src.workbench.display import INPUT_LABEL_LONG
+
+        out.append(C.f("입력 데이터 확인이 필요하여 현금흐름할인법의 기준값을 표시하지 않았습니다({x}).", x=L(INPUT_LABEL_LONG)))
+    elif C.hold:
+        out.append(C.f("현금흐름할인법 기준값은 유효성 점검에서 {h}로 판정되었습니다.", h=C.hold_words()))
+    else:
+        out.append(L("현금흐름할인법 기준값을 결론으로 쓰지 못하게 하는 사유는 유효성 점검에서 없었습니다."))
+    if C.has("DiagDcf") and C.has("DiagQ25") and C.has("DiagQ75"):
+        d, q1, q3 = C.v("DiagDcf"), C.v("DiagQ25"), C.v("DiagQ75")
+        basis = L(str(C.v("DiagPeerBasis") or "EV/EBITDA"))
+        if str(C.v("DiagLightPeer")) == "회색" or not all(_num(x) for x in (d, q1, q3)):
+            out.append(
+                C.f(
+                    "유사회사 {b} 배수 기준 1주당 가치의 범위를 해석할 수 없어 현금흐름할인법 결과와 비교하지 않았습니다.",
+                    b=basis,
+                )
+            )
         else:
-            D.b(C.f("신호등(미리 정한 기준): 종합 {a} — 유사회사 {p}(현금흐름할인법 {d} vs 유사회사 {b} 사분위 {q1} ~ {q3}), 시장 {k}"
-                    "(현금흐름할인법 ÷ 종가 {r})", a=L(C.v("DiagLight")), p=L(C.v("DiagLightPeer")), d=C.n("DiagDcf", "won"),
-                    b=L(C.v("DiagPeerBasis")), q1=C.n("DiagQ25", "num0"), q3=C.n("DiagQ75", "won"), k=L(C.v("DiagLightMkt")),
-                    r=C.n("DiagMktRatio", "x2")))  # fmt: skip
-    if C.has("DiagHeadline"):
-        reasons = [str(r[0][0]).replace("  사유: ", "").strip() for r in m.rng("DiagGuardTable")[1:] if r[0][0]]
-        D.b(L("기준값 판정(유효성 점검): " + str(m.val("DiagHeadline")) + (" — 사유: " + "; ".join(reasons) if reasons else "")))
-        if C.has("DiagV1PS"):
-            D.b(C.f("기본 경로 1주당 가치 {a}, 대안(3년 평균 이익률 · 5년 CAGR) {b}. 기본 경로의 출발 이익률 {c}, {e}년까지 유사회사 쪽 "
-                    "이동 {d}, 출발 성장률 {g}", a=C.n("DiagV2PS", "won"), b=C.n("DiagV1PS", "won"), c=C.n("DiagV2M0", "pct1"),
-                    e=C.n("ExplicitEnd", "year"), d=C.n("DiagV2Conv", "pp1"), g=C.n("DiagV2G0", "pct1")))  # fmt: skip
-        est = [r for r in C.rows_of("DiagDnaTable") if r[3][0] == "추정"]
-        if est:
-            D.b(L("감가상각비 추정 기간: " + ", ".join(str(r[0][0]) for r in est) + " — 원문에서 찾지 못해 자산 × 비율로 추정"))
+            where = " 안에 있습니다" if q1 <= d <= q3 else ("보다 낮습니다" if d < q1 else "보다 높습니다")
+            out.append(C.f("현금흐름할인법 1주당 가치 {d} 유사회사 {b} 배수 기준 1주당 가치의 1사분위 ~ 3사분위({a} ~ {z})" + where
+                           + ".", d=J(C.n("DiagDcf", "ps"), "은"), b=basis, a=C.n("DiagQ25", "won_s"),
+                           z=C.n("DiagQ75", "won_s")))  # fmt: skip
+    if C.has("DiagFlagTable"):
+        rows = C.rows_of("DiagFlagTable")
+        on = [r for r in rows if r[1][0] == "해당"]
+        names = [next((w for k, w in FLAG_WORDS if k in str(r[0][0])), None) for r in on]
+        if not on:
+            out.append(C.f("데이터 이상 신호는 점검 {n}개 중 해당하는 것이 없습니다.", n=L(str(len(rows)))))
+        else:
+            out.append(C.f("데이터 이상 신호는 점검 {n}개 중 {k}개입니다({w}).", n=L(str(len(rows))), k=L(str(len(on))),
+                           w=L(" · ".join(x for x in names if x) or "엑셀 모델 「Diagnostics」 시트 참조")))  # fmt: skip
+    cp = _comp(C)
+    if cp and "equity" in cp and _num(cp["equity"][1][0]):
+        if cp["equity"][1][0] > 0:
+            out.append(C.f("이자부부채 등을 차감하기 전 기준으로 주식가치에서 영업가치가 {e}, 현금성자산이 {c}, 비영업자산이 {n}를 차지합니다(Ⅵ-8).",
+                           e=C.c(cp["ev"][2], "pct1"), c=C.c(cp["cash"][2], "pct1"), n=C.c(cp["nonop"][2], "pct1")))  # fmt: skip
+        else:
+            out.append(L("주식가치가 0 이하여서 주식가치 조정 항목별 비중은 계산하지 않았습니다(Ⅵ-8)."))
+    special = []
     if C.has("DiagLossText"):
-        D.b(C.f("적자 경로: {t}. (a) 유사회사 EV/Sales 사분위 1주당 {a} ~ {b}(범위 해석: {v}), (b) 전환 현금흐름할인법 1주당 {c}(출발 LTM "
-                "영업이익률 {m0}에서 {end}년 유사회사 중앙값 {mt}까지 직선), (c) 추정기간 누적 잉여현금흐름 최저 {tr}백만원 vs 현금성자산 "
-                "{cash}백만원 — 추가 자금 필요: {need}", t=L(C.v("DiagLossText")), a=C.n("DiagLossQ25", "num0"),
-                b=C.n("DiagLossQ75", "won"), v=L(C.v("DiagLossValid")), c=C.n("DiagLossDcf", "won"), m0=C.n("DiagLossM0", "pct1"),
-                end=C.n("ExplicitEnd", "year"), mt=C.n("DiagLossMT", "pct1"), tr=C.n("DiagLossTrough", "mn"),
-                cash=C.n("DiagLossCash", "mn"), need=L(C.v("DiagLossNeed"))))  # fmt: skip
+        special.append(L("적자 경로로 진단하였으며, 유사회사 EV/Sales 범위와 흑자 전환을 가정한 현금흐름할인법의 결과는 엑셀 모델 "
+                         "「Diagnostics」 시트에 있습니다."))  # fmt: skip
     if C.has("DiagTurnLtm"):
-        D.b(C.f("실적 전환 감지: LTM 영업이익률 {a}이 5년 중앙값 {b}와 크게 다릅니다. LTM 이익률에서 출발하면 1주당 {c}(후보, 기본값은 "
-                "5년 중앙값)", a=C.n("DiagTurnLtm", "pct1"), b=C.n("DiagTurnM0", "pct1"), c=C.n("DiagTurnPS", "won")))  # fmt: skip
+        special.append(C.f("최근 12개월 영업이익률({a})이 5년 중앙값({b})과 크게 달라, 최근 12개월 이익률에서 출발하면 1주당 가치는 "
+                           "{c}입니다(후보이며, 기본값은 5년 중앙값입니다).", a=C.n("DiagTurnLtm", "pct1"),
+                           b=C.n("DiagTurnM0", "pct1"), c=C.n("DiagTurnPS", "ps")))  # fmt: skip
     if C.has("DiagSotpGuard") and C.v("DiagSotpGuard") not in (None, "해당 없음"):
-        D.b(L("SOTP 점검: " + str(C.v("DiagSotpGuard")) + " → 기준값 보류"))
+        special.append(L("SOTP 점검에 해당하여 기준값을 보류하였습니다(" + str(C.v("DiagSotpGuard")) + ")."))
     mt = [r for r in C.rows_of("DiagMistagTable") if r[0][0] not in (None, "", "없음")]
     if mt:
-        D.b(C.f("계정 오표기(원문 대조): 원문 재무상태표의 차입금 줄이 API에서 다른 계정으로 와서 이자부부채에 더하였습니다 — {t}({a}백만원 등)",
-                t=L("; ".join(f"{r[0][0]} {r[2][0]}" for r in mt)), a=C.c(mt[0][1], "mn")))  # fmt: skip
-    if C.has("DiagPeerValid") and C.v("DiagPeerValid") == 0:
-        sh, cell = m.ref("DiagPeerValid")
-        D.b(L("유사회사 범위 해석 불가: " + str(m.wb[sh][cell].offset(column=1).value or "")))
-    on = [r for r in C.rows_of("DiagFlagTable") if r[1][0] == "해당"]
-    if C.has("DiagFlagTable"):
-        D.b(L(f"데이터 이상 신호 {len(on)}개"))
-        for r in on:
-            v = r[2]
-            tail = (
-                (" — " + C.c(v, "int" if isinstance(v[0], int) else "pct1"))
-                if _num(v[0])
-                else (L(" — " + str(v[0])) if v[0] not in (None, "-") else "")
-            )
-            D.b(L(str(r[0][0])) + tail)
-    recs = [git_record(h) for h in (["1386d1d", "bf5211c", "7e14f06", P7B_PREREG] if C.auto else PREREG)]
-    recs = [x.split(" ")[1] for x in recs if x and len(x.split(" ")) > 1]
-    if recs:
-        D.b(L("미리 정한 기준을 고정한 시각: " + ", ".join(x.replace("T", " ") for x in recs)))
-    if C.rows_of("DiagRevTable") and str(C.rows_of("DiagRevTable")[0][0][0]).startswith("RF"):
-        D.b(L("RF 전용 경로: 원인 분해 · 후보 · 민감도는 일반 경로(자동 초안) 회사에만 계산합니다."))
+        special.append(C.f("원문 재무상태표의 차입금 줄이 공시 표준 계정에서 다른 계정으로 와서 이자부부채에 더하였습니다({t}).",
+                           t=L("; ".join(f"{r[0][0]} {r[2][0]}" for r in mt))))  # fmt: skip
+    if C.has("DiagPeerValid") and C.v("DiagPeerValid") == 0 and not any("해석할 수 없어" in x for x in out):
+        special.append(L("유사회사 범위를 해석할 수 없는 경우에 해당합니다(엑셀 모델 「Diagnostics」 시트 참조)."))
+    return out + special[: max(1, 5 - len(out))]
 
 
 def annex4(C: Ctx) -> None:
