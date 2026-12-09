@@ -11,8 +11,12 @@ Checks     check list and the master check (all OK -> OK). INFO rows compare wit
 from __future__ import annotations
 
 from src.excel.context import CALC_SHEETS, Ctx
-from src.excel.writer import PREM_METHOD_KO, PREM_REASON_KO, a1, col
-from src.report.wording import basis_word  # KVI2 R6-1a ⑦
+from src.excel.writer import PREM_METHOD_KO, PREM_REASON_KO, a1, col, xl_text
+from src.report.wording import (  # KVI2 W2b item 12
+    basis_word,  # KVI2 R6-1a ⑦
+    plain,
+    price_mask,
+)
 
 
 def num_match(pairs, tol) -> str:
@@ -586,6 +590,10 @@ def football(c: Ctx):
     pal = {grp_dcf: "#C2410C", grp_rel: "#4A4F59", "블록 거래 가격(참고)": "#D4A85A", "참고": "#9E9E9E"}
     for i, (grp, *_x) in enumerate(items):
         r = r0 + i
+        # KVI2 W2b item 17: the block bar starts near the close line (block = VWAP × (1 + premium)), so its name on the
+        # left end sat on the dashed close line - the block bar's name goes to its right end (the cells it reads unchanged)
+        blk = grp == "블록 거래 가격(참고)"
+        name_lab = [{"value": f"=Football!{a1(r, 1, True)}"}, {"delete": True}]
         ch.add_series(
             {
                 "name": f"=Football!{a1(r, 1, True)}",
@@ -594,8 +602,8 @@ def football(c: Ctx):
                 "line": {"color": pal.get(grp, "#888888"), "width": 9},
                 "marker": {"type": "none"},
                 "data_labels": {
-                    "custom": [{"value": f"=Football!{a1(r, 1, True)}"}, {"delete": True}],
-                    "position": "left",
+                    "custom": name_lab[::-1] if blk else name_lab,
+                    "position": "right" if blk else "left",
                     "font": {"size": 8},
                 },
             }
@@ -659,8 +667,17 @@ def convergence(c: Ctx):
         short="현재 판정: DCF 1주당 가치가 유사회사 EV/EBITDA 1 ~ 3사분위 안인지",
     )
     s.text(3, 0, "기준", "bold")
-    s.text(3, 1, d.get("convergence_rule") or RF_CONV_RULE, "wrap")
-    s.ws.set_row(3, 45)
+    rule = d.get("convergence_rule") or RF_CONV_RULE
+    s.text(3, 1, rule, "wrap")
+    # KVI2 W2b item 12 (W2a decision 6): the basis text ran past the narrow cell B4 and its end was hidden. The whole text
+    # (term table words, not the 40-character head - the long-text list for Guide stays as s.text made it) over B4:G4,
+    # the row as tall as the wrapped text; nothing reads the cell
+    t = xl_text(plain(str(rule)))
+    if s.book.price_mask:
+        t = price_mask(t)
+    s.texts[(3, 1)] = t
+    s.ws.merge_range(3, 1, 3, 6, t, s.book.fmt("wrap", "gen"))
+    s.ws.set_row(3, 15 * max(2, -(-len(t) // 100) + 1))
     for j, h in enumerate(["앱 계산값(대조용)", "DCF 1주당(원)", "1사분위(원)", "3사분위(원)", "n", "판정", "비고"]):
         s.text(5, j, h, "header")
     recs = [
@@ -860,7 +877,7 @@ def checks(c: Ctx):
             "check",
         )
         add(
-            "순차입금 = 차입금 + 리스 − 현금성",
+            "순차입금 = 이자부부채 + 리스부채 − 현금성자산",  # KVI2 W2b item 9: one form (Summary note)
             f'=IF(ABS(NetDebt-({B("debt")}+{B("lease")}-{B("cash")}))<0.001,"OK","ERR")',
             "=NetDebt",
         )

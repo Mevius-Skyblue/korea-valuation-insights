@@ -8,6 +8,7 @@ Processing recalculates at once (session.set_assumption via judge.resolve); ever
 
 from __future__ import annotations
 
+import re
 import time
 
 import streamlit as st
@@ -26,14 +27,14 @@ from src.workbench import events as E
 
 STATUS_CLS = {"미처리": "", "채택": "ok", "수정": "ok", "그대로 유지": ""}
 LABEL = {
-    "rf_tenor": "무위험이자율 (Rf) 만기",
+    "rf_tenor": "무위험수익률(Rf) 만기",
     "mrp": "시장위험프리미엄 (MRP)",
-    "beta_u": "무부채 베타 (βu)",
+    "beta_u": "Unlevered Beta",
     "de": "목표 부채비율 (D/E)",
     "kd": "타인자본비용 (Kd, 세전)",
-    "srp": "규모위험프리미엄 (SRP)",
+    "srp": "규모위험프리미엄",
     "g_start": "출발 성장률",
-    "normal_margin": "정상화 영업이익률",
+    "normal_margin": "정상 영업이익률",
     "g_terminal": "영구성장률 (g)",
     "scenario_width": "시나리오 폭",
     "sotp_discount": "상장 지분 할인 (SOTP)",
@@ -41,6 +42,23 @@ LABEL = {
     "nci_mn": "비지배지분",
 }
 WIDTHS = [26, 13, 13, 30, 18]
+
+
+def _step(s):
+    """The step label of a 「+1 step」 preview: 「+1pp」 on English screens (F.pp_en); a multiple step 「+0.1x」 reads
+    「+0.1배」 on the Korean screen (KVI2 W2b review B3)."""
+    from app.wb.i18n import lang
+
+    if isinstance(s, str) and lang() == "ko":
+        return re.sub(r"(?<=\d)x(?![A-Za-z])", "배", s)
+    return F.pp_en(s)
+
+
+def _mx(s: str) -> str:
+    """KVI2 W2b (review B3): a multiple keeps 「배」 on the Korean screen (E10); English writes 「x」 as before."""
+    from app.wb.i18n import lang
+
+    return s if lang() == "ko" else s.replace("배", "x")
 
 
 def lab(f: str) -> str:
@@ -90,10 +108,19 @@ def _clean(c: nav.Ctx, r: dict) -> dict:
     # KVI2 W1 (item 22): the stored category (the same in both languages) - the list filters and remembers by it, the
     # translated name above is only shown (a category chosen in Korean stays chosen after the switch to English)
     out["cat_key"] = str(r.get("category") or "")
+    if r.get("candidates"):  # KVI2 W2b item 20: % digits of the candidates (Korean screens; a collision keeps them)
+        out["candidates"] = tx.cand_digits(r["candidates"])
     if out.get("alternative"):  # KVI2 R6-S 3: the label in front says 「자동 진단 대안」 already - no second 「후보: 」 head
         out["alternative"] = tx.alt_body(out["alternative"])
     if tx.plain_ko(str(r.get("category") or "")) == "Peer 유사성":  # KVI2 R3-10 (1-C 95): what is judged, not only a name
-        out["item"] = tr("judge.peer_item", n=out["item"])
+        from app.wb.i18n import lang
+
+        it = str(out["item"] or "")
+        if lang() == "ko" and it.startswith("유사회사 "):  # KVI2 W2b (review A4): no 「유사회사 후보: 유사회사 …」
+            rest = it[len("유사회사 ") :]
+            out["item"] = "유사회사 후보 없음" if rest == "없음" else tr("judge.peer_item", n=rest)
+        else:
+            out["item"] = tr("judge.peer_item", n=out["item"])
     return out
 
 
@@ -451,7 +478,7 @@ def _srp_cite() -> float | None:
         return _SRP_CITE[k]
     if k not in M._CACHE:
         try:
-            M.need_db("SRP 인용값")
+            M.need_db("규모위험프리미엄 인용값")
             from src.valuation.company_dcf import _close, _con
             from src.workbench.public_deploy import srp_cite_value
 
@@ -516,7 +543,7 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
     auto = M.auto_value(o, s, f)
     changed = f in M.version(s)["overrides"]
     cols = st.columns(WIDTHS, vertical_alignment="center")
-    tipx = f"{G.tip(LABEL[f].split(' (')[0]) or G.tip(f)} · {tr('at.allowed', x=FD.rng_text(f))}".strip(" ·")
+    tipx = f"{G.tip(re.split(r'\s?\(', LABEL[f])[0]) or G.tip(f)} · {tr('at.allowed', x=FD.rng_text(f))}".strip(" ·")
     cols[0].markdown(
         f"<span class='wb-term' style='font-weight:500' title='{ui.attr(tipx)}'>{ui.esc(lab(f))}</span>", unsafe_allow_html=True
     )
@@ -550,7 +577,7 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
     elif f.endswith("_mn"):
         at = F.amt_l(float(auto) / 100, mn=c.mn) if auto is not None else tr("at.book")
     else:
-        at = (M.spec.fmt(f, auto).replace("배", "x")) if auto is not None else tr("judge.tag.auto")
+        at = _mx(M.spec.fmt(f, auto)) if auto is not None else tr("judge.tag.auto")
     atip = _auto_tip(c, f)
     cols[2].markdown(
         f"<div style='text-align:right;color:{T['text_sub']}' title='{ui.attr(atip)}'>{ui.esc(at)}</div>", unsafe_allow_html=True
@@ -584,7 +611,7 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
                 key="srp_cite_btn",
                 type="tertiary",
                 on_click=_set,
-                args=(c.sid, "srp", float(_srp_cite()), "한공회 인용값(민감도)"),
+                args=(c.sid, "srp", float(_srp_cite()), "한국공인회계사회 인용값(민감도)"),
             )
     if f == "rf_tenor" and d.get("step_label"):  # KVI2 R3-10: 「10년」 -> '10 y' on English screens
         import re as _re2
@@ -600,11 +627,11 @@ def _row(c: nav.Ctx, f: str, d: dict) -> None:
             d = {**d, "step_label": "+" + F.amt_l(float(m_.group(1)), mn=c.mn)}
     if d.get("error"):
         err = {"자동값 없음": "at.d.no_auto", "범위 밖": "at.d.oor"}.get(str(d["error"]))  # KVI2 R6-0F: English words
-        dt = f"{F.pp_en(d.get('step_label', ''))} → {tr(err) if err else d['error']}"  # 「+1pp」 on English screens
+        dt = f"{_step(d.get('step_label', ''))} → {tr(err) if err else d['error']}"  # 「+1pp」 on English screens
     elif f == "scenario_width":
-        dt = f"{F.pp_en(d.get('step_label', ''))} → {tr('at.no_base')}"
+        dt = f"{_step(d.get('step_label', ''))} → {tr('at.no_base')}"
     else:
-        dt = f"{F.pp_en(d.get('step_label', ''))} → {F.signed(d.get('delta'))}"
+        dt = f"{_step(d.get('step_label', ''))} → {F.signed(d.get('delta'))}"
     cols[4].markdown(f"<div style='text-align:right'>{ui.esc(dt)}</div>", unsafe_allow_html=True)
     msg = st.session_state.get(f"msg_{f}")
     if msg and not msg[0]:
@@ -640,7 +667,7 @@ def _beta(c: nav.Ctx) -> None:
             },
             {
                 "k": lab("de"),
-                "v": F.times(b["de"], 3).replace("배", "x"),
+                "v": _mx(F.times(b["de"], 3)),
                 "s": tr("at.b.de_cut") if b.get("de_cut") else tr("at.b.de_own"),
             },
         ]
@@ -653,7 +680,7 @@ def _beta(c: nav.Ctx) -> None:
             ui.tbl(
                 [tr("at.b.c.date"), tr("at.b.c.debt"), tr("at.b.c.cap"), "D/E"],
                 [
-                    [str(r.date), F.amt(r.debt + r.lease), F.amt(r.mktcap), F.times(r.de, 3).replace("배", "x")]
+                    [str(r.date), F.amt(r.debt + r.lease), F.amt(r.mktcap), _mx(F.times(r.de, 3))]
                     for r in de.itertuples()
                 ],
                 tips=False,

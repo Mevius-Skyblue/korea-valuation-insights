@@ -240,10 +240,11 @@ def _company_block(c: nav.Ctx, d: _Dyn, pre: str) -> None:
     n = shell.tab_counts(c)
     for tid in nav.TAB_IDS:
         cnt = n.get(tid) or None  # KVI2 R3-10 (1-C 45): a badge 「0」 is not drawn
-        tip = t(f"rail.badge.{tid}", n=cnt) if cnt and tid in ("assume", "events") else None
+        # KVI2 W2b item 14: no tooltip (「확인할 판단 34건」 stayed over the menu after a click, as 1-C 40 / the session menu);
+        # the count is the badge and the page head
         _item(
             d, pre, f"tab_{tid}", t(f"rail.tab.{tid}"), TAB_ICON[tid], on=c.page == tid or (tid == "summary" and c.page == "export"), count=cnt,
-            tone="accent" if tid == "assume" else "grey", on_click=_go, args=(tid,), help=tip,
+            tone="accent" if tid == "assume" else "grey", on_click=_go, args=(tid,),
         )  # fmt: skip
     _item(d, pre, "history", t("rail.history"), ":material/history:", on=c.page == "history", on_click=_go, args=("history",))
     _item(
@@ -411,8 +412,8 @@ def items(c: nav.Ctx, pre: str) -> None:
     op = refs_open(c)  # KVI2 R3-4 0-2 (user decision abc09d4): 참고 데이터 · 문서 in one row that folds
     _item(
         d, pre, "refs", t("rail.refs"), ":material/expand_more:" if op else ":material/chevron_right:",
-        on=not op and c.page in REF_PAGES, on_click=_toggle_refs, args=(c.o is not None, op), help=t("rail.refs_tip"),
-    )  # fmt: skip
+        on=not op and c.page in REF_PAGES, on_click=_toggle_refs, args=(c.o is not None, op),
+    )  # fmt: skip  (KVI2 W2b item 15: no tooltip - it covered the first item after unfolding)
     if op:
         _head(t("rail.ref"))
         for pid, k, ic in REF_ITEMS:

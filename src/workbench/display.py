@@ -18,6 +18,7 @@ the same words (an engine sentence quoted in a reason, a filing title). NAMES ke
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 # ---------------------------------------------------------------- P7-C3 polish plain_words: no internal codes on screen
 PLAIN = [
@@ -300,9 +301,27 @@ def ko_terms(s):
 
 
 def ko(s):
-    """ko_terms + the whole-text renames (KO_NAMES): what a Korean screen / the Excel / the report shows."""
+    """ko_terms + the whole-text renames (KO_NAMES): the W1 words the Excel and the report start from (each then applies
+    its own scope of the display term table - src/display_terms.py)."""
     s = ko_terms(s)
     return KO_NAMES.get(s, s) if isinstance(s, str) else s
+
+
+@lru_cache(maxsize=65536)
+def _ko_screen(s: str) -> str:
+    from src import display_terms as DT
+
+    return DT.rewrite(ko(s), "screen")
+
+
+def ko_screen(s):
+    """KVI2 W2b item 7: an engine text (judgement category · item · detail · candidate, hold reason, peer record, check
+    list, breakdown) as a Korean screen draws it = the W1 words (ko) + the screen rules of the ONE display term table
+    (config/display_terms.yaml rules.screen + the shared Excel rules). Display only - the stored text, the keys and the
+    session files are unchanged. Cached: the screens draw the same texts many times. Non-text passes."""
+    if not isinstance(s, str) or not s:
+        return s
+    return _ko_screen(s)
 
 
 # KVI2 W1 (T6 · T12, pairing rule ①): the first mention on a page / sheet / report section is 「한국어(약어)」. The particle

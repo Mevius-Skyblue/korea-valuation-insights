@@ -107,7 +107,11 @@ def _relax_full(c: nav.Ctx, step=None) -> str:
     summ = c.o.summ or {}
     ps = screen_record(summ, c.o.cfg)
     own = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
-    return relax_words(ps, own, "en" if lang() == "en" else "ko")
+    if lang() == "ko":  # KVI2 W2b item 4: the report's words (「업종 앞 2자리 · 시가총액 0.1~10배」)
+        from src.report.wording import peer_screen_ko
+
+        return peer_screen_ko(c.o.cfg, ps, None)[1]
+    return relax_words(ps, own, "en")
 
 
 def peer_line(c: nav.Ctx) -> str:
@@ -120,6 +124,10 @@ def peer_line(c: nav.Ctx) -> str:
     ps = screen_record(summ, c.o.cfg)
     own = str((summ.get("facts") or {}).get("ksic") or c.o.cfg["target"].get("induty_code", ""))
     use = (summ.get("gate") or {}).get("usable_peers")
+    if lang() == "ko":  # KVI2 W2b item 4: the report's selection sentence (src/report/wording.peer_sentence)
+        from src.report.wording import peer_screen_ko
+
+        return peer_screen_ko(c.o.cfg, ps, None if use is None else len(use))[0]
     return peer_words(ps, len(c.o.cfg.get("peers") or []), None if use is None else len(use), own, "en" if lang() == "en" else "ko")
 
 

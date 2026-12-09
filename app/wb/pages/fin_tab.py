@@ -17,7 +17,7 @@ from app.wb import kit, nav
 from app.wb import model as M
 from app.wb import tokens as K
 from app.wb import values as V
-from app.wb.i18n import t
+from app.wb.i18n import lang, t
 
 V4 = K.V4
 FS_KEY = {"연결": "fin.fs.cfs", "별도": "fin.fs.ofs"}  # values.fin_table 'fs' (engine word) -> screen word
@@ -79,7 +79,8 @@ def table(c: nav.Ctx) -> None:
         for y in ys
     ]
     lt = f["ltm"]
-    bs = f["bs_date"][5:].replace("-", "/")
+    # KVI2 W2b item 21: Korean screens 「6/30」 (English as before)
+    bs = f["bs_date"][5:].replace("-", "/") if lang() == "en" else f"{int(f['bs_date'][5:7])}/{int(f['bs_date'][8:10])}"
     rows = [
         {"c": [_label("fin.row.revenue"), *amt("revenue"), _amt(lt["revenue"], mn)], "strong": True},
         [_label("fin.row.growth"), *pct("growth"), ""],

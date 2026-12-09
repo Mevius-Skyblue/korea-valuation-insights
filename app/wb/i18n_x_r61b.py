@@ -4,6 +4,7 @@ with the same keys; merged last into app/wb/i18n_ko.py / i18n_en.py, so a key he
 
 KO: dict[str, str] = {
     "hold.p.chosen": "베타와 EV/EBITDA를 모두 쓰는 {n}곳: {names}",
+    "hold.p.chosen0": "베타와 EV/EBITDA를 모두 쓸 수 있는 유사회사가 없습니다.",  # KVI2 W2b (review A3)
     "hold.p.drop_affiliate": "계열 · 지분 관계로 빠진 회사: {names}",
     "hold.p.unchecked_affiliate": "계열 관계를 확인하지 못한 회사(빼지 않음): {names}",
     "hold.p.short": "유사회사 부족 — 업종 앞 2자리까지 넓혀도 통과 {n}곳입니다. 가정·판단 탭에서 유사회사를 직접 지정합니다.",
@@ -19,6 +20,7 @@ KO: dict[str, str] = {
 
 EN: dict[str, str] = {
     "hold.p.chosen": "Used with both beta and EV/EBITDA, {n}: {names}",
+    "hold.p.chosen0": "No peer has both beta and EV/EBITDA.",  # KVI2 W2b: the Korean screen only (English unchanged)
     "hold.p.drop_affiliate": "Left out as affiliates (shareholding): {names}",
     "hold.p.unchecked_affiliate": "Affiliation not checked (kept): {names}",
     "hold.p.short": "Too few peers — {n} passed even at the first 2 industry digits. Pick peers on the Assumptions tab.",

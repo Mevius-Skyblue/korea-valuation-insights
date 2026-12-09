@@ -85,6 +85,10 @@ def card(key: str, title: str | None = None, sub: str | None = None, right: str 
             # P7-U2F D2: the full sentence once per run (the first card), the others say it briefly
             run = st.session_state.get("_run_no")
             msg = str(e).replace("공개 모드 시세 입력 필요: ", "")
+            from app.wb.i18n import lang as _lang
+
+            if _lang() == "ko":  # KVI2 W2b item 7: 「대상 20거래일 VWAP」 (the shared term table's screen words)
+                msg = tx.ko_terms(msg)
             if st.session_state.get("_need_input_shown") != run:
                 st.session_state["_need_input_shown"] = run
                 where = (  # KVI2 R3-2: the v4 summary has the price input in its top row

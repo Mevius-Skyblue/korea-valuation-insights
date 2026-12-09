@@ -158,7 +158,8 @@ class Ctx:
         self.rank = [r for r in self.rank if isinstance(r[5][0], (int, float)) or r[1][0]]
         other = [r for r in m.rng("DiagOtherTable") if r[0][0] not in (None, "")] if "DiagOtherTable" in m.names else []
         self.post = [r for r in other if r[0][0] == "기준일 뒤 주요 공시"]
-        self.other = [r for r in other if r[0][0] not in ("보고서 서술 칸", "기준일 뒤 주요 공시")]
+        # KVI2 W2b item 11: the Excel cell now says 「평가자 작성란」 (the term table E5); the old word stays for old workbooks
+        self.other = [r for r in other if r[0][0] not in ("보고서 서술 칸", "평가자 작성란", "기준일 뒤 주요 공시")]
         self.n_review = len(self.rank) + len(self.other)
 
     # ------------------------------------------------------------ numbers and words

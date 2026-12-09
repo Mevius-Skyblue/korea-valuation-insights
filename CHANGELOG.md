@@ -2,6 +2,14 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(1주당 가치·검증 수치)가 바뀌었는지를 적습니다.
 
+## 2.7.3 — 2026-12-09 · 앱 화면 정리
+
+- 한국어 화면이 엑셀 · 보고서와 같은 용어표를 읽어 같은 것을 같은 이름으로 보여 줍니다(예: 「기준값」 · 「평가자 판단」 · 「1주당 영향」 · 「무위험수익률」 · 「시장위험프리미엄」 · 「타인자본비용」 · 「추정기간」). 1쪽 요약도 같은 말을 씁니다.
+- 종속회사 시세가 필요한 회사는 모든 탭의 1주당 가치를 「주가 입력 필요」로 맞추고, DCF 끝 줄에 예시 시세로 계산한 값을 괄호로 함께 둡니다. 한국어 화면의 배수는 「배」, 날짜는 한 꼴로, 판단 후보의 비율은 소수 한 자리로 보여 줍니다.
+- 가정·판단 표 순번이 두 자리여도 한 줄에 보이고, 메뉴의 판단 건수와 「참고 데이터 · 문서」 툴팁이 누른 뒤 메뉴를 가리던 것을 없앴습니다. 확정·내보내기의 산출물 설명을 지금 보고서 · 엑셀 구성으로 고쳤습니다.
+- The Korean screens now read the same term table as the Excel model and the report; English screens are unchanged.
+- 값 변화: 없음. 1주당 가치 · 판정(통과 108 · 보류 50 · 제외 32) · 검증 수치와 엑셀 모델 · 보고서 초안 · 1쪽 요약의 숫자는 그대로이고, 바뀐 것은 한국어 화면과 산출물의 글자 · 배치뿐입니다.
+
 ## 2.7.2 — 2026-12-09 · 산출물 문구 정리
 
 - 엑셀 모델과 보고서 초안이 같은 용어표 한 곳을 읽어 같은 것을 같은 이름으로 씁니다(예: 「규모위험프리미엄」 · 「추정기간」 · 「수렴 구간」 · 「영구성장모형」 · 「1주당 가치」). 엑셀의 좁은 칸은 짧은 꼴을 쓰고, 수식 기호(Rf · MRP · SRP 등)는 Guide 시트 「용어(수식 기호)」 줄에 한 번 풀어 둡니다.
@@ -23,8 +31,8 @@
 
 - 유형자산 변동표 안에 사용권자산이 한 줄(또는 한 열)로 들어 있고 그 표의 감가상각비 합계가 현금흐름 주석의 감가상각비와 같으면, 사용권자산 상각비를 따로 더하지 않습니다. 전에는 사용권자산 상각비를 한 번 더 더해 감가상각비 · 무형자산상각비 · 사용권자산 상각비(D&A)가 공시보다 크게 들어가던 회사가 있었습니다(이미 본 회사 30곳).
 - 손상 검사 주석의 「감가상각비의 기능별 배분」 같은 표는 현금흐름 조정 주석으로 읽지 않습니다. 당기 시작 줄 없이 두 기간을 한 줄로 이은 변동표는 「전기말」 줄 뒤를 당기로 읽어, 빠지던 무형자산상각비 · 사용권자산 상각비 줄을 찾습니다. 바뀐 값은 공시 원문과 대조했습니다.
-- 합친 이름 줄(「감가상각비및무형자산상각비」), 기능별 열과 합계 열이 함께 있는 2024년 서식 표, 앞 주석의 낱말로 표 종류를 정하는 문제를 고치는 규칙도 만들어 쟀지만, 원문과 맞지 않는 행이 생겨 이번 판에는 쓰지 않습니다(다음 단계에서 다시 잽니다).
-- D&A note reading: a right-of-use line inside the PP&E roll-forward is no longer added a second time, impairment-test tables are not read as the cash-flow note, and chained two-period roll-forwards are read from the prior-period closing line; three further rules were measured but not used because some rows no longer matched the filings.
+- 합친 이름 줄(「감가상각비및무형자산상각비」), 기능별 열과 합계 열이 함께 있는 2024년 서식 표, 변동표의 항목 이름 줄, 표 종류를 표 자기 제목으로 정하는 규칙, 「유형자산및사용권자산」 변동표를 유형자산 표로 읽는 규칙 — 이 다섯 규칙도 만들어 쟀지만, 원문과 맞지 않는 행이 생겨 이번 판에는 쓰지 않습니다(다음 단계에서 다시 잽니다).
+- D&A note reading: a right-of-use line inside the PP&E roll-forward is no longer added a second time, impairment-test tables are not read as the cash-flow note, and chained two-period roll-forwards are read from the prior-period closing line; five further rules were measured but not used because some rows no longer matched the filings.
 - 값 변화: 있음. D&A가 바뀐 회사와 그 회사를 유사회사로 쓰는 회사 가운데 10곳의 1주당 가치가 바뀌었습니다(중앙값 −3.4%, 가장 큰 변화 +21.7% · −11.3%). 판정(통과 108 · 보류 50 · 제외 32)과 예시 회사 유니셈(7,426원)은 그대로입니다. 계산 규칙(예측 · 자본비용 · 유사회사 선정)은 그대로이며 유사회사는 다시 고르지 않았습니다. 검증 결과 쪽의 홀드아웃 기록과 경영권 프리미엄 집계는 그대로입니다.
 
 ## 2.6.3 — 2026-12-07 · 가치평가 용어 정리(공시 기준)

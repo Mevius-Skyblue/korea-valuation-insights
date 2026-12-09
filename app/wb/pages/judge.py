@@ -493,7 +493,7 @@ def _row(c: nav.Ctx, AT, i: int, r: dict, imax: float, stg: dict) -> None:
     adopted = any(AT.applied(r, cd) for cd in cands)
     state = "on" if adopted else ("sel" if ch else "off")
     with st.container(key=f"kvjrow_{state}_{jid}"):
-        n_, it, cd_, im, stt = st.columns([0.3, 2.1, 4.3, 1.4, 1.3], vertical_alignment="center")  # KVI2 R3-10 (1-B 24)
+        n_, it, cd_, im, stt = st.columns([0.45, 2.0, 4.25, 1.4, 1.3], vertical_alignment="center")  # R3-10 (1-B 24) · W2b 13
         n_.markdown(f'<span class="kv-jn">{r.get("rank") or i}</span>', unsafe_allow_html=True)
         it.markdown(
             f'<span class="kv-ji">{kit.tip_wrap(kit.esc(tx.item_cut(r["item"])), (r.get("detail") or "") + " · " + str(r["category"]))}</span>',

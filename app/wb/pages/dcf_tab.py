@@ -101,8 +101,17 @@ def _w(v) -> str:
 
 
 def _x(v) -> str:
-    """A multiple (F.x_), 'n/m' in English when it cannot be computed."""
-    return F.x_(v) if F.ok(v) and float(v) > 0 else t("dcf.na")
+    """A multiple (F.x_), 'n/m' in English when it cannot be computed; KVI2 W2b item 21: 「6.4배」 on Korean screens."""
+    if not (F.ok(v) and float(v) > 0):
+        return t("dcf.na")
+    return F.x_(v) if lang() == "en" else F.x_(v)[:-1] + "배"
+
+
+def _md(iso: str, sep: str) -> str:
+    """KVI2 W2b item 21: a month-day in a narrow label - Korean screens 「6/30」, English as before (「06-30」 / 「06/30」)."""
+    if lang() == "en":
+        return iso[5:].replace("-", sep)
+    return f"{int(iso[5:7])}/{int(iso[8:10])}"
 
 
 def _days(v) -> str:
@@ -150,6 +159,16 @@ def _ps_html(v, held: bool) -> str:
     if held:
         h = f'<span class="kv-held">{h}</span> <b class="kv-held-b">{kit.esc(t("status.hold"))}</b>'
     return h
+
+
+def _need_sub(c: nav.Ctx) -> bool:
+    """KVI2 W2b items 10 · 16: the value leans on the example subsidiary / associate prices (Korean screens)."""
+    return lang() == "ko" and M.needs_sub_price(c.o, c.s, c.mode)
+
+
+def _ps_need(c: nav.Ctx, v) -> str:
+    """The bridge's last line of such a company: 「주가 입력 필요(예시 시세로 계산하면 9,135원)」 (the number unchanged)."""
+    return kit.esc(t("dcf.br.ps_need", v=F.won_l(v))) if _need_sub(c) and F.ok(v) else ""
 
 
 def _ps_cell(v):
@@ -306,6 +325,8 @@ def fcff(c: nav.Ctx, d: dict) -> None:
         + (t("dcf.fj.jump_tail") if fj.get("jump") else "")
     )
     mark = t("dcf.fj.mark_jump", j=jump_txt) if fj.get("jump") else t("dcf.fj.mark", j=jump_txt)
+    if lang() == "ko" and ")(불연속)" in mark:  # KVI2 W2b (review A12): one bracket - 「(음 → 양, 불연속)」
+        mark = mark.replace(")(불연속)", ", 불연속)")
     ui.title_copy(
         f"{kit.esc(t('dcf.fcff.title'))} <span class='kv-fj{' warn' if fj.get('jump') else ''}'>{kit.tip_wrap(kit.esc(mark), tip)}</span>",
         "",
@@ -383,7 +404,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
             f"{_p()}{_a(d['pv_explicit'] + d['pv_fade'], mn)} + {_a(d['tv']['pv_tv'], mn)}{u}",
         ),
         (
-            t("dcf.br.ev", a=d["meta"]["bs_date"][5:], b=d["meta"]["as_of"][5:]),
+            t("dcf.br.ev", a=_md(d["meta"]["bs_date"], "-"), b=_md(d["meta"]["as_of"], "-")),
             f"{_p()}{_a(d['ev_bs'], mn)} → {_a(d['ev'], mn)}{u}",
             True,
         ),
@@ -399,9 +420,11 @@ def bridge(c: nav.Ctx, d: dict) -> None:
         sp = br["sotp"]
         for k, lab in (("listed", "dcf.br.listed"), ("unlisted", "dcf.br.unlisted")):
             if F.ok(sp.get(k)):
-                rows.append((t(lab), _au(sp[k], mn)))
+                ex = t("dcf.br.example") if k == "listed" and _need_sub(c) else ""  # KVI2 W2b item 10
+                rows.append((t(lab) + ex, _au(sp[k], mn)))
     if br.get("assoc"):
-        rows.append((t("dcf.br.assoc"), _au(br["assoc"].get("market") or br["assoc"].get("add"), mn)))
+        ex = t("dcf.br.example") if br["assoc"].get("market") and _need_sub(c) else ""
+        rows.append((t("dcf.br.assoc") + ex, _au(br["assoc"].get("market") or br["assoc"].get("add"), mn)))
     rows += [
         (
             t("dcf.br.debt"),
@@ -417,7 +440,7 @@ def bridge(c: nav.Ctx, d: dict) -> None:
         ),
         (t("dcf.br.equity", n=f"{sh['out']:,.0f}"), _au(d["equity"], mn), True),
         _dilution_row(d.get("dilution"), mn, u),
-        (t("dcf.br.ps"), _ps_html(d["per_share"], _held(c)), True, "", True),
+        (t("dcf.br.ps"), _ps_need(c, d["per_share"]) or _ps_html(d["per_share"], _held(c)), True, "", True),
     ]
     _lines(rows)
     _dilution_links(d.get("dilution"))
@@ -481,7 +504,7 @@ def wacc(c: nav.Ctx, d: dict) -> None:
 
 def nwc(c: nav.Ctx, d: dict) -> None:
     n, mn = d["nwc"], c.mn
-    _head_link(t("dcf.nwc.title", d=d["meta"]["bs_date"][5:].replace("-", "/")), "dcf_go_fin_nwc", "fin", "dcf.go.fin")
+    _head_link(t("dcf.nwc.title", d=_md(d["meta"]["bs_date"], "/")), "dcf_go_fin_nwc", "fin", "dcf.go.fin")
     zero = n["rec"] == 0 and n["pay"] == 0
     ui.lines(
         [
@@ -573,7 +596,7 @@ def sens_wg(c: nav.Ctx, d: dict) -> None:
     mid = vals[ci][cj] if ci is not None and cj is not None else None
     spread = (max(r[cj] for r in vals if F.ok(r[cj])) - min(r[cj] for r in vals if F.ok(r[cj]))) / 2 if cj is not None else None
     note = (
-        t("dcf.sens.wg_note", p=f"{abs(spread) / mid * 100:.1f}")
+        t("dcf.sens.wg_note", p=f"{abs(spread / mid) * 100 if lang() == 'ko' else abs(spread) / mid * 100:.1f}")  # W2b review A5
         if mid and spread is not None and d["drivers"]["ronic"] == w0
         else t("dcf.sens.per_share_base")
     )

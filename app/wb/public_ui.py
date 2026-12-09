@@ -537,7 +537,9 @@ def _calc_body(back: str | None = None) -> None:
 
     m = meta()
     mu = "?p=ref_method&m=" + (st.query_params.get("m") or "public") + "&lang=" + lang()  # R6-0G: the language as shown
-    scope = t("calc.scope") if lang() == "en" else m["data_scope"]
+    from src.workbench.display import ko_screen
+
+    scope = t("calc.scope") if lang() == "en" else ko_screen(m["data_scope"])  # KVI2 W2b: the meta text through the term table
     st.markdown(
         f"<div class='kv-pnote kv-root'>{_md_links(t('calc.foot.src', dart=DART, scope=scope, asof=m['as_of'], mu=mu, du=m['data_notice_url']))}</div>",
         unsafe_allow_html=True,

@@ -701,7 +701,7 @@ def bridge_sotp(c: Ctx):
         ("ev930", f"{sub} EV(평가기준일)", None, "mn"),
         (
             "cnd",
-            "연결 순차입금(6/30) = 차입금 + 리스 − 현금 − 단기금융",
+            "연결 순차입금(6/30) = 이자부부채 + 리스부채 − 현금성자산(현금 + 단기금융)",  # KVI2 W2b item 9
             f"={k('total_debt')}+{k('lease_liabilities')}-{k('cash')}-{k('short_term_fin')}",
             "mn",
         ),
@@ -785,7 +785,7 @@ def bridge_cons(c: Ctx):
     s.text(
         1,
         0,
-        "주식가치 = EV − 순차입금(차입금 + 리스부채 − 현금성, 외부평가의견서의 이자부부채 − 현금성자산과 같음) + 비영업자산 − "
+        "주식가치 = EV − 순차입금(이자부부채 + 리스부채 − 현금성자산, 외부평가의견서와 같은 식) + 비영업자산 − "  # KVI2 W2b item 9
         "비지배지분(장부). 현금성·비영업은 FS_Hist 줄 분류(peer_p3 규칙)",  # KVI2 W1 item 27
         "note",
         short="주식가치 = EV − 순차입금 + 비영업자산 − 비지배지분",
@@ -806,7 +806,7 @@ def bridge_cons(c: Ctx):
             None,
             "FS_Hist 분류 cash_like",
         ),
-        ("netdebt", "순차입금 = 차입금 + 리스 − 현금성", None, "mn", "NetDebt", ""),
+        ("netdebt", "순차입금 = 이자부부채 + 리스부채 − 현금성자산", None, "mn", "NetDebt", ""),  # KVI2 W2b item 9: one form
         (
             "nonop",
             "비영업자산(비유동 금융자산·관계기업 줄 합계)" + (" + SOTP 종속회사 가치" if d.get("sotp") else ""),

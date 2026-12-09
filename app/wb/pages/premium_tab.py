@@ -28,7 +28,7 @@ LAB = {
     "2010-2014": "2010–14",
 }
 LAB_KEY = {k: "prem.lab." + ("p" + k[:4] if k[0].isdigit() and "-" in k else k) for k in LAB}
-METHOD = {"regression": "분위 회귀", "neighbours": "이웃 (시총 근접)", "band_table": "시총 백분위 구간표"}
+METHOD = {"regression": "분위 회귀", "neighbours": "가까운 거래 50건", "band_table": "시가총액 백분위 구간표"}
 
 
 def lab(x: str) -> str:
@@ -229,7 +229,8 @@ def block(c: nav.Ctx) -> None:
     ]
     n = pm.get("n_neighbour") if pm["method"] == "neighbours" else (pm.get("band") or {}).get("n")
     m = method_name(pm["method"])
-    sub = t("prem.bl.sub", m=m, n=n) if n else t("prem.bl.sub0", m=m)
+    # KVI2 W2b (review A1): the Korean method name already carries the count (「가까운 거래 50건」) - no second 「50건」
+    sub = t("prem.bl.sub", m=m, n=n) if n and f"{n}건" not in m else t("prem.bl.sub0", m=m)
     ui.title_copy(t("prem.bl.title"), sub, "", ui.tsv(head, rows))
     ui.tbl(head, rows)
     a, b, d = st.columns([2.2, 1.4, 2.4], vertical_alignment="center")  # KVI2 R3-10 (1-B 13): one middle line

@@ -115,10 +115,28 @@ def _lang_tip(key: str, ko: str) -> str:
         return ""
     from app.wb.i18n import lang, t
 
-    return ko if lang() == "ko" else t(key)
+    if lang() != "ko":
+        return t(key)
+    from src.workbench.display import ko_screen  # KVI2 W2b item 5: the shared term table's screen words
+
+    return ko_screen(ko)
+
+
+@lru_cache(maxsize=1)
+def _screen_alias() -> dict[str, str]:
+    """KVI2 W2b item 5: a label already in the shared table's words (「무위험수익률」, 「이자부부채(리스부채 포함)」) -> the
+    glossary / ROW_TIPS key it was made from, so its tooltip is still found (the keys stay: the English tooltip reads them)."""
+    from src.workbench.display import ko_screen
+
+    out: dict[str, str] = {}
+    for k in [*ROW_TIPS, *_index()]:
+        out.setdefault(ko_screen(k), k)
+    return out
 
 
 def tip(term: str) -> str:
+    if term not in _index() and term not in ROW_TIPS:
+        term = _screen_alias().get(term, term)
     rec = _index().get(term, {})
     if rec.get("tip"):
         return _lang_tip(_gk("term", rec["short"]), rec["tip"])
@@ -127,6 +145,8 @@ def tip(term: str) -> str:
 
 def row_tip(text: str) -> str:
     t = str(text or "")
+    if t not in ROW_TIPS and t not in _index():
+        t = _screen_alias().get(t, t)
     if t in ROW_TIPS:
         return _lang_tip(_gk("row", t), ROW_TIPS[t])
     rec = _index().get(t)

@@ -92,7 +92,7 @@ KO: dict[str, str] = {
     "landing.fb_gh": "GitHub에 남기기",  # KVI2 R3-9 (item 53): the mail is the main way, GitHub beside it
     # alt texts of the real screenshots (new: the drawn previews' wording)
     "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 1주당 가치 7,426원, 평가방법별 1주당 가치와 먼저 볼 판단",
-    "landing.alt.r1": "주요 재무지표 표(FY2021~LTM)와 유사회사 8곳 화면",
+    "landing.alt.r1": "주요 재무지표 표(2021년 ~ LTM)와 유사회사 8곳 화면",
     "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 1주당 가치 7,426원에서 9,674원으로",
     # KVI2 R3-6 F5: the Summary PDF button of the confirm card and its messages (were Korean literals on EN screens)
     "ex.pdf_make": "1쪽 요약 만들기(.pdf)",

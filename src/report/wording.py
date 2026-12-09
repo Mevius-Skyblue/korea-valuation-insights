@@ -425,6 +425,7 @@ PEER_RULE_KO = (
     "순으로 선정하였으며, 지주형 회사와 계열회사(지분 20% 이상 관계 포함)는 제외하였습니다."
 )  # fmt: skip
 PEER_COUNT_ALL_KO = " 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 {p}곳을 모두 선정하였습니다."
+PEER_NONE_KO = "평가대상회사는 업종 앞 {d}자리까지 넓혀도 조건을 통과한 회사가 없습니다."  # KVI2 W2b (review A2): screens
 PEER_COUNT_SOME_KO = " 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 {p}곳 중 {k}곳을 선정하였습니다."
 PEER_SHORT_KO = " 선정된 유사회사가 3곳 미만이어서 평가자가 유사회사를 직접 지정할 필요가 있습니다(별첨 2)."
 PEER_MANUAL_KO = "평가자가 정한 후보 목록에서 사업 유사성을 검토하여 선정하였습니다."
@@ -467,6 +468,21 @@ def relax_words(ps: dict | None, own_ksic: str = "", lang: str = "ko") -> str:
     parts = ([w["band"]] if step >= 1 else []) + ([w["ksic"] if step == 0 else w["digits"].format(d=d)] if widened else [])
     open_ = "(" if lang == "ko" else " ("  # Korean writes 「0단계(…)」, English 「step 0 (…)」
     return w["step"].format(s=step) + open_ + (" · ".join(parts) if parts else w["none"]) + ")"
+
+
+def peer_screen_ko(cfg: dict, ps: dict | None, both: int | None) -> tuple[str, str]:
+    """KVI2 W2b item 4: the Korean screens' peer selection words, the report's (no 「완화 n단계」): (the record line = the
+    report's count sentence, the short basis = 「업종 앞 2자리 · 시가총액 0.1~10배」). A hand-made config
+    (no KSIC levels) says the report's hand sentence."""
+    ps = ps or {}
+    sent = peer_sentence({**cfg, "peer_screen": ps})
+    if not ps.get("levels") or not sent:
+        return (PEER_MANUAL_KO, PEER_WORDS["ko"]["manual"].format(k=len(peer_kept(cfg)), b="—" if both is None else int(both)))
+    lv = ps["levels"][-1]
+    short = f"업종 앞 {int(lv.get('ksic_digits') or 0)}자리" + (" · " + PEER_WORDS["ko"]["band"] if int(ps.get("relax_step") or 0) >= 1 else "")
+    if int(lv.get("pass") or 0) == 0:  # KVI2 W2b (review A2): no 「0곳을 모두 선정」
+        return PEER_NONE_KO.format(d=int(lv.get("ksic_digits") or 0)), short
+    return sent[1].replace("선정하였습니다.", "선정했습니다."), short  # the usable peers have their own line (hold.p.chosen)
 
 
 def screen_record(summ: dict | None, cfg: dict | None) -> dict:

@@ -30,7 +30,13 @@ import yaml
 PATH = Path(__file__).resolve().parents[1] / "config" / "display_terms.yaml"
 FORMULA_LINE = re.compile(r"[=×÷]")  # decision ④: a line with = · × · ÷ under 70 characters keeps its symbols
 # a particle after a new word that ends in a final consonant where the read-out abbreviation did not (SRP는 -> 규모위험프리미엄은)
-PARTICLE = {"는": "은", "를": "을", "와": "과", "가": "이"}
+# KVI2 W2b item 3: + 「로 -> 으로」 (규칙 Kd로 -> 규칙 타인자본비용으로; a word ending in ㄹ keeps 「로」, see agree())
+PARTICLE = {"는": "은", "를": "을", "와": "과", "가": "이", "로": "으로"}
+# KVI2 W2b item 3: the particle right after a word a rule wrote follows that word - (consonant form, vowel form); the
+# particle must be followed by a non-Hangul character (or 서 · 써 for 「으로서 · 으로써」) so a word that merely starts with
+# the same syllable (「이익」, 「가치」, 「로그」) is never read as a particle
+PAIRS = (("은", "는"), ("을", "를"), ("과", "와"), ("이", "가"), ("으로", "로"))
+_NEXT_PARTICLE = re.compile(r"(으로|로)(?=[서써]|[^가-힣]|$)|(은|는|을|를|과|와|이|가)(?=[^가-힣]|$)")
 
 
 @lru_cache(maxsize=1)
@@ -47,6 +53,61 @@ def terms_for(scope: str) -> list[dict]:
     return [t for t in terms() if scope in t["scope"]]
 
 
+def _final(ch: str) -> int:
+    """The final-consonant index of a Hangul syllable (0 = none, 8 = ㄹ); -1 for any other character."""
+    o = ord(ch) - 0xAC00
+    return o % 28 if 0 <= o < 11172 else -1
+
+
+def agree(word: str, rest: str) -> str:
+    """`rest` (the text right after `word`) with its leading particle made to agree with the last syllable of `word`
+    (KVI2 W2b item 3): 「타인자본비용」 + 「로 씁니다」 -> 「으로 씁니다」, 「이자부부채」 + 「은」 -> 「는」. A word that does not end
+    in Hangul, or a `rest` without a leading particle, is returned unchanged."""
+    if not word or not rest:
+        return rest
+    f = _final(word[-1])
+    if f < 0:
+        return rest
+    m = _NEXT_PARTICLE.match(rest)
+    if not m:
+        return rest
+    p = m.group(1) or m.group(2)
+    for cons, vow in PAIRS:
+        if p in (cons, vow):
+            want = vow if f == 0 or (cons == "으로" and f == 8) else cons
+            return want + rest[len(p):]
+    return rest
+
+
+def _sub(rx: re.Pattern, rep, line: str) -> str:
+    """rx.sub(rep, line) with the particle after each replacement made to agree with the new word (agree). The fixes are
+    made right to left on the result, so a longer particle (으로) never moves an earlier position."""
+    out, ends, pos, n = [], [], 0, 0
+    for m in rx.finditer(line):
+        new = rep(m) if callable(rep) else m.expand(rep)
+        out.append(line[pos : m.start()])
+        n += m.start() - pos
+        out.append(new)
+        n += len(new)
+        if new and new != m.group(0):
+            ends.append((n, new))
+        pos = m.end()
+    if not out:
+        return line
+    out.append(line[pos:])
+    res = "".join(out)
+    for end, new in reversed(ends):
+        j = end
+        if res[end:end + 1] == "(":  # 「타인자본비용(하한 무위험수익률 전)로」: the particle after a bracket follows the word
+            k = res.find(")", end)
+            if k > 0 and "(" not in res[end + 1 : k]:
+                j = k + 1
+        rest = agree(new, res[j:])
+        if rest != res[j:]:
+            res = res[:j] + rest
+    return res
+
+
 def _rule(r: dict):
     """(pattern, replacement, symbol): a symbol rule (an abbreviation or code) leaves a formula line alone. A particle
     rule's replacement is a function (group 1 = the word, group 2 = the particle)."""
@@ -56,8 +117,13 @@ def _rule(r: dict):
 
 @cache
 def rules(scope: str) -> tuple:
-    """The rewrite rules of a scope (excel · report) in order."""
-    return tuple(_rule(r) for r in table()["rules"].get(scope) or [])
+    """The rewrite rules of a scope in order: "excel" · "report" as written; "screen" (KVI2 W2b) = the screen rules, then
+    the Excel rules that are not marked `only: excel` (paths, config, app values, sheet sentence style)."""
+    t = table()["rules"]
+    if scope == "screen":
+        rows = list(t.get("screen") or []) + [r for r in t.get("excel") or [] if r.get("only") != "excel"]
+        return tuple(_rule(r) for r in rows)
+    return tuple(_rule(r) for r in t.get(scope) or [])
 
 
 @lru_cache(maxsize=1)
@@ -66,9 +132,21 @@ def frozen_codes() -> frozenset[str]:
     return frozenset(table().get("frozen_codes") or [])
 
 
+@lru_cache(maxsize=65536)
+def _rewrite_cached(text: str, scope: str) -> str:
+    return _rewrite(text, scope)
+
+
 def rewrite(text, scope: str):
     """`text` with the rules of `scope` applied in order (non-text passes). A symbol rule skips a formula line; a text
-    that is a frozen code passes as it is."""
+    that is a frozen code passes as it is; the particle after a rewritten word follows it (agree). Results are cached
+    (KVI2 W2b: the screens draw the same texts many times)."""
+    if not isinstance(text, str) or not text:
+        return text
+    return _rewrite_cached(text, scope)
+
+
+def _rewrite(text, scope: str):
     if not isinstance(text, str) or not text or text.strip() in frozen_codes():
         return text
     rs = rules(scope)
@@ -80,7 +158,7 @@ def rewrite(text, scope: str):
         for rx, rep, sym in rs:
             if sym and formula:
                 continue
-            line = rx.sub(rep, line)
+            line = _sub(rx, rep, line)
         out.append(line)
     return "\n".join(out)
 

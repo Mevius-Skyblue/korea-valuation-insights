@@ -12,7 +12,7 @@ KO: dict[str, str] = {
     "chart.ps_axis": "1주당 가치(원)",
     "chart.method": "방법",
     "chart.lo": "하단",
-    "chart.rep": "대표",
+    "chart.rep": "기준값",
     "chart.hi": "상단",
     "chart.market": "시장가",
     "chart.market_label": "{label} {v}원",
@@ -26,7 +26,7 @@ KO: dict[str, str] = {
     "chart.year": "연도",
     "chart.median": "중앙값",
     # ---------------------------------------------------------------- shell.public_form
-    "pub.example_tip": "대상 종가 {tc}원, 20일 VWAP {tv}원, 상장 종속회사·관계기업·우선주 종가 {oc}원으로 계산합니다(둥근 예시 값이며 실제 종가가 아닙니다).",
+    "pub.example_tip": "대상 종가 {tc}원, 20거래일 VWAP {tv}원, 상장 종속회사·관계기업·우선주 종가 {oc}원으로 계산합니다(둥근 예시 값이며 실제 종가가 아닙니다).",
     "pub.vwap_tip": "20거래일의 거래량 가중 평균 주가입니다.",
     "pub.sub_close": "상장 종속회사 종가(원): {name}({code})",
     "pub.assoc_close": "상장 관계기업 종가(원): {name}({code})",
@@ -62,7 +62,7 @@ KO: dict[str, str] = {
     "doc.terms.def": "뜻",
     # ---------------------------------------------------------------- 3-2 data basis
     "basis.fs": "재무 기준: {fs}",
-    "basis.p.h1": "{y} 반기(LTM)",
+    "basis.p.h1": "{y}년 상반기(LTM)",
     "basis.p.q1": "{y} 1분기(LTM)",
     "basis.p.q3": "{y} 3분기(LTM)",
     "basis.p.fy": "{y} 사업연도",

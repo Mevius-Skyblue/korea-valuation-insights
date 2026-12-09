@@ -22,7 +22,7 @@ from app.wb import fmt as F
 from app.wb import kit, nav
 from app.wb import model as M
 from app.wb import tokens as K
-from app.wb.i18n import t
+from app.wb.i18n import lang, t
 
 V4 = K.V4
 LIGHT_DOT = {"초록": "green", "노랑": "yellow", "빨강": "red"}
@@ -209,10 +209,12 @@ def mini(c: nav.Ctx, d: dict) -> None:
     ps, ps0 = r.get("per_share"), r0.get("per_share")
     g = float(M.version(c.s)["overrides"].get("g_terminal", c.o.ctx.base_cfg["forecast"]["human"]["g_terminal"]))
     hold = d["hold"]
+    # KVI2 W2b item 16: the same 「주가 입력 필요」 as the summary's key figure (Korean screens; the number is unchanged)
+    need_sub = t("sum.kpi.need_sub") if lang() == "ko" and M.needs_sub_price(c.o, c.s, c.mode) else ""
     st.session_state["_mini"] = [
         (
             t("sum.kpi.ps"),
-            t("status.hold") if hold else F.won_l(ps),
+            t("status.hold") if hold else (need_sub if need_sub else F.won_l(ps)),
             "" if hold or not F.ok(ps0) or not d["v"] else f"v0 {F.signed(ps - ps0)}",
         ),
         (t("mini.ev"), F.amt_l(r["ev"], mn=c.mn), ""),

@@ -465,7 +465,7 @@ def _jrow(c: nav.Ctx, AT, i: int, r: dict, imax: float) -> None:
     cands = (r.get("candidates") or [])[:3]
     on_row = any(AT.applied(r, cd) for cd in cands)
     with st.container(key=f"kvjrow_{'on' if on_row else 'off'}_{r['id']}"):
-        n_, it, cd_, im, stt = st.columns([0.3, 2.0, 5.3, 1.5, 0.8], vertical_alignment="center")
+        n_, it, cd_, im, stt = st.columns([0.45, 1.9, 5.25, 1.5, 0.8], vertical_alignment="center")  # KVI2 W2b item 13
         n_.markdown(f'<span class="kv-jn">{i}</span>', unsafe_allow_html=True)
         it.markdown(
             # KVI2 R3-10: a long (English) item name ends with 「…」 (it was cut mid-word at 40); the whole name in the tooltip
@@ -702,7 +702,7 @@ def css() -> str:
 [class*="st-key-kvjrow_on_"] {{ border-left-color: {v["accent"]}; }}
 [class*="st-key-kvjrow_"] > div > div[data-testid="stHorizontalBlock"] {{ gap: 12px; flex-wrap: nowrap !important; }}
 [class*="st-key-kvjrow_"] > div > div > div[data-testid="stColumn"] {{ min-width: 0 !important; }}
-.kv-jn {{ font-size: 12px; color: {v["text_2"]}; }}
+.kv-jn {{ font-size: 12px; color: {v["text_2"]}; white-space: nowrap; }}
 .kv-ji {{ font-size: 13px; font-weight: 500; color: {v["text"]}; }}
 .kv-js {{ font-size: 12px; color: {v["text_2"]}; white-space: nowrap; }}
 div[class*="st-key-kvcands_"] {{ flex-wrap: wrap !important; gap: 6px !important; }}

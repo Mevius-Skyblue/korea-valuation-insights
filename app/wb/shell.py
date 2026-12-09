@@ -72,7 +72,7 @@ GATE_LABEL = {
     "G1b": "금융회사형 재무구조 아님",
     "G2": "최근 3년 중 흑자 연도",
     "G3": "3년 영업이익 합계 > 0",
-    "G4": "FY2025 매출 100억원 이상",
+    "G4": "2025년 매출 100억원 이상",
     "G5": "12월 결산",
     "G6": "지원하는 지배구조",
     "G7": "필수 재무 자료",
@@ -117,7 +117,7 @@ def gate_line(code: str, name: str) -> dict:
         why = " · ".join(FAIL_LABEL.get(f["id"], f["label"]) for f in fails) or "범위 밖"
         b = ui.badge("제외", "warn") + f" · {ui.esc(why)} — 숫자 없이 사유만"
     elif status == "보류":
-        b = ui.badge("보류", "yellow") + f" · {ui.esc(tx.plain_words(gv['path']))} · 확인 항목이 있어 대표값 보류"
+        b = ui.badge("보류", "yellow") + f" · {ui.esc(tx.plain_words(gv['path']))} · 확인 항목이 있어 기준값 보류"
     else:
         b = ui.badge("통과", "ok") + f" · {ui.esc(tx.plain_words(gv['path']))}"
     st.markdown(

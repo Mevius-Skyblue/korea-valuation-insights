@@ -302,12 +302,16 @@ def peer_record(c: nav.Ctx) -> None:
         )
         chosen = (summ.get("gate") or {}).get("usable_peers") or [p["name"] for p in c.o.cfg.get("peers", [])]
         from app.wb import names  # KVI2 R6-0F: English screens - the DART English names
+        from app.wb.i18n import lang
         from app.wb.pages.rel_tab import peer_line
 
-        lines = [peer_line(c), t("hold.p.chosen", n=len(chosen), names=" · ".join(names.co(x) for x in chosen))]  # R6-1b ④
         lv = levels[-1]
-        # KVI2 R3-10 (1-C 28 · 19): how the passed companies become the chosen ones (cap, then beta and EV/EBITDA)
-        lines.append(t("hold.p.rule", p=lv.get("pass", 0), cap=PEER_CAP, n=len(chosen)))
+        if not chosen and lang() == "ko":  # KVI2 W2b (review A3): no 「0곳:」 line with nothing after it
+            lines = [peer_line(c), t("hold.p.chosen0")]
+        else:
+            lines = [peer_line(c), t("hold.p.chosen", n=len(chosen), names=" · ".join(names.co(x) for x in chosen))]  # R6-1b ④
+            # KVI2 R3-10 (1-C 28 · 19): how the passed companies become the chosen ones (cap, then beta and EV/EBITDA)
+            lines.append(t("hold.p.rule", p=lv.get("pass", 0), cap=PEER_CAP, n=len(chosen)))
         if lv.get("dropped_profit"):
             lines.append(t("hold.p.drop_profit", names=_some([_name(x) for x in lv["dropped_profit"]])))
         if lv.get("dropped_holding"):

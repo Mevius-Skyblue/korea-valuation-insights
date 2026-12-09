@@ -13,6 +13,7 @@ from datetime import date
 
 from src.excel.context import Ctx
 from src.excel.writer import STRUCT_KO, a1
+from src.report.engagement import EXAMPLE_SRC, PRICE_WAIT_SRC  # KVI2 W2b item 10
 from src.report.wording import basis_word  # KVI2 R6-1a ⑦
 from src.workbench import pubcut
 
@@ -696,6 +697,10 @@ def inputs(c: Ctx):
         "",
         name="PrefTreasury",
     )
+    # KVI2 W2b item 10 (W2a decision 3): public mode without a typed price - the close is the screen's example and the
+    # market cap is that example × the floating common shares, so both say so (status 주의); the public market-cap
+    # percentile is the as-of value and does not read this cell. Typed-price public products and the PC stay as they were.
+    wait = d.get("price_src") == PRICE_WAIT_SRC
     w.item(
         "close",
         "기준일 종가(보통주)",
@@ -704,7 +709,7 @@ def inputs(c: Ctx):
         "원",
         d.get("price_src") or KRX,
         asof,
-        "✅",
+        "🔸" if wait else "✅",
         "",
         name="Close",
         krx="close",
@@ -715,10 +720,10 @@ def inputs(c: Ctx):
         mk["rf_mc"],
         "mn",
         "백만원",
-        KRX + " (mktcap_fix 보정 적용)",
+        "예시 입력 시세 × 유통주식수(실제 시가총액 아님)" if wait else KRX + " (mktcap_fix 보정 적용)",
         asof,
-        "✅",
-        "시총 백분위에 사용",
+        "🔸" if wait else "✅",
+        "공개판의 시가총액 백분위는 기준일 값으로 고정(이 칸과 무관)" if wait else "시총 백분위에 사용",
         name="TargetMC",
         krx="target market cap",
     )
@@ -1609,7 +1614,9 @@ def _de_table(c: Ctx, s, r):
 def _pref_table(c: Ctx, s, r):
     ps = c.d.get("pref_src") or {}  # KVI2 W2a item 7: public mode -> the typed / example price, not KRX
     pub = any(ps.values())
-    s.text(r, 0, "표 7. 상장 우선주 (시장 주식가치 계산용, " + ("기준일 값)" if pub else "한국거래소 통계정보 기준일 값)"), "subtitle")
+    # KVI2 W2b item 10: the example prices of a public product say so in the title (typed public · PC as they were)
+    ex = pub and all(v == EXAMPLE_SRC for v in ps.values() if v)
+    s.text(r, 0, "표 7. 상장 우선주 (시장 주식가치 계산용, " + ("예시 입력 시세)" if ex else "기준일 값)" if pub else "한국거래소 통계정보 기준일 값)"), "subtitle")
     _hdr(s, r + 1, ["종목코드", "종가(원)", "상장주식수", "출처"])
     lp = c.d["shares"]["listed_pref"]
     for i, p in enumerate(lp):

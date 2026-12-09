@@ -23,11 +23,18 @@ import streamlit as st
 from app.wb import fmt as F
 from app.wb import model as M
 from app.wb import text as T_
+from src import display_terms as DT
 from src.report.wording import date_ko
 from src.workbench.display import INPUT_LABEL, INPUT_LABEL_LONG
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 DISCLAIMER = "가정 하의 추정 1주당 가치(예시) · 투자 권유 아님 · 자동 생성 초안 — 평가방법 선택 근거, 주요 가정의 합리성, 평가상 한계는 평가자가 작성"
+
+
+def _pdf(s: str) -> str:
+    """KVI2 W2b item 8: an engine word of the one-page summary in the shared term table's words - the screen's (W1 terms +
+    rules.screen) and then the report's rules (config/display_terms.yaml), as the report draft."""
+    return DT.rewrite(T_.ko_terms(s), "report")
 
 
 def _fonts():
@@ -144,8 +151,8 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         "football": ff,
         "judgements": [
             (
-                T_.ko_terms(T_.name(x.get("category") or "")),  # KVI2 R3-9 display dictionary · W1 term table (as the screen)
-                T_.ko_terms(T_.name(str(x.get("item") or "")))[:40],
+                _pdf(T_.name(x.get("category") or "")),  # KVI2 R3-9 display dictionary · W1 term table (as the screen)
+                _pdf(T_.name(str(x.get("item") or "")))[:40],
                 x.get("status") or "",
                 None if inp else x.get("impact"),  # KVI2 R6-0: no per-share impact for an input-data hold
             )
@@ -154,7 +161,7 @@ def content(o, s, mode: str, v: int | None = None) -> dict:
         "grid": grid,
         "sources": [
             "재무: DART 정기보고서(접수번호는 엑셀 모델의 과거 재무 시트 출처 칸) · 재무상태표 " + date_ko(str(cfg["meta"]["bs_date"])),
-            "금리: 한국은행 ECOS 국고채·회사채 · MRP 한공회 가이던스",
+            "금리: 한국은행 ECOS 국고채·회사채 · 시장위험프리미엄 한국공인회계사회 가이던스",
             "시세: " + price_src,
             f"세션 v{ver['v']} · 엔진 = 작업 화면과 같은 계산",
         ],
@@ -254,8 +261,8 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
         )  # fmt: skip
         if F.ok(x.get("rep")) and not held:
             ax.plot([x["rep"], x["rep"]], [j - 0.3, j + 0.3], color=V["chart_line"], lw=1.4)
-        lab.append(f"{x['label']} · {T_.ko_terms(x['sub'])}" + (" · 보류 전 계산값" if held else ""))  # KVI2 W1: Peer IQR
-        lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}" + (" (보류 전 계산값 · 대표값 아님)" if held else ""))
+        lab.append(f"{x['label']} · {_pdf(x['sub'])}" + (" · 보류 전 계산값" if held else ""))  # KVI2 W1: Peer IQR
+        lines.append(f"{x['label']} {F.won0(x['lo'])} ~ {F.won0(x['hi'])}" + (" (보류 전 계산값 · 기준값 아님)" if held else ""))
     if F.ok(ff.get("price")):
         ax.axvline(ff["price"], color=V["chart_mark"], lw=1, ls="--")
         lines.append(f"주가 {F.won0(ff['price'])}")
@@ -283,16 +290,16 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     tx(
         0.25,
         0.553,
-        "막대 = 범위(DCF Bear~Bull, 유사회사 1~3사분위, 경영권 거래 블록), 세로선 = 대표값, 점선 = 주가("
+        "막대 = 범위(DCF Bear~Bull, 유사회사 1~3사분위, 경영권 거래 블록), 세로선 = 기준값, 점선 = 주가("
         + ("입력" if mode == "public" else "기준일")
         + ")"
         + (" · 입력 데이터 이상: DCF 값 표시 안 함" if c["input"]
-           else " · 보류: 빗금 DCF는 보류 전 계산값(대표값 아님)" if c["hold"] else ""),
+           else " · 보류: 빗금 DCF는 보류 전 계산값(기준값 아님)" if c["hold"] else ""),
         7,
         color=V["text_2"],
     )
     # judgements (table)
-    section(0.525, "주요 판단 (영향 순 상위 5)", "주당 영향(원, 자동 초안 기준)")  # P7-U5 U5-5
+    section(0.525, "주요 판단 (영향 순 상위 5)", "1주당 영향(원, 자동 초안 기준)")  # P7-U5 U5-5
     y = 0.494
     for cat, item, status, imp in c["judgements"] or [("", "판단 항목 없음", "", None)]:
         tx(L, y, cat, 8, color=V["text_2"])
@@ -304,8 +311,8 @@ def build(o, s, mode: str, v: int | None = None) -> tuple[bytes, list[str]]:
     # sensitivity (3 x 3 around the base, base cell in the accent background)
     gr_ = c["grid"] or {}
     nonpos = any(F.ok(v) and v <= 0 for rv in gr_.get("vals") or [] for v in rv)
-    section(0.37, "민감도 · WACC × 영구성장률 (주당, 원)",
-            " · ".join(x for x in ("" if c["input"] else "보류 전 계산값 · 대표값 아님" if c["hold"] else "",
+    section(0.37, "민감도 · WACC × 영구성장률 (1주당, 원)",
+            " · ".join(x for x in ("" if c["input"] else "보류 전 계산값 · 기준값 아님" if c["hold"] else "",
                                    "0 이하 = 주식가치 ≤ 0(계산값은 엑셀 민감도 표)" if nonpos else "") if x))
     gr = c["grid"]
     if gr and c["input"]:  # KVI2 R6-0: the grid's values come from the wrong input - not shown here (the Excel keeps them)
