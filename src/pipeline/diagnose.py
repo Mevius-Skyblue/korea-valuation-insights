@@ -1343,15 +1343,42 @@ def peer_short_item(cfg: dict, n_beta: int) -> dict | None:
         return None
     n = int(ps.get("pass_2digit") or 0)
     item = "주력 자회사 업종으로 Peer 지정" if ps.get("holding_ksic") else f"Peer 부족 — 업종 앞 2자리까지 통과 {n}곳"
+    detail = (
+        "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 "
+        + ("Peer 중앙값" if n_beta else "대체값(대상 자기 회귀 또는 1.0)")
+        + "입니다. 비슷한 사업의 회사를 사람이 지정합니다"
+    )
+    cands = cfg.get("peer_candidates") or []
+    if cands:  # KVI2 R6-2b2 item 8: the review candidates (never in the value until picked)
+        item = f"Peer 부족 — 검토 후보 {len(cands)}곳({candidate_basis(cands)})"
+        detail += f". 검토 후보 {len(cands)}곳은 기본으로 포함하지 않습니다. 사업이 비슷한 후보만 골라 포함합니다"
     return {
         "category": "피어 직접 지정",
         "item": item,
-        "detail": "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 "
-        + ("Peer 중앙값" if n_beta else "대체값(대상 자기 회귀 또는 1.0)")
-        + "입니다. 비슷한 사업의 회사를 사람이 지정합니다",
+        "detail": detail,
         "impact": None,
         "alternative": "Peer 직접 지정",
     }
+
+
+def candidate_basis(cands: list[dict]) -> str:
+    """KVI2 R6-2b2: what the candidates rest on, in rule order - 「주력 자회사 <names> 업종」 (A1), 「같은 업종 적자」 (A2),
+    「조건 하나로 빠짐」 (A3), joined by 「 / 」."""
+    out = []
+    subs = []
+    for c in cands:
+        if c.get("rule") == "A1":
+            m = re.search(r"주력 자회사 (.+?)\(지분", c.get("reason") or "")
+            s = re.sub(r"\(주\)|㈜|주식회사", "", m.group(1)).strip() if m else ""
+            if s and s not in subs:
+                subs.append(s)
+    if subs:
+        out.append(f"주력 자회사 {' · '.join(subs)} 업종")
+    if any(c.get("rule") == "A2" for c in cands):
+        out.append("같은 업종 적자")
+    if any(c.get("rule") == "A3" for c in cands):
+        out.append("조건 하나로 빠짐")
+    return " / ".join(out)
 
 
 def first_nwc_item(c, h: dict, tb, v0: dict, p: dict) -> dict | None:

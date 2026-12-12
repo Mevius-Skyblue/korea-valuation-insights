@@ -565,7 +565,8 @@ def relative(o: Opened, s: dict, mode: str) -> dict:
             agg = pubagg.get("screen", o.cfg_path, o.cfg, names)
             pr = None
         else:
-            pr = o.p3[o.p3.tier.isin(tiers) & o.p3.name.isin(names)]
+            p3 = p3_all(o)
+            pr = p3[p3.tier.isin(tiers) & p3.name.isin(names)]
         br = bridge(c)
         shares = c.market["shares_out"]
         kd_ = ("ltmdna", o.cfg_path, mode, ukey(s) if mode == "public" else "")  # P7-U1: statements only, not the version
@@ -956,13 +957,58 @@ def data_facts(o: Opened) -> dict:
     }
 
 
-def peer_rows(o: Opened, s: dict, mode: str) -> list[dict]:
-    """Every draft peer with its inclusion; PC adds market cap, multiples and the beta regression values."""
+def p3_all(o: Opened):
+    """KVI2 R6-2b2: the draft peers' multiples table plus the review candidates' (PC; filter by the version's names)."""
+    if o.p3 is None or getattr(o.ctx, "p3_cand", None) is None:
+        return o.p3
+    return pd.concat([o.p3, o.ctx.p3_cand], ignore_index=True)
+
+
+def peer_options(o: Opened, mode: str) -> list[str]:
+    """KVI2 R6-2b2: what 「피어 직접 지정」 offers - the draft peers, plus the pickable review candidates on the PC screen."""
+    return o.ctx.peers_pickable() if mode == "pc" else o.ctx.peers_all()
+
+
+def is_candidate(o: Opened, name: str) -> bool:
+    return any(x.get("name") == name for x in o.ctx.base_cfg.get("peer_candidates") or [])
+
+
+def candidate_rows(o: Opened, s: dict, mode: str) -> list[dict]:
+    """KVI2 R6-2b2: the review candidates of the draft for the screens - name, code, rule, reason, overview, pickable
+    (PC with data) and whether the current version includes it. No market value (also in the public mode)."""
+    from src.workbench.recalc import candidate_peers
+
     names = set(current_value(o, s, "peers") or [])
-    bt = o.ctx.bt
+    pick = set(o.ctx.candidates_pickable()) if mode == "pc" else set()
+    have = {p["name"] for p in candidate_peers(o.ctx.base_cfg)}
+    return [
+        {
+            "name": x.get("name"),
+            "code": x.get("stock_code"),
+            "rule": x.get("rule"),
+            "reason": x.get("reason", ""),
+            "dropped": x.get("dropped", ""),
+            "overview": x.get("overview", ""),
+            "pickable": x.get("name") in pick,
+            "data": x.get("name") in have,
+            "include": x.get("name") in names,
+        }
+        for x in o.ctx.base_cfg.get("peer_candidates") or []
+    ]
+
+
+def peer_rows(o: Opened, s: dict, mode: str) -> list[dict]:
+    """Every draft peer with its inclusion (KVI2 R6-2b2: and a review candidate the version includes, marked
+    'candidate'); PC adds market cap, multiples and the beta regression values."""
+    from src.workbench.recalc import candidate_peers
+
+    names = set(current_value(o, s, "peers") or [])
+    bt = o.ctx.bt_all()
+    p3 = p3_all(o)
     idx = o.cfg["beta"]["index"]
     out = []
-    for p in o.ctx.base_cfg.get("peers", []):
+    picked = [p for p in candidate_peers(o.ctx.base_cfg) if p["name"] in names]
+    for p in o.ctx.base_cfg.get("peers", []) + picked:
         row = {
             "name": p["name"],
             "code": p["stock_code"],
@@ -970,9 +1016,10 @@ def peer_rows(o: Opened, s: dict, mode: str) -> list[dict]:
             "include": p["name"] in names,
             "reason": p.get("reason", ""),
             "overview": p.get("overview", ""),
+            "candidate": bool(p.get("candidate_rule")),
         }
-        if mode == "pc" and o.p3 is not None:
-            q = o.p3[o.p3.name == p["name"]]
+        if mode == "pc" and p3 is not None:
+            q = p3[p3.name == p["name"]]
             b = bt[(bt.name == p["name"]) & (bt["index"] == idx)] if len(bt) else bt
             if len(q):
                 q = q.iloc[0]
@@ -994,7 +1041,7 @@ def peer_rows(o: Opened, s: dict, mode: str) -> list[dict]:
 def beta_info(o: Opened, s: dict, mode: str) -> dict:
     r = result(o, s, mode)
     names = set(current_value(o, s, "peers") or [])
-    bt = o.ctx.bt
+    bt = o.ctx.bt_all()
     if bt is None:  # P7-C3 public deployment: R² median (2 decimals) of the draft peers
         same = names == set(o.ctx.peers_all())
         r2 = o.ctx.beta_pub["r2_median"] if same else None
@@ -1101,7 +1148,7 @@ def candidate_preview(o: Opened, s: dict, mode: str, field: str, value) -> dict:
     (public: the user's inputs). The same recalc the adoption runs, so the preview equals the value after adoption.
     Returns {'before', 'after'} or {'error'} (input needed / PC only / out of range)."""
     ver = version(s)
-    ok, why, v = spec.check(field, value, o.ctx.peers_all())
+    ok, why, v = spec.check(field, value, o.ctx.peers_pickable())
     if not ok:
         return {"error": why}
     k = (

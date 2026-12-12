@@ -1444,7 +1444,15 @@ def peer_rule(C: Ctx) -> str:
     sentence, and the company's own counts from the selection record (config peer_screen: the last KSIC level tried, its
     pass count, the peers kept) - never the PeerWords text of the Excel. A hand-built config (RF · JW, no record): the
     peers were set by hand."""
-    from src.report.wording import PEER_COUNT_ALL_KO, PEER_COUNT_SOME_KO, PEER_MANUAL_KO, PEER_RULE_KO, PEER_SHORT_KO, peer_kept
+    from src.report.wording import (
+        PEER_CANDIDATES_KO,
+        PEER_COUNT_ALL_KO,
+        PEER_COUNT_SOME_KO,
+        PEER_MANUAL_KO,
+        PEER_RULE_KO,
+        PEER_SHORT_KO,
+        peer_kept,
+    )
 
     ps = C.cfg.get("peer_screen") or {}
     lv = (ps.get("levels") or [None])[-1]
@@ -1461,6 +1469,11 @@ def peer_rule(C: Ctx) -> str:
                 k=R.num(len(kept), "int", "config:peers (selected)", "config"))  # fmt: skip
     if ps.get("short"):
         text += C.L(PEER_SHORT_KO)
+    have = {p["name"] for p in C.cfg.get("peers") or []}
+    cand = [x["name"] for x in C.cfg.get("peer_candidates") or [] if x.get("name") not in have]
+    if cand:  # KVI2 R6-2b2 item 11: the review candidates, not included (one sentence)
+        text += C.f(PEER_CANDIDATES_KO, n=R.num(len(cand), "int", "config:peer_candidates (not included)", "config"),
+                    names=C.L(" · ".join(cand)))  # fmt: skip
     return text
 
 

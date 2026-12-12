@@ -466,7 +466,7 @@ def deltas(o, s, mode: str, fields: list[str]) -> dict:
             if nv is None:
                 rec["error"] = "자동값 없음"
             else:
-                ok, why, val = spec.check(f, nv, o.ctx.peers_all())
+                ok, why, val = spec.check(f, nv, o.ctx.peers_pickable())
                 if not ok:
                     rec["error"] = "범위 밖"
                 else:
@@ -511,7 +511,7 @@ def vs_peer(o, s, mode: str) -> dict:
     pm, pmn = v2.get("peer_margin"), int(v2.get("peer_margin_n") or 0)
     pg, pgn = v2.get("peer_growth"), int(v2.get("peer_growth_n") or 0)
     de_m, de_n = None, 0
-    bt = o.ctx.bt
+    bt = o.ctx.bt_all()
     if bt is not None and len(bt):
         sel = bt[bt.name.isin(names) & (bt["index"] == o.cfg["beta"]["index"])]
         if "de_avg" in sel.columns:

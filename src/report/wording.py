@@ -429,6 +429,10 @@ PEER_NONE_KO = "평가대상회사는 업종 앞 {d}자리까지 넓혀도 조�
 PEER_COUNT_SOME_KO = " 평가대상회사는 업종 앞 {d}자리에서 조건을 통과한 {p}곳 중 {k}곳을 선정하였습니다."
 PEER_SHORT_KO = " 선정된 유사회사가 3곳 미만이어서 평가자가 유사회사를 직접 지정할 필요가 있습니다(별첨 2)."
 PEER_MANUAL_KO = "평가자가 정한 후보 목록에서 사업 유사성을 검토하여 선정하였습니다."
+# KVI2 R6-2b2: review candidates of a short target (src/pipeline/peer_candidates) - report sentence, Excel lines
+PEER_CANDIDATES_KO = " 규칙이 찾은 검토 후보 {n}곳({names})은 사업 유사성을 확인하기 전이어서 포함하지 않았습니다(별첨 2)."
+CANDIDATE_RULE_KO = {"A1": "주력 자회사 업종", "A2": "같은 업종 적자", "A3": "조건 하나로 빠짐"}
+CANDIDATE_HEAD_KO = "검토 후보(미포함) — 기본값에 들어가지 않으며, 평가자가 고른 후보만 유사회사에 포함됩니다"
 
 
 def peer_kept(cfg: dict) -> list:

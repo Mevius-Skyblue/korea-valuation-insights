@@ -57,7 +57,7 @@ def apply_overrides(cfg: dict, led: dict, ov: dict) -> tuple[dict, dict]:
         }
     if "peers" in ov:
         keep = set(ov["peers"])
-        cfg["peers"] = [p for p in cfg.get("peers", []) if p["name"] in keep]
+        cfg["peers"] = [p for p in cfg.get("peers", []) + candidate_peers(cfg) if p["name"] in keep]
     if "sotp_discount" in ov and isinstance(cfg.get("structure", {}).get("discount"), dict):
         cfg["structure"]["discount"]["base"] = float(ov["sotp_discount"])
     if "premium" in ov:
@@ -70,8 +70,21 @@ def apply_overrides(cfg: dict, led: dict, ov: dict) -> tuple[dict, dict]:
     return cfg, led
 
 
+def candidate_peers(cfg: dict) -> list[dict]:
+    """KVI2 R6-2b2: the draft's review candidates with data (peer_candidates, never in `peers` of a draft) as peer entries
+    - a picked one enters `peers` (apply_overrides) and goes through the same filters as a selected peer (same tier)."""
+    have = {p["name"] for p in cfg.get("peers", [])}
+    keys = ("name", "stock_code", "corp_code", "tier", "reason", "overview")
+    return [
+        {**{k: x.get(k) for k in keys}, "candidate_rule": x.get("rule")}
+        for x in cfg.get("peer_candidates") or []
+        if x.get("data") and x.get("name") not in have
+    ]
+
+
 class Ctx:
-    """One draft config in memory: the loaded company, its history, the beta and peer tables."""
+    """One draft config in memory: the loaded company, its history, the beta and peer tables (KVI2 R6-2b2: and, on the
+    PC, the review candidates' beta / peer rows and v2 margin · growth, used only when a candidate is picked)."""
 
     def __init__(self, cfg_path: str):
         from src.db.build import DB_PATH
@@ -94,6 +107,7 @@ class Ctx:
         from src.workbench import snapdata as SD
 
         self.beta_pub = None
+        self.bt_cand, self.p3_cand, self.v2_cand = None, None, []  # KVI2 R6-2b2 review candidates (PC only)
         if SD.replaying():  # P7-C3 public snapshot: βu of the draft peers as an aggregate, no beta rows
             self.bt = None
             self.beta_pub = pubagg.get("ctx", cfg_path, c.cfg)
@@ -101,14 +115,51 @@ class Ctx:
             con = duckdb.connect(str(DB_PATH), read_only=True)
             try:
                 self.bt = con.execute(f"SELECT * FROM beta_{name} WHERE spec=?", [c.cfg["beta"]["spec"]]).df()
+                if candidate_peers(c.cfg) and not self.public:
+                    self._load_candidates(con, name, c.cfg)
             finally:
                 con.close()
             if SD.mode() == "record":
                 pubagg.record("ctx", cfg_path, c.cfg, ctx_aggregates(self.bt, c.cfg))
         self.de0 = float(c.market["de_points"].de.mean())
 
+    def _load_candidates(self, con, name: str, cfg: dict) -> None:
+        """The candidate tables (src/pipeline/peer_candidates.build_tables) and the candidates' v2 margin · growth rows (the
+        same company_dcf.peer_metrics as the draft peers). A missing table leaves the candidates unpickable."""
+        import duckdb as _db
+
+        from src.valuation.company_dcf import peer_metrics
+
+        try:
+            self.bt_cand = con.execute(f'SELECT * FROM "beta_{name}_cand" WHERE spec=?', [cfg["beta"]["spec"]]).df()
+            self.p3_cand = con.execute(f'SELECT * FROM "peer_{name}_c3_cand"').df()
+        except _db.CatalogException:
+            self.bt_cand, self.p3_cand = None, None
+            return
+        self.v2_cand = peer_metrics(con, {**cfg, "peers": candidate_peers(cfg)}, cfg["beta"]["peer_tiers"])
+
     def peers_all(self) -> list[str]:
         return [p["name"] for p in self.base_cfg.get("peers", [])]
+
+    def candidates_pickable(self) -> list[str]:
+        """KVI2 R6-2b2: review candidates the evaluator can pick here - PC only (the public mode has no per-company market
+        rows to recalculate with), with a beta row and a peer row in the candidate tables."""
+        if self.bt is None or self.public or self.bt_cand is None or self.p3_cand is None:
+            return []
+        have = set(self.bt_cand.name) & set(self.p3_cand.name)
+        return [p["name"] for p in candidate_peers(self.base_cfg) if p["name"] in have]
+
+    def bt_all(self):
+        """The beta rows of the draft peers and target, plus the candidates' (PC) - filter by the version's peer names."""
+        if self.bt is None or self.bt_cand is None:
+            return self.bt
+        import pandas as pd
+
+        return pd.concat([self.bt, self.bt_cand], ignore_index=True)
+
+    def peers_pickable(self) -> list[str]:
+        """What 「피어 직접 지정」 offers and accepts: the selected peers + the pickable review candidates."""
+        return self.peers_all() + self.candidates_pickable()
 
 
 def ctx_aggregates(bt, cfg: dict) -> dict:
@@ -261,7 +312,11 @@ def recalc(cfg_path: str, ov: dict, ctx: Ctx | None = None) -> dict:
                 "scenarios": {},
                 "seconds": round(time.time() - t0, 3),
             }
-    c.v2 = v2_for_peers(x.base_v2, names, overrides_of(cfg))
+    picked = [n for n in names if n not in set(x.peers_all())]  # KVI2 R6-2b2: review candidates the evaluator picked
+    base_v2 = x.base_v2
+    if picked and base_v2:
+        base_v2 = {**base_v2, "peers": list(base_v2["peers"]) + [r for r in x.v2_cand if r["name"] in picked]}
+    c.v2 = v2_for_peers(base_v2, names, overrides_of(cfg))
     hk = overrides_of(cfg)
     if hk.get("conv_end") is not None and int(hk["conv_end"]) <= c.Y:  # P7-X2b: the year must come after the LTM year
         return {
@@ -283,6 +338,10 @@ def recalc(cfg_path: str, ov: dict, ctx: Ctx | None = None) -> dict:
         bu0, src = float(x.beta_pub["beta_u0"][0]), x.beta_pub["beta_u0"][1]
     else:
         bt = x.bt[x.bt.name.isin(names) | (x.bt.tier == "target")] if len(x.bt) else x.bt
+        if picked and x.bt_cand is not None:  # KVI2 R6-2b2: the picked candidates' beta rows
+            import pandas as pd
+
+            bt = pd.concat([bt, x.bt_cand[x.bt_cand.name.isin(picked)]], ignore_index=True)
         bu0, src = beta_u0(bt, cfg, public=x.public)
     de = float(hk["de"]) if hk.get("de") is not None else x.de0
     kd = float(hk["kd"]) if hk.get("kd") is not None else kd_for(c, cfg["excel"]["kd_version"])[0]

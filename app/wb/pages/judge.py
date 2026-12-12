@@ -615,8 +615,10 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             if fld == "peers":
                 from app.wb import names  # KVI2 R6-0F: English screens - the DART English names (values stay Korean)
 
-                q.multiselect(t("word.peer"), c.o.ctx.peers_all(), default=M.current_value(c.o, c.s, "peers"), key=f"jv_f_{jid}",
-                              format_func=names.co)
+                # KVI2 R6-2b2: the PC picker offers the review candidates too, marked 「후보」 (the public picker: the peers only)
+                q.multiselect(t("word.peer"), M.peer_options(c.o, c.mode), default=M.current_value(c.o, c.s, "peers"),
+                              key=f"jv_f_{jid}", format_func=lambda n: t("peer.cand_tag", name=names.co(n))
+                              if M.is_candidate(c.o, n) else names.co(n))
             elif fld == "premium":
                 q.selectbox(t("judge.stake_band"), ["lt25", "25to50", "gt50"], key=f"jv_f_{jid}")
             elif fld == "fade_reinvest":

@@ -215,6 +215,10 @@ def gate_b(cfg_path: str, cfg: dict) -> tuple[object, dict]:
     tiers = cfg["beta"]["peer_tiers"]
     b = bt[(bt.spec == cfg["beta"]["spec"]) & (bt["index"] == cfg["beta"]["index"]) & bt.tier.isin(tiers) & bt.bu_avg.notna()]
     usable = sorted(set(b.name) & set(pp[pp.tier.isin(tiers) & pp.ev_ebitda.notna()].name))
+    if cfg.get("peer_candidates"):  # KVI2 R6-2b2: the review candidates' own tables (the draft's tables above unchanged)
+        from src.pipeline.peer_candidates import build_tables
+
+        build_tables(cfg_path, cfg)
     g = stage_b(
         {"fs_ok": fs_ok, "fs_missing": miss, "usable_peers": len(usable)}, rules["gate"]["stage_b"], relax="draft_meta" in cfg
     )  # P7-B5: auto drafts go on with < 3 peers (N/M + judgement)
@@ -432,6 +436,7 @@ def session_tables(cfg_path: str, cfg: dict) -> None:
     name = Path(cfg_path).stem.replace("valuation_", "")
     base = Path(cfg["workbench"]["draft_config"]).stem.replace("valuation_", "")
     names = [p["name"] for p in cfg.get("peers", [])]
+    picked = [p["name"] for p in cfg.get("peers", []) if p.get("candidate_rule")]  # KVI2 R6-2b2: picked review candidates
     con = duckdb.connect(str(DB_PATH))
     try:
         for t in ("beta_{}", "peer_{}_c3", "peer_{}"):
@@ -440,6 +445,12 @@ def session_tables(cfg_path: str, cfg: dict) -> None:
                 "WHERE tier = 'target' OR list_contains(?::VARCHAR[], name)",
                 [names],
             )
+            if picked:  # their rows come from the draft's candidate tables (same builders, same columns)
+                con.execute(
+                    f'INSERT INTO "{t.format(name)}" SELECT * FROM "{t.format(base)}_cand" '
+                    "WHERE list_contains(?::VARCHAR[], name)",
+                    [picked],
+                )
     finally:
         con.close()
 

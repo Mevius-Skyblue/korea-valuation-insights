@@ -134,7 +134,7 @@ def load(data: bytes) -> tuple[dict, list[str]]:
             continue
         ov = {}
         for f, val in (ver.get("overrides") or {}).items():
-            ok, _why, nv = spec.check(f, val, x.peers_all())
+            ok, _why, nv = spec.check(f, val, x.peers_pickable())
             if ok:
                 ov[f] = nv
             else:

@@ -265,6 +265,8 @@ EXACT = {
     "첫 기간 운전자본 변화 큼 — 기준일 회전일수 확인": "Large first-period working-capital change — check the balance-sheet-date days",
     "기준일 회전일수 확인": "Check the balance-sheet-date days",
     "주력 자회사 업종으로 Peer 지정": "Pick peers from the main subsidiary's industry",
+    "같은 업종 적자": "loss-making, same industry",  # KVI2 R6-2b2 candidate bases
+    "조건 하나로 빠짐": "dropped by one condition",
     "회전일수 — 0인 해를 뺀 평균": "Turnover days — average without the zero years",
     "CAPEX ÷ 매출 — 0인 해를 뺀 평균": "CAPEX ÷ revenue — average without the zero years",
     "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(N/M)로만 보이고 βu는 Peer 중앙값입니다. "
@@ -570,6 +572,13 @@ F("CAGR 시작 연도 {a:y}", "CAGR start year {a}")
 F("Peer 완화 {a:n}단계", "Peer search relaxed to step {a}")
 # KVI2 R6-1b (config/r6_1.yaml r6_1b.rules 1 · 5 · 6)
 F("Peer 부족 — 업종 앞 2자리까지 통과 {a:n}곳", lambda v: f"Too few peers — {v['a']} passed at the first 2 industry digits")
+# KVI2 R6-2b2 (config/r6_2.yaml r6_2b2): review candidates of a short target
+F("Peer 부족 — 검토 후보 {a:n}곳({b:t})", lambda v: f"Too few peers — {_pl(v['a'], 'review candidate')} ({v['b']})")
+F("{a:t} / {b:t}", "{a} / {b}")
+F("주력 자회사 {a:r} 업종", lambda v: _main_subs(v["a"]))
+F("{a:t}. 검토 후보 {n:n}곳은 기본으로 포함하지 않습니다. 사업이 비슷한 후보만 골라 포함합니다",
+  lambda v: f"{v['a']}. The {_pl(v['n'], 'review candidate')} " + ("is" if v["n"] == "1" else "are")
+            + " not included by default; include only those with a similar business")
 F("첫 추정 기간({a:r}) 운전자본 변화가 기업가치의 {b:n}%입니다(운전자본 감소 → 현금 유입). 예측은 기준일 회전일수에서 3년 평균"
   "(DSO {c:n} · DIO {d:n} · DPO {e:n}일)으로 돌아갑니다 — 기준일 회전일수가 계속될지 확인",
   "The first forecast period ({a}) changes working capital by {b}% of the enterprise value (working capital falls → cash "
@@ -997,6 +1006,17 @@ def _en_co(s: str) -> str:
         return ""
     s = s.strip()
     return _nm.en(s) or _nm.en(_CORP.sub("", s).strip())
+
+
+def _main_subs(v: str) -> str:
+    """KVI2 R6-2b2: 「주력 자회사 A · B 업종」 -> 'industry of the main subsidiary A' / 'subsidiaries A · B' with the DART English
+    names; a subsidiary without a known English name (unlisted) leaves the names out."""
+    parts = [x.strip() for x in v.split(" · ") if x.strip()]
+    en_ = [_en_co(x) for x in parts]
+    word = "subsidiary" if len(parts) == 1 else "subsidiaries"
+    if all(en_):
+        return f"industry of the main {word} {' · '.join(en_)}"
+    return f"industry of the main {word}"
 
 
 def _en_names(v: str) -> str:

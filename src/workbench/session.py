@@ -338,7 +338,7 @@ def set_assumption(s: dict, field: str, value, reason: str | None = None, judgem
     from src.workbench import recalc
 
     x = recalc.context(s["draft_config"])
-    ok, why, v = spec.check(field, value, x.peers_all())
+    ok, why, v = spec.check(field, value, x.peers_pickable())
     if not ok:
         return {"ok": False, "reason": why, "session": s, "result": None}
     cur = current(s)

@@ -457,6 +457,20 @@ def _relax_note(cfg: dict) -> str | None:
     return relax_words(ps, str((cfg.get("target") or {}).get("induty_code") or "")) + " — 유사회사 적합성은 사람이 확인"
 
 
+def candidate_lines(cfg: dict) -> list[dict]:
+    """KVI2 R6-2b2: the review candidates the version does not include (name, code, rule label, the dropped condition) -
+    Excel / report text only, no market number (the reason's market-cap ratio is not carried)."""
+    from src.report.wording import CANDIDATE_RULE_KO
+
+    have = {p["name"] for p in cfg.get("peers") or []}
+    return [
+        {"name": x["name"], "code": x.get("stock_code"), "rule": CANDIDATE_RULE_KO.get(x.get("rule"), ""),
+         "dropped": x.get("dropped", "")}  # fmt: skip
+        for x in cfg.get("peer_candidates") or []
+        if x.get("name") not in have
+    ]
+
+
 def _peer_words(cfg: dict, cfg_path: str, beta_rows: list, peers: list, replay: bool) -> str | None:
     """KVI2 R6-1b ④: 「통과 · 선정 · 베타와 EV/EBITDA 모두 · 완화 단계」 for an automatic draft (src/report/wording.peer_words;
     the usable count from the rows on the PC, from the recorded public aggregates in the public snapshot)."""
@@ -808,6 +822,7 @@ def mechanical_data(cfg_path: str) -> dict:
         "peer_relax": _relax_note(cfg),  # P7-B5 peer_relax
         "peer_words": _peer_words(cfg, cfg_path, beta_rows, peers, replay),  # KVI2 R6-1b ④ one peer wording
         "peer_sentence": peer_sentence(cfg),  # KVI2 W2a B5
+        "peer_candidates": candidate_lines(cfg),  # KVI2 R6-2b2: review candidates (text lines only)
         "overrides": dict(cfg.get("overrides") or {}),  # P7-C1 workbench confirmed assumptions
         "workbench": cfg.get("workbench"),  # P7-C1 session record (changes table)
         "associates": None  # P7-X2b listed associates at market value

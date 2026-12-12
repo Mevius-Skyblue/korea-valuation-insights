@@ -65,7 +65,7 @@ def candidates(x: dict, summ: dict, ctx) -> list[dict]:
     return [
         cd
         for cd in out
-        if (cd["field"] == "peers" and spec.check("peers", cd["value"], ctx.peers_all())[0])
+        if (cd["field"] == "peers" and spec.check("peers", cd["value"], ctx.peers_pickable())[0])
         or (cd["field"] != "peers" and in_range(cd["field"], cd["value"]))
     ]
 

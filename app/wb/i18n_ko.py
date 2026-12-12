@@ -889,10 +889,11 @@ from app.wb import (  # noqa: E402,E501
     i18n_x_r35,
     i18n_x_r60,
     i18n_x_r61b,
+    i18n_x_r62b2,
     i18n_x_r310,
     i18n_x_ref,
     i18n_x_rel,
 )
 
-for _m in (i18n_x_dcf, i18n_x_rel, i18n_x_misc, i18n_x_ref, i18n_x_r35, i18n_x_landing, i18n_x_r310, i18n_x_r60, i18n_x_r61b):  # R3-6 · R3-10 · R6-0 · R6-1b
+for _m in (i18n_x_dcf, i18n_x_rel, i18n_x_misc, i18n_x_ref, i18n_x_r35, i18n_x_landing, i18n_x_r310, i18n_x_r60, i18n_x_r61b, i18n_x_r62b2):  # R3-6 · R3-10 · R6-0 · R6-1b · R6-2b2
     KO.update(_m.KO)

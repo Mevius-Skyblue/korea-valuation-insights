@@ -31,6 +31,7 @@ def render(c: nav.Ctx) -> None:
         vs(c)
     with ui.card("rel_peers"):
         peer_set(c)
+        candidates(c)
     with ui.card("rel_overview"):
         overview(c)
 
@@ -227,6 +228,36 @@ def peer_set(c: nav.Ctx) -> None:
                 min_width=640,
             )
             st.markdown(f"<p class='kv-note'>{kit.esc(t('rel.tbl.src'))}</p>", unsafe_allow_html=True)
+
+
+def candidates(c: nav.Ctx) -> None:
+    """KVI2 R6-2b2 item 11: the review candidates of a short target under the peer table - name · rule · reason (Korean
+    screens: the engine reason in the screen's words, the public mode with the market-cap ratio masked; English screens:
+    the rule in English), 「포함됨」 when the version includes one, 「자료 없음」 when it cannot be picked. No market value."""
+    from app.wb.i18n import lang
+
+    rows = M.candidate_rows(c.o, c.s, c.mode)
+    if not rows:
+        return
+    st.markdown(
+        f'<div class="kv-h kv-root"><b class="kv-ht">{kit.esc(t("rel.cand.head", n=len(rows)))}</b>'
+        f'{kit.tip(t("rel.cand.tip"))}</div>',
+        unsafe_allow_html=True,
+    )
+    lines = []
+    for r in rows:
+        why = t(f"rel.cand.rule.{r['rule'].lower()}")
+        if lang() == "ko":
+            why = tx.plain_words(_pm(c, str(r["reason"]).split(" — ")[0]))
+        mark = t("rel.cand.in") if r["include"] else ("" if r["data"] else t("rel.cand.nodata"))
+        lines.append(
+            f"<p class='kv-note'><b>{kit.esc(_co(r['name']))}</b>({kit.esc(r['code'])}) — {kit.esc(why)}"
+            + (f" · {kit.esc(mark)}" if mark else "")
+            + "</p>"
+        )
+    if c.mode == "public":
+        lines.append(f"<p class='kv-note'>{kit.esc(t('rel.cand.public'))}</p>")
+    st.markdown('<div class="kv-root">' + "".join(lines) + "</div>", unsafe_allow_html=True)
 
 
 def cut_mark(s: str) -> str:

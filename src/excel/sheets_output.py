@@ -203,7 +203,22 @@ def peers(c: Ctx):
         ),
         "note",
     )
+    _candidate_lines(s, r + 4 + len(specs), d.get("peer_candidates") or [])
     c.layout["peer_out"] = out
+
+
+def _candidate_lines(s, r: int, rows: list[dict]) -> None:
+    """KVI2 R6-2b2 item 11: the review candidates under the peer tables - text lines only (name, code, rule, the dropped
+    condition); the multiples and every number above stay as they are."""
+    from src.report.wording import CANDIDATE_HEAD_KO
+
+    if not rows:
+        return
+    s.text(r, 0, CANDIDATE_HEAD_KO, "subtitle")
+    for i, x in enumerate(rows):
+        s.text(r + 1 + i, 0, x["name"], "label")
+        s.text(r + 1 + i, 1, str(x.get("code") or ""), "label")
+        s.text(r + 1 + i, 3, f"{x['rule']} · 빠진 조건: {x['dropped']}" if x.get("dropped") else x["rule"], "note")
 
 
 def _peers_public(c: Ctx, s, cap: bool):
@@ -285,6 +300,7 @@ def _peers_public(c: Ctx, s, cap: bool):
         "EV 배수: 배수 × 대상 LTM 지표 + EV 밖 항목(− 순차입금 + 비영업 − 비지배, Bridge). PER × 지배순이익, PBR × 지배지분",
         "note",
     )
+    _candidate_lines(s, r + 4 + len(pr), d.get("peer_candidates") or [])
     c.layout["peer_out"] = out
 
 
