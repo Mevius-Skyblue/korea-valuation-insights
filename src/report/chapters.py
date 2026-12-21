@@ -1138,7 +1138,12 @@ def dcf_basis(C: Ctx) -> None:
         rows.append([L("감가상각비"), C.f("매출액의 {r}", r=C.n("DnaRatio", "pct1")),
                      C.f("{s} 평균 감가상각비 ÷ 매출액(재무제표 주석 값). 수렴 구간에서는 CAPEX와 함께 재투자액 하나로 계산합니다",
                          s=span)])  # fmt: skip
-    if C.has("CapexRatio"):
+    if C.has("CapexRatio") and _Hist(C).row("capex_total"):  # KVI2 R6-2c2b-1 item 10: CAPEX with the ROU acquisitions
+        rows.append([L("CAPEX"), C.f("매출액의 {r}", r=C.n("CapexRatio", "pct1")),
+                     C.f("{s} 평균 CAPEX(유형 + 무형 + 사용권) ÷ 매출액. CAPEX에는 사용권자산 취득(새 리스 · 갱신)을 포함하며, "
+                         "취득액이 주석에 없는 해는 사용권자산 상각비로 대신합니다. 수렴 구간은 세후영업이익 × 영구성장률 ÷ "
+                         "신규투자수익률({k})을 재투자로 차감", s=span, k=C.n("RONIC", "pct1"))])  # fmt: skip
+    elif C.has("CapexRatio"):
         rows.append([L("CAPEX"), C.f("매출액의 {r}", r=C.n("CapexRatio", "pct1")),
                      C.f("{s} 평균 CAPEX(유형 + 무형) ÷ 매출액. 수렴 구간은 세후영업이익 × 영구성장률 ÷ 신규투자수익률({k})을 "
                          "재투자로 차감", s=span, k=C.n("RONIC", "pct1"))])  # fmt: skip
@@ -1288,6 +1293,8 @@ def dcf_table(C: Ctx) -> None:
             continue
         fmt = fmt_of.get(name, "mn")
         act = []
+        if hlab == "capex_ppe" and H.row("capex_total"):  # KVI2 R6-2c2b-1: the actual CAPEX = the engine formula
+            hlab = "capex_total"
         for c, y in acts:
             cell = None
             if hlab and H.row(hlab):
@@ -1335,7 +1342,12 @@ def dcf_table(C: Ctx) -> None:
     D.tbl(heads, rows, unit="백만원", group=group, actual=tuple(range(1, 1 + len(acts))), size=7 if long else 7.5,
           widths=widths, pad=0.06 if long else 0.12)  # fmt: skip
     neg = _neg_fcf_years(C)
-    notes = [L("실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")]
+    notes = [
+        L("실적의 CAPEX는 유형 · 무형자산 취득액과 사용권자산 취득(새 리스 · 갱신)의 합이며(취득액을 주석에서 읽지 못한 해는 "
+          "그해 사용권자산 상각비), 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")
+        if H.row("capex_total")
+        else L("실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")
+    ]  # fmt: skip
     if neg:
         # RP1F review C11: when working capital falls in every negative year, CAPEX alone is the cause
         rn = fc.row("dnwc")

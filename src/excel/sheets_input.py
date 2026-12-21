@@ -1877,6 +1877,8 @@ FS_LABELS = {
     "net_income": "당기순이익",
     "capex_ppe": "유형자산 취득(CAPEX)",
     "capex_intangibles": "무형자산 취득",
+    "capex_rou": "사용권자산 취득(리스)",  # KVI2 R6-2c2b-1 item 10
+    "capex_total": "CAPEX 합계(유형 + 무형 + 사용권)",
     "dna": "감가상각비·무형자산상각비(주석)",
     "receivables": "매출채권",
     "inventories": "재고자산",
@@ -1945,10 +1947,22 @@ def fs_hist(c: Ctx):
         s.text(rr, 1, "백만원", "note")  # KVI2 X2 item 8: the unit column (was the account code, e.g. revenue)
         for j, (div, k) in enumerate(cols):
             v = d["fs"][div][k]["values"].get(a)
+            if a == "capex_total":  # KVI2 R6-2c2b-1: the engine's CAPEX (company_dcf.capex_of) as a live formula
+                parts = [refs.get((div, k, x)) for x in ("capex_ppe", "capex_intangibles", "capex_rou")]
+                if all(parts):
+                    refs[(div, k, a)] = s.fx(rr, 2 + j, "=" + "+".join(parts), "mn")
+                continue
             if v is None and not (a == "dna" and a in d["fs"][div][k]["values"]) and not d["fs"][div][k].get("blank"):
                 continue  # P7-X2b X7: a period without statements is a blank input cell (not skipped, not 0)
             refs[(div, k, a)] = s.inp(rr, 2 + j, v, "mn")  # P7-B2 B2-F5: a missing D&A period is a blank input cell
     c.layout["fs_refs"] = refs
+    how = d["meta"].get("capex_rou_how")
+    if how:  # KVI2 R6-2c2b-1: how each year's ROU acquisition was filled (read / ROU depreciation instead / none)
+        rr = 7 + len(accts)
+        s.text(rr, 0, "사용권자산 취득 출처", "note")
+        for j, (_div, k) in enumerate(cols):
+            if how.get(k):
+                s.text(rr, 2 + j, how[k], "note")
     r = 7 + len(accts) + 2
     if d.get("bs_lines"):
         bw = "연결" if d["type"] == "scenario_capex" else basis_word(d["meta"].get("fs_div"))  # KVI2 R6-1a ⑦

@@ -11,6 +11,7 @@ p3c1 helpers (multiple_stats, block_range, football_rows, hp_unlever). Units: �
 
 from __future__ import annotations
 
+import os
 import sys
 from dataclasses import dataclass
 from datetime import date
@@ -157,6 +158,7 @@ class Company:
     rates: dict
     ronic_start: str = "mixed"  # P3-C2 "mixed" (FY start NOPAT = 1H actual + 2H normal) / P3-C3 "normal"
     dna_rec: object = None  # P7-B2b: per-period D&A source of an auto draft (원문 / 보완 / 추정)
+    dna_items: pd.DataFrame | None = None  # KVI2 R6-2c2b-1: an auto draft's filled D&A by item (원), for rou_capex
     v2: dict | None = None  # P7-B2b: mechanical_v2 inputs of an auto draft (None = v1 path)
     sotp: dict | None = None  # P7-B3: general SOTP (subsidiary rows with prices, discount, dividend adjustment)
     assoc: dict | None = None  # P7-X2b: listed associates (rows with prices, discount, equity income in operating income)
@@ -353,9 +355,10 @@ def load_company(cfg_path: str) -> Company:
     w = pivot(d, ["y", "p"], "a", "amount") / EOK  # pivot() returns an empty table when a company has no rows
     dn = _fs_dna_sum(con, corp, fs)
     dna = dn.set_index(["y", "p"]).v / EOK
-    dna_rec = None
+    dna_rec, dna_items = None, None
     if "draft_meta" in cfg:  # P7-B2b: auto drafts read D&A filled period by period (원문 → 보완 → 추정)
         dw_f, dna_rec = draft_dna(con, cfg)
+        dna_items = dw_f
         dna = dw_f.fillna(0).sum(axis=1) / EOK
         dna.index = dna.index.set_names(["y", "p"])
     reclass = {}
@@ -434,6 +437,7 @@ def load_company(cfg_path: str) -> Company:
     }
     comp = Company(cfg, led, w, dna, lines, market, rates)
     comp.dna_rec = dna_rec
+    comp.dna_items = dna_items
     if sotp_mode:  # P7-B3 general SOTP (config/p7b3.yaml sotp)
         con = _con()
         try:
@@ -747,8 +751,41 @@ def _w_raw(c: Company, k: str):
     return cache[key]
 
 
+def capex_with_rou() -> bool:
+    """KVI2 R6-2c2b-1 item 9 switch capex_with_rou (config/r6_2.yaml r6_2c2b1.rules): on unless an audit run sets
+    KVI_CAPEX_ROU_OFF=1 (the direction test and the off variant)."""
+    return os.environ.get("KVI_CAPEX_ROU_OFF", "") != "1"
+
+
+ROU_CAPEX_HOW = {"read": "원문:사용권자산 취득", "dep": "사용권 상각으로 대신함", "none": "사용권 취득 · 별도 상각 없음"}
+
+
+def rou_capex(c: Company, y: int, p: str = "FY") -> tuple[float, str | None]:
+    """The ROU-asset part of CAPEX for one year (억원) and how it was filled (ROU_CAPEX_HOW key; None = the switch is off or
+    the config is not an automatic draft - RF / JW keep PP&E + intangibles). Lease reinvestment: the ROU acquisitions read
+    from the notes (fs_std 'rou_additions'); a year without them but with a ROU depreciation (> 0) -> that depreciation as a
+    replacement assumption (new leases ≈ the leases used up); neither -> 0."""
+    if not capex_with_rou() or not is_draft(c.cfg):
+        return 0.0, None
+    if "rou_additions" in c.w.columns and (y, p) in c.w.index and pd.notna(c.w.loc[(y, p), "rou_additions"]):
+        return val(c, "rou_additions", y, p), "read"
+    d = c.dna_items
+    if d is not None and "rou_depreciation" in d.columns and (y, p) in d.index:
+        v = d.loc[(y, p), "rou_depreciation"]
+        if pd.notna(v) and float(v) > 0:
+            return float(v) / EOK, "dep"
+    return 0.0, "none"
+
+
+def capex_of(c: Company, y: int) -> float:
+    """CAPEX of a historical year (억원): PP&E + intangible acquisitions (+ the ROU part, rou_capex)."""
+    return val(c, "capex_ppe", y) + val(c, "capex_intangibles", y) + rou_capex(c, y)[0]
+
+
 def history(c: Company) -> dict:
-    """Historical revenue, margins, D&A and working-capital days for the averages and the growth (CAGR)."""
+    """Historical revenue, margins, D&A and working-capital days for the averages and the growth (CAGR).
+    KVI2 R6-2c2b-1: CAPEX includes the ROU-asset acquisitions in automatic drafts (capex_of); `capex_rou` records per year
+    the ROU part and how it was filled (screen · Excel · report source cells)."""
     yrs = c.cfg["params"]["avg_years"]
     y0, y1 = c.cfg["params"]["cagr_years"]
     rows = {}
@@ -759,7 +796,7 @@ def history(c: Company) -> dict:
             "op": val(c, "operating_income", y),
             "cogs": val(c, "cogs", y),
             "dna": float(c.dna.get((y, "FY"), np.nan)),
-            "capex": val(c, "capex_ppe", y) + val(c, "capex_intangibles", y),
+            "capex": capex_of(c, y),
             "rec": val(c, "receivables", y),
             "inv": val(c, "inventories", y),
             "pay": val(c, "trade_payables", y),
@@ -785,6 +822,9 @@ def history(c: Company) -> dict:
         "dio": _days(a.inv, a.cogs),
         "dpo": _days(a.pay, a.cogs),
     }
+    rec = {y: rou_capex(c, y) for y in yrs}
+    if any(how is not None for _, how in rec.values()):
+        out["capex_rou"] = {y: {"value": v, "how": how} for y, (v, how) in rec.items()}
     return hist_overrides(out, overrides_of(c.cfg))
 
 
@@ -814,7 +854,7 @@ def five_year_ratios(c: Company, min_years: int) -> dict:
     dna = [float(c.dna.get((y, "FY"), np.nan)) / val(c, "revenue", y) for y in yrs]
     dna = [x for x in dna if np.isfinite(x)]
     out["dna_ratio"] = float(np.mean(dna)) if len(dna) >= min_years else None
-    cx = [(val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)) / val(c, "revenue", y) for y in yrs]
+    cx = [capex_of(c, y) / val(c, "revenue", y) for y in yrs]
     out["capex_ratio"] = float(np.mean(cx)) if len(yrs) >= min_years else None
     if len(yrs) >= min_years:
         rev = pd.Series([val(c, "revenue", y) for y in yrs])

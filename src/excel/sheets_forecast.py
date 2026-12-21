@@ -472,7 +472,9 @@ def _base_mech(c: Ctx, s, r):
     items = [
         ("HistMargin", "영업이익률", "=({op})/({rev})"),
         ("DnaRatio", "D&A ÷ 매출", '=IF(ISNUMBER({dna}),({dna})/({rev}),"n/a")'),
-        ("CapexRatio", "CAPEX ÷ 매출(유형 + 무형)", "=({cx1}+{cx2})/({rev})"),
+        ("CapexRatio", "CAPEX ÷ 매출(유형 + 무형)", "=({cx1}+{cx2})/({rev})")
+        if ("CFS", f"FY{av[0]}", "capex_total") not in fs
+        else ("CapexRatio", "CAPEX ÷ 매출(유형 + 무형 + 사용권)", "=({cx})/({rev})"),  # KVI2 R6-2c2b-1: FS_Hist CAPEX total
         ("COGSR", "매출원가율", "=({cogs})/({rev})"),
         ("DSO", "매출채권 회전일수(매출 기준)", '=IF(({rev})=0,"n/a",({rec})/({rev})*DaysYr)'),
         ("DIO", "재고 회전일수(매출원가 기준)", '=IF(({cogs})=0,"n/a",({inv})/({cogs})*DaysYr)'),
@@ -491,6 +493,7 @@ def _base_mech(c: Ctx, s, r):
                     dna=o("dna", k),
                     cx1=o("capex_ppe", k),
                     cx2=o("capex_intangibles", k),
+                    cx=fs.get(("CFS", k, "capex_total"), ""),
                     cogs=o("cogs", k),
                     rec=o("receivables", k),
                     inv=o("inventories", k),

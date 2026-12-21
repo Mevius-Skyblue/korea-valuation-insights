@@ -539,6 +539,12 @@ def mechanical_data(cfg_path: str) -> dict:
     fsd = fs_div(cfg)  # P7-B: statement basis from config meta (JW: CFS)
     base_name = Path(cfg_path).stem.replace("valuation_", "")
     draft = "draft_meta" in cfg  # P7-B auto draft: generic labels instead of the JW texts
+    from src.valuation.company_dcf import ROU_CAPEX_HOW, capex_with_rou, rou_capex
+
+    rou_rows = draft and capex_with_rou()  # KVI2 R6-2c2b-1 item 10: ROU acquisitions + the CAPEX total (engine formula)
+    if rou_rows:
+        accts[accts.index("capex_intangibles") + 1 : accts.index("capex_intangibles") + 1] = ["capex_rou", "capex_total"]
+    rou_how = {}
     from src.valuation.company_dcf import _close, _con, dna_wide_of, draft_dna
     from src.workbench import pubagg, pubcut
     from src.workbench import snapdata as SD
@@ -560,6 +566,12 @@ def mechanical_data(cfg_path: str) -> dict:
             for a in accts:
                 if a == "dna":  # P7-B2 B2-F5: no D&A for the period -> blank (the engine skips it)
                     out[a] = float(dw.loc[(y, p)].fillna(0).sum()) / MN if (y, p) in dw.index else None
+                elif a == "capex_rou":  # KVI2 R6-2c2b-1: the ROU part of CAPEX and how the engine filled it
+                    v, how = rou_capex(c, y, p)
+                    out[a] = v * EOK_TO_MN
+                    rou_how[f"{p}{y}"] = ROU_CAPEX_HOW.get(how, "")
+                elif a == "capex_total":  # a formula row in FS_Hist (capex_ppe + capex_intangibles + capex_rou)
+                    out[a] = None
                 elif a == "dna_dep":  # P7-B2 B2-F3: a NaN depreciation cell is 0 (was NaN -> Excel error)
                     dep = dw.loc[(y, p)].get("depreciation", 0) if (y, p) in dw.index else 0
                     out[a] = 0.0 if dep is None or pd.isna(dep) else float(dep) / MN
@@ -724,6 +736,7 @@ def mechanical_data(cfg_path: str) -> dict:
             "fs_div": fsd,
             "bs_rcept": bs_rcept,
             "draft": draft,
+            **({"capex_rou_how": rou_how} if rou_rows else {}),  # KVI2 R6-2c2b-1: FS_Hist source row of the ROU part
         },
         "excel": xl,
         "rates": {
