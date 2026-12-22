@@ -7,8 +7,8 @@
 - 자동 초안의 과거 CAPEX에 리스 재투자를 더합니다. 사용권자산 상각비는 이미 감가상각비(D&A)에 들어 있으므로, 같은 리스 자산을 새로 들이는 돈도 재투자에 넣어 감가상각비와 CAPEX를 맞춥니다. 사용권자산 취득액을 주석에서 읽는 규칙은 원문 대조 기준에 못 미쳐 아직 쓰지 않고, 그해 사용권자산 상각비로 대신합니다.
 - 렌탈자산 상각이 감가상각비에 함께 든 공시와 성격별 주석에 괄호로 적힌 상각비에서 사용권자산 상각비를 두 번 세거나 음수로 읽던 것을 고쳤습니다(AJ네트웍스 · 해성산업 등).
 - 엑셀 FS_Hist에 「사용권자산 취득(리스)」 줄과 「CAPEX 합계」 수식 줄을 두고, Forecast의 CAPEX ÷ 매출이 그 합계를 읽습니다. 보고서 초안도 같은 정의로 적습니다. 사용권자산 상각비가 감가상각비 안에 들어 따로 없는 회사는 더하지 않는 차이가 남아 평가 방법의 한계점에 적었습니다.
-- Automatic drafts now add lease reinvestment to historical CAPEX (the right-of-use depreciation stands in for new leases until the acquisition reading passes its check), and right-of-use depreciation is no longer counted twice or read as negative.
-- 값 변화: 있음. 80곳의 1주당 가치가 바뀌었고(값이 표시되는 회사 55곳 중앙값 −1.4%, 예: 아모레퍼시픽 76,595 → 71,144원, 선광 44,593 → 35,844원), 예시 회사 유니셈은 7,426 → 7,206원입니다. 추정기간 재투자가 0보다 커지면서 영구 구간 신규투자수익률이 WACC에서 과거 수익률 쪽으로 바뀐 7곳은 올랐습니다(예: SK이노베이션 303,390 → 363,833원). 판정은 통과 109 · 보류 49 · 제외 32이고(코오롱글로벌 보류 → 적자 경로 표시), 검증 수치는 그대로입니다.
+- Automatic drafts now add lease reinvestment to historical CAPEX (the right-of-use depreciation stands in for new leases until the acquisition reading passes its check), and right-of-use depreciation is no longer counted twice or read as negative. Some example numbers in earlier entries now follow the public screen.
+- 값 변화: 있음. 공개 화면에 1주당 가치가 나오는 127곳 중 65곳의 값이 바뀌었고(값이 표시되는 회사 47곳 중앙값 −2.2%, 예: 아모레퍼시픽 76,595 → 71,144원), 예시 회사 유니셈은 7,426 → 7,206원입니다. 추정기간 재투자가 0보다 커지면서 영구 구간 신규투자수익률이 WACC에서 과거 수익률 쪽으로 바뀐 2곳은 올랐습니다(예: 클리오 29,829 → 31,400원). 판정은 통과 109 · 보류 49 · 제외 32이고(코오롱글로벌 보류 → 적자 경로 표시), 검증 수치는 그대로입니다. 지난 내역의 예시 숫자 일부를 공개 화면 기준으로 고쳤습니다.
 
 ## 2.11.0 — 2026-12-16 · 감가상각비 읽기 남은 오류 2
 
@@ -32,7 +32,7 @@
 - 현금흐름 · 성격별 비용 주석에 「합계」 열이 있으면 그 열을 읽고, 당기 · 전기로 나뉜 표는 당기 표가 있을 때 전기 표를 읽지 않습니다. 유형자산 변동표 머리가 여러 줄이어도 사용권자산 열을 찾습니다.
 - 반기보고서 「3개월 · 누적」 표의 누적 열을 읽는 규칙과 2024년 서식 제목으로 표 종류를 정하는 규칙은 원문 대조 기준에 못 미쳐 이번에도 쓰지 않습니다. 남은 경우는 평가 방법의 한계점에 적었습니다.
 - Depreciation and amortisation now take out investment-property depreciation when the asset roll-forward confirms it, read total columns and the lease note's right-of-use total, and no longer count right-of-use depreciation twice; half-year year-to-date columns are still not read.
-- 값 변화: 있음. 26곳의 1주당 가치가 바뀌었고(표시 18곳 중앙값 −0.05%, 예: BYC 81,452 → 76,952원, 콜마비앤에이치 17,219 → 16,902원), 판정(통과 108 · 보류 50 · 제외 32)과 예시 회사 유니셈(7,426원) · 검증 수치는 그대로입니다.
+- 값 변화: 있음. 26곳의 1주당 가치가 바뀌었고(표시 18곳 중앙값 −0.05%, 예: BYC 81,452 → 76,952원), 판정(통과 108 · 보류 50 · 제외 32)과 예시 회사 유니셈(7,426원) · 검증 수치는 그대로입니다.
 
 ## 2.8.1 — 2026-12-13 · 유사회사 부족 회사에 검토 후보
 
