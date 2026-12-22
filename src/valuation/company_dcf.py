@@ -757,23 +757,39 @@ def capex_with_rou() -> bool:
     return os.environ.get("KVI_CAPEX_ROU_OFF", "") != "1"
 
 
-ROU_CAPEX_HOW = {"read": "원문:사용권자산 취득", "dep": "사용권 상각으로 대신함", "none": "사용권 취득 · 별도 상각 없음"}
+def capex_rou_fill() -> bool:
+    """KVI2 R6-2c2b-2a item 12 switch capex_rou_fill: on unless an audit run sets KVI_CAPEX_ROU_FILL=v212 (the direction test:
+    v2.12.0 used neither the acquisitions read nor the ROU depreciation memo)."""
+    return os.environ.get("KVI_CAPEX_ROU_FILL", "") != "v212"
+
+
+ROU_CAPEX_HOW = {"read": "원문:사용권자산 취득", "dep": "사용권 상각으로 대신함", "dep_in": "사용권 변동표의 상각비로 대신함",
+                 "none": "사용권 취득 · 별도 상각 없음"}  # fmt: skip
 
 
 def rou_capex(c: Company, y: int, p: str = "FY") -> tuple[float, str | None]:
     """The ROU-asset part of CAPEX for one year (억원) and how it was filled (ROU_CAPEX_HOW key; None = the switch is off or
-    the config is not an automatic draft - RF / JW keep PP&E + intangibles). Lease reinvestment: the ROU acquisitions read
-    from the notes (fs_std 'rou_additions'); a year without them but with a ROU depreciation (> 0) -> that depreciation as a
-    replacement assumption (new leases ≈ the leases used up); neither -> 0."""
+    the config is not an automatic draft - RF / JW keep PP&E + intangibles). Lease reinvestment, in this order:
+      read    the ROU acquisitions read from the notes (fs_std 'rou_additions'); a 0 that was read counts (no new lease)
+      dep     that year's own ROU depreciation as a replacement assumption (new leases ≈ the leases used up)
+      dep_in  the ROU depreciation that has no D&A row of its own (inside the depreciation, or undecided; fs_std
+              'rou_dep_memo') as the same assumption - it is used here only, never added to D&A
+      none    0."""
     if not capex_with_rou() or not is_draft(c.cfg):
         return 0.0, None
-    if "rou_additions" in c.w.columns and (y, p) in c.w.index and pd.notna(c.w.loc[(y, p), "rou_additions"]):
+
+    def noted(account: str) -> bool:
+        return capex_rou_fill() and account in c.w.columns and (y, p) in c.w.index and pd.notna(c.w.loc[(y, p), account])
+
+    if noted("rou_additions"):
         return val(c, "rou_additions", y, p), "read"
     d = c.dna_items
     if d is not None and "rou_depreciation" in d.columns and (y, p) in d.index:
         v = d.loc[(y, p), "rou_depreciation"]
         if pd.notna(v) and float(v) > 0:
             return float(v) / EOK, "dep"
+    if noted("rou_dep_memo") and val(c, "rou_dep_memo", y, p) > 0:
+        return val(c, "rou_dep_memo", y, p), "dep_in"
     return 0.0, "none"
 
 

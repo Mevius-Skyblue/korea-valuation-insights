@@ -1141,7 +1141,7 @@ def dcf_basis(C: Ctx) -> None:
     if C.has("CapexRatio") and _Hist(C).row("capex_total"):  # KVI2 R6-2c2b-1 item 10: CAPEX with the ROU acquisitions
         rows.append([L("CAPEX"), C.f("매출액의 {r}", r=C.n("CapexRatio", "pct1")),
                      C.f("{s} 평균 CAPEX(유형 + 무형 + 사용권) ÷ 매출액. CAPEX에는 사용권자산 취득(새 리스 · 갱신)을 포함하며, "
-                         "취득액이 주석에 없는 해는 사용권자산 상각비로 대신합니다. 수렴 구간은 세후영업이익 × 영구성장률 ÷ "
+                         "주석에서 취득액을 읽지 못한 해는 그해 사용권자산 상각비로 대신합니다. 수렴 구간은 세후영업이익 × 영구성장률 ÷ "
                          "신규투자수익률({k})을 재투자로 차감", s=span, k=C.n("RONIC", "pct1"))])  # fmt: skip
     elif C.has("CapexRatio"):
         rows.append([L("CAPEX"), C.f("매출액의 {r}", r=C.n("CapexRatio", "pct1")),
