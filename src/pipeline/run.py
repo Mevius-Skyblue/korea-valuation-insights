@@ -321,6 +321,12 @@ def run_pipeline(
         cfg_path = dr["path"].relative_to(ROOT).as_posix()
         cfg = dr["cfg"]
         timing["draft_parts"] = dr.get("timing") or {}
+        if cfg["draft_meta"]["gate_a"]["passed"]:  # KVI2 R6-2c2b-2b1: the one tax rate, before the beta table is built
+            from src.valuation.tax_rate import fix_draft
+
+            cfg = step("tax_rate", lambda: fix_draft(cfg_path, dr["cfg"]))
+            if cfg is FAIL:
+                return failed("단계 실패", out_root / code)
     out = out_root / (regress_tag or code)
     out.mkdir(parents=True, exist_ok=True)
     summary.update({"code": code, "mode": mode, "config": cfg_path, "out_dir": out})
@@ -445,6 +451,13 @@ def session_tables(cfg_path: str, cfg: dict) -> None:
                 "WHERE tier = 'target' OR list_contains(?::VARCHAR[], name)",
                 [names],
             )
+            if t == "beta_{}":  # KVI2 R6-2c2b-2b1: a session confirmed before the one tax rate keeps its own beta rate
+                rate = float(cfg["beta"]["tax"])
+                con.execute(
+                    f'UPDATE "{t.format(name)}" SET bu_avg = blume / (1 + (1 - ?) * de_avg), bu_asof = blume / (1 + (1 - ?) * de_asof), '
+                    "bu_raw_avg = raw / (1 + (1 - ?) * de_avg), tax = ? WHERE tax <> ?",
+                    [rate] * 5,
+                )
             if picked:  # their rows come from the draft's candidate tables (same builders, same columns)
                 con.execute(
                     f'INSERT INTO "{t.format(name)}" SELECT * FROM "{t.format(base)}_cand" '

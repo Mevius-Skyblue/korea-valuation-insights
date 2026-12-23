@@ -69,6 +69,13 @@ def build(as_of: str | None = None, cfg_path: str | None = None, table: str = "b
     as_of = as_of or led["meta"]["as_of"]
     w, k = led["beta"]["blume"]["weight_raw"], led["beta"]["blume"]["constant"]
     t = led["beta"]["tax_for_hamada"]
+    if cfg_path:  # KVI2 R6-2c2b-2b1: an automatic draft unlevers its peers at the company's one tax rate
+        from src import yamlio
+        from src.collect.core import ROOT
+        from src.valuation.tax_rate import rate_of
+
+        own = rate_of(yamlio.load((ROOT / cfg_path).read_text(encoding="utf-8")))
+        t = t if own is None else own
     con = duckdb.connect(str(DB_PATH))
     rows = []
     for c in companies(cfg_path):

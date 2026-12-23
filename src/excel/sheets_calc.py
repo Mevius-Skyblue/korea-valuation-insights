@@ -164,14 +164,17 @@ def wacc_sheet(c: Ctx):
         _vlist(
             s,
             r,
-            "한계세율 기준: 명시 마지막 연도 EBIT",
+            "한계세율 기준: 명시 마지막 연도 영업이익" if d.get("tax_one") else "한계세율 기준: 명시 마지막 연도 EBIT",
             f"=INDEX({ebit_rng},MATCH(ExplicitEnd,{year_rng},0))",
             "mn",
             "백만원",
             "EbitEnd",
-            "rf_dcf2.value",
+            "초안의 기본 가정에서 한 번 정한 세율이며, 가정을 바꿔도 Inputs 「법인세율」 칸 하나를 씁니다"
+            if d.get("tax_one")
+            else "rf_dcf2.value",
         )
-    _vlist(s, r + 1, "한계세율(세후 Kd)", '=INDEX(TaxRate,COUNTIF(TaxTo,"<"&EbitEnd)+1)', "pct1", "%", "T_Kd")
+    t_kd = "=T_Corp" if d.get("tax_one") else '=INDEX(TaxRate,COUNTIF(TaxTo,"<"&EbitEnd)+1)'  # KVI2 R6-2c2b-2b1: one rate
+    _vlist(s, r + 1, "한계세율(세후 Kd)", t_kd, "pct1", "%", "T_Kd")
     implied = d.get("kd_method") == "implied"  # P7-B draft: no rating found -> interest ÷ average debt (Inputs 표 5)
     _vlist(
         s,
@@ -357,10 +360,10 @@ def dcf_sheet(c: Ctx):
     V = {k: r + i for i, (k, *_x) in enumerate(items)}
     A = lambda k: a1(V[k], 2)  # noqa: E731
     fm = {
-        "n26n": f"={A('e26')}-{tax_of(A('e26'))}",
-        "n26m": f"={A('fy26')}-{tax_of(A('fy26'))}",
+        "n26n": f"={A('e26')}-{tax_of(A('e26'), d)}",
+        "n26m": f"={A('fy26')}-{tax_of(A('fy26'), d)}",
         "n26": f'=IF(RonicStart="정상",{A("n26n")},{A("n26m")})',
-        "n32": f"={A('e32')}-{tax_of(A('e32'))}",
+        "n32": f"={A('e32')}-{tax_of(A('e32'), d)}",
         "rcalc": f"=IF({A('reinv')}>0,({A('n32')}-{A('n26')})/{A('reinv')},0)",
         "ronic": ronic_formula(d, A("reinv"), A("rcalc"), "WACC", "GEff"),
         "flag": ronic_flag(d, A("reinv"), A("rcalc"), "WACC", "GEff"),
@@ -419,7 +422,7 @@ def dcf_sheet(c: Ctx):
     fm2 = {
         "revX": f"={B('revN')}*(1+GEff)",
         "ebitX": f"={B('revX')}*(Margin_Sel+MarginConvAmt)" if d.get("v2") else f"={B('revX')}*Margin_Sel",
-        "nopX": f"={B('ebitX')}-{tax_of(B('ebitX'))}",
+        "nopX": f"={B('ebitX')}-{tax_of(B('ebitX'), d)}",
         "fcfX": f"={B('nopX')}*(1-GEff/RONIC)",
         "tv": f"={B('fcfX')}/(WACC-GEff)*{mid}",
         "pvtv": f"={B('tv')}*(1+WACC)^(-{B('tN')})",
@@ -1085,11 +1088,11 @@ def scen_calc(c: Ctx):
         V = {kk: rr + i for i, (kk, *_x) in enumerate(sc)}
         A = lambda kk: a1(V[kk], 2)  # noqa: E731, B023
         fm = {
-            "n26": f'=IF(RonicStart="정상",{A("e26")}-{tax_of(A("e26"))},{A("fy26")}-{tax_of(A("fy26"))})',
-            "n32": f"={A('e32')}-{tax_of(A('e32'))}",
+            "n26": f'=IF(RonicStart="정상",{A("e26")}-{tax_of(A("e26"), d)},{A("fy26")}-{tax_of(A("fy26"), d)})',
+            "n32": f"={A('e32')}-{tax_of(A('e32'), d)}",
             "rcalc": f"=IF({A('reinv')}>0,({A('n32')}-{A('n26')})/{A('reinv')},0)",
-            "tkd": "=T_Kd" if d["kd_tax_base"] == "ltm_pretax" else f'=INDEX(TaxRate,COUNTIF(TaxTo,"<"&{A("e32")})+1)',
-            "nopX": f"=({A('revN')}*(1+{P['gt']})*{mend})-{tax_of('(' + A('revN') + '*(1+' + P['gt'] + ')*' + mend + ')')}",
+            "tkd": "=T_Kd" if d["kd_tax_base"] == "ltm_pretax" or d.get("tax_one") else f'=INDEX(TaxRate,COUNTIF(TaxTo,"<"&{A("e32")})+1)',
+            "nopX": f"=({A('revN')}*(1+{P['gt']})*{mend})-{tax_of('(' + A('revN') + '*(1+' + P['gt'] + ')*' + mend + ')', d)}",
         }
         for kk, lab, f, kind in sc:
             _vlist(s, V[kk], lab, f or fm[kk], kind, "백만원" if kind == "mn" else "")

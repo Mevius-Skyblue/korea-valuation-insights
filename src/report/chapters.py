@@ -1153,7 +1153,12 @@ def dcf_basis(C: Ctx) -> None:
                      C.f("{s} 평균 회전일수. 기초 순운전자본 {n}백만원({d})", s=span, n=C.n("NWC_Open", "mn_s"),
                          d=C.dk(C.bs, table=True))])  # fmt: skip
     tax = tax_range(C)
-    if tax:
+    if tax and C.has("T_Corp"):  # KVI2 R6-2c2b-2b1: an automatic draft has one corporate tax rate
+        t = C.n("T_Corp", "pct1")
+        rows.append([L("법인세"), C.f("법인세율 {t}", t=t),
+                     C.f("과세표준 구간의 한계세율(지방소득세 포함) {t}를 세후영업이익 · Levered Beta · 타인자본비용에 동일하게 적용"
+                         "(손실 연도의 법인세는 0)", t=t)])  # fmt: skip
+    elif tax:
         basis = L("회계연도 과세표준에 법인세 누진세율(지방소득세 포함)을 적용")
         if tax_differs(C, tax):
             basis += C.f(". 세후영업이익에는 {a}, 타인자본비용에는 {b}를 적용하여 두 세율이 다릅니다" + ("(추가 검토 항목)" if C.n_review else ""),
@@ -1182,6 +1187,8 @@ def _tax_words(C: Ctx, tax) -> str:
 
 def tax_differs(C: Ctx, tax) -> bool:
     """VI_tax: the NOPAT tax rate (effective range, one decimal) does not hold the cost-of-debt tax rate."""
+    if C.has("T_Corp"):  # one rate cell for all three uses
+        return False
     if not tax or not C.has("T_Kd") or not _num(C.v("T_Kd")):
         return False
     t = round(C.v("T_Kd"), 3)
@@ -1342,11 +1349,12 @@ def dcf_table(C: Ctx) -> None:
     D.tbl(heads, rows, unit="백만원", group=group, actual=tuple(range(1, 1 + len(acts))), size=7 if long else 7.5,
           widths=widths, pad=0.06 if long else 0.12)  # fmt: skip
     neg = _neg_fcf_years(C)
+    paid = "같은 법인세율로 계산한 세금을" if C.has("T_Corp") else "누진 세금을"
     notes = [
         L("실적의 CAPEX는 유형 · 무형자산 취득액과 사용권자산 취득(새 리스 · 갱신)의 합이며(취득액을 주석에서 읽지 못한 해는 "
-          "그해 사용권자산 상각비), 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")
+          f"그해 사용권자산 상각비), 실적 열의 세후영업이익은 영업이익에서 {paid} 뺀 값입니다.")
         if H.row("capex_total")
-        else L("실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 누진 세금을 뺀 값입니다.")
+        else L(f"실적의 CAPEX는 유형자산 취득액이며, 실적 열의 세후영업이익은 영업이익에서 {paid} 뺀 값입니다.")
     ]  # fmt: skip
     if neg:
         # RP1F review C11: when working capital falls in every negative year, CAPEX alone is the cause

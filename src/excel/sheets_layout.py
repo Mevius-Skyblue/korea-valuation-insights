@@ -9,12 +9,17 @@ from src.excel.writer import col
 C_OPEN, C_FIRST = 2, 3  # opening column C, first period column D
 
 
-def tax_of(x: str) -> str:
-    """Progressive tax on base x (delta-rate trick: Σ max(x − from_i, 0) × (rate_i − rate_{i−1}))."""
+def tax_of(x: str, d: dict | None = None) -> str:
+    """Tax on base x. An automatic draft (d["tax_one"], KVI2 R6-2c2b-2b1): base × the company's one rate (Inputs cell, name
+    T_Corp), 0 for a loss. RF / JW: progressive (delta-rate trick: Σ max(x − from_i, 0) × (rate_i − rate_{i−1}))."""
+    if d and d.get("tax_one"):
+        return f"MAX({x},0)*T_Corp"
     return f"IF({x}>0,SUMPRODUCT(({x}>TaxFrom)*({x}-TaxFrom)*TaxDRate),0)"
 
 
-def eff_of(x: str) -> str:
+def eff_of(x: str, d: dict | None = None) -> str:
+    if d and d.get("tax_one"):
+        return f"IF({x}>0,T_Corp,0)"
     return f"IF({x}>0,{tax_of(x)}/{x},0)"
 
 

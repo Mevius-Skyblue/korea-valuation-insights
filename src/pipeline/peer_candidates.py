@@ -526,7 +526,12 @@ def build_tables(cfg_path: str, cfg: dict) -> list[str]:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(
         yaml.safe_dump(
-            {"target": cfg["target"], "peers": [{k: x[k] for k in ("name", "stock_code", "corp_code", "tier")} for x in cands]},
+            {
+                "target": cfg["target"],
+                "peers": [{k: x[k] for k in ("name", "stock_code", "corp_code", "tier")} for x in cands],
+                # KVI2 R6-2c2b-2b1: the candidates' betas are unlevered at the draft's one tax rate as well
+                **({k: cfg[k] for k in ("corporate_tax_applied",) if cfg.get(k)}),
+            },
             allow_unicode=True,
             sort_keys=False,
         ),

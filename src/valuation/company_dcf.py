@@ -344,6 +344,9 @@ def load_company(cfg_path: str) -> Company:
 
     cfg = yamlio.load((ROOT / cfg_path).read_text(encoding="utf-8"))
     led = load_ledger(ROOT / cfg["meta"]["discount_ledger"])
+    from src.valuation import tax_rate
+
+    tax_rate.apply(cfg, led)  # KVI2 R6-2c2b-2b1: a draft with its own tax rate -> one bracket, the same rate for the betas
     corp, code, as_of = cfg["target"]["corp_code"], cfg["target"]["stock_code"], cfg["meta"]["as_of"]
     fs = fs_div(cfg)
     mp = market_provider()
@@ -894,7 +897,8 @@ def _days(num: pd.Series, den: pd.Series) -> float:
 
 
 def tax_fn(c: Company):
-    """Progressive corporate tax of the ledger as a function of the base (억원)."""
+    """Corporate tax of the ledger's brackets as a function of the base (억원). KVI2 R6-2c2b-2b1: an automatic draft with
+    `corporate_tax_applied` has ONE bracket (src/valuation/tax_rate.apply), so this is base x the company's rate, 0 for a loss."""
     br = c.led["corporate_tax"]["brackets"]
     return lambda b: progressive_tax(b * EOK, br) / EOK
 
@@ -980,7 +984,8 @@ def forecast(
 
 
 def discount_rate(c: Company, srp: float, beta_u: float, de: float, kd: float, mode: str = "hamada") -> float:
-    """WACC of one case (Hamada, or Harris-Pringle as a sensitivity) from the ledger's Rf and MRP."""
+    """WACC of one case (Hamada, or Harris-Pringle as a sensitivity) from the ledger's Rf and MRP. The cost-of-debt tax rate: the
+    company's one rate in an automatic draft (one bracket, tax_rate.apply), else the bracket of the LTM pre-tax income."""
     r, mrp = c.rates[rf_code(c.led)], c.led["mrp"]["value"]
     ltm_pretax = ltm(c, "pretax_income")
     t_kd = marginal_rate(ltm_pretax * EOK, c.led["corporate_tax"]["brackets"])

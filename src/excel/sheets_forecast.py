@@ -46,6 +46,8 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
         return a1(R[k], j - 1) if k in R else "NA()"
 
     for _i, (k, lab, unit, _kind) in enumerate(rows):
+        if k == "tax_rate" and c.d.get("tax_one"):  # KVI2 R6-2c2b-2b1: one rate, 0 for a loss year
+            lab = "법인세율(손실이면 0)"
         s.text(R[k], 0, lab)
         if main and s.name == "Forecast":
             s.row_key(R[k], f"RowFc_{k}")  # KVI2 W2a item 3: the report reads these rows by name
@@ -103,7 +105,7 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
                 f"-{X('rev_fy', j)}*COGSR*DPO/DaysYr-{X('rev_fy', j)}*DCL/DaysYr,{W('nwc', j)})"
             ),
             "dnwc": f"=IF({X('explicit', j)}=1,{X('nwc', j)}-{W('nwc', j)},0)",
-            "tax_rate": f"={eff_of(X('fy_ebit', j))}",
+            "tax_rate": f"={eff_of(X('fy_ebit', j), c.d)}",
             "tax": f"=MAX({X('ebit', j)},0)*{X('tax_rate', j)}",
             "nopat": f"={X('ebit', j)}-{X('tax', j)}",
             "reinv_rate": (
@@ -170,7 +172,13 @@ def forecast(c: Ctx):
     s.fx(1, 0, '="선택 시나리오: "&ScenSel&"   (2H26~"&ExplicitEnd&" 추정기간, 이후 "&FadeYears&"년 수렴 구간 → 영구)"', "gen")
     r = 3
     # ---- tax delta table (from Inputs table 1)
-    s.text(r, 0, "세율표(누진) — Inputs 표 1 연결, 한계세율 차이", "subtitle")
+    one = bool(d.get("tax_one"))  # KVI2 R6-2c2b-2b1: the table stays for reference, the formulas use the one rate cell
+    s.text(
+        r,
+        0,
+        "세율표 — Inputs 표 1 연결(참고, 세금 수식은 Inputs 「법인세율」 칸 하나)" if one else "세율표(누진) — Inputs 표 1 연결, 한계세율 차이",
+        "subtitle",
+    )
     section(c, r)  # KVI2 X2 item 4: a visible section title; its rows are grouped
     for j, h in enumerate(["하한", "상한", "세율", "세율 증분"]):
         s.text(r + 1, 2 + j, h, "header")
@@ -525,11 +533,11 @@ def _base_mech(c: Ctx, s, r):
         )
     ic = r
     r += 1
-    s.text(r, 0, "NOPAT = 영업이익 − 누진 세금")
+    s.text(r, 0, "NOPAT = 영업이익 × (1 − 법인세율)" if d.get("tax_one") else "NOPAT = 영업이익 − 누진 세금")
     s.row_key(r, "RowRatio_nopat")  # KVI2 W2a item 3
     for j, y in enumerate(av):
         op = o("operating_income", f"FY{y}")
-        s.fx(r, 2 + j, f"={op}-{tax_of(op)}", "mn")
+        s.fx(r, 2 + j, f"={op}-{tax_of(op, d)}", "mn")
     nop = r
     r += 1
     s.text(r, 0, "ROIC(기초 투하자본 > 0일 때)")
@@ -565,7 +573,7 @@ def _base_mech(c: Ctx, s, r):
     _vlist(
         s,
         r + 5,
-        "LTM 세전이익(세후 Kd 한계세율 기준)",
+        "LTM 세전이익(참고)" if d.get("tax_one") else "LTM 세전이익(세후 Kd 한계세율 기준)",
         f"={o('pretax_income', fy)}+{o('pretax_income', h1)}-{o('pretax_income', h0)}",
         "mn",
         "백만원",

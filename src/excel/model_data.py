@@ -446,6 +446,15 @@ def output_path(data: dict) -> Path:
 # ---------------------------------------------------------------- mechanical (company_dcf engine, e.g. JW중외제약)
 
 
+def _tax_one(cfg: dict) -> dict | None:
+    """The draft's one corporate tax rate and its statutory bracket (config `corporate_tax_applied`), None for the old rule."""
+    x = cfg.get("corporate_tax_applied")
+    if not x:
+        return None
+    return {"rate": float(x["rate"]), "from": x["bracket_from"] / MN, "to": None if x["bracket_to"] is None else x["bracket_to"] / MN,
+            "year": x["base_year"]}  # fmt: skip
+
+
 def _relax_note(cfg: dict) -> str | None:
     ps = cfg.get("peer_screen") or {}
     rs = ps.get("relax_step") or 0
@@ -761,9 +770,10 @@ def mechanical_data(cfg_path: str) -> dict:
         "common": {"r2_warn": cs["beta"]["warn_r2_median_below"], "rating_scale": cs["kd"]["rating_scale"]},
         "tax": [
             {"from": b["from"] / MN, "to": None if b["to"] is None else b["to"] / MN, "rate": b["rate"]}
-            for b in led["corporate_tax"]["brackets"]
+            for b in led["corporate_tax"].get("statutory") or led["corporate_tax"]["brackets"]
         ],
         "tax_src": led["corporate_tax"]["source"],
+        "tax_one": _tax_one(cfg),  # KVI2 R6-2c2b-2b1: the draft's one corporate tax rate (None: RF / JW, older sessions)
         "shares": {
             "common_issued": sh["common_issued"],
             "common_treasury": sh["common_treasury"],

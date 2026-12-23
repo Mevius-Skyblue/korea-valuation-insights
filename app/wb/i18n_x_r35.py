@@ -189,7 +189,7 @@ TIP_EN = {
     "비슷한 업종·규모의 비교 회사": "Comparable companies of a similar industry and size",
     "손익계산서 매출액(영업수익)": "Revenue in the income statement (operating revenue)",
     "전년 대비 매출 증가율": "Revenue growth over the previous year",
-    "EBIT에 대한 법인세(누진 세율표)": "Corporate tax on EBIT (progressive rate table)",
+    "EBIT에 대한 법인세(그 회사 한계세율 하나, 손실이면 0)": "Corporate tax on EBIT (one marginal rate for the company, 0 for a loss)",
     "유형자산 감가상각비 + 무형자산상각비": "Depreciation of PP&E + amortisation of intangibles",
     "유형·무형자산 취득": "Purchases of PP&E and intangibles",
     "ΔNWC = (매출채권 + 재고자산 − 매입채무)의 증가 = 현금 유출": "ΔNWC = increase in (receivables + inventories − payables) = cash outflow",

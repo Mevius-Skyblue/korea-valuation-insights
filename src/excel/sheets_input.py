@@ -179,7 +179,9 @@ def guide(c: Ctx):
         ),  # KVI2 R6-1a ⑦: the auto draft's basis from meta.fs_div
         (
             "Forecast",
-            "선택한 시나리오의 2H26~2040 추정: 매출 · 영업이익 · 감가상각비 · CAPEX · 순운전자본 증가 · 누진 세금 · 세후영업이익 · "
+            "선택한 시나리오의 2H26~2040 추정: 매출 · 영업이익 · 감가상각비 · CAPEX · 순운전자본 증가 · "
+            + ("법인세" if c.d.get("tax_one") else "누진 세금")
+            + " · 세후영업이익 · "
             "잉여현금흐름. 2032년까지 추정기간, 2033~2040년 수렴 구간",
         ),
         (
@@ -267,7 +269,8 @@ def guide(c: Ctx):
         (
             "추정 줄 계산",
             "(+) 감가상각비(D&A) · (−) CAPEX = 매출 × 과거 3년 평균 비율(자동 초안), (−) 순운전자본 증가 = 늘면 현금 유출, "
-            "(−) 법인세 = 누진 세율. 잉여현금흐름 = 세후영업이익 + 감가상각비 − CAPEX − 순운전자본 증가 − 수렴 구간 재투자",
+            + ("(−) 법인세 = 영업이익 × 법인세율(손실 해 0)" if c.d.get("tax_one") else "(−) 법인세 = 누진 세율")
+            + ". 잉여현금흐름 = 세후영업이익 + 감가상각비 − CAPEX − 순운전자본 증가 − 수렴 구간 재투자",
         ),
         (
             "DCF 줄 계산",
@@ -560,18 +563,25 @@ def inputs(c: Ctx):
         name="SRP_Cite",
     )
     _srp_cite_table(c, s, srp0 - 2)
-    w.item(
+    one = d.get("tax_one")  # KVI2 R6-2c2b-2b1: one corporate tax rate cell for NOPAT, betas and the cost of debt
+    ref = w.item(
         "t_hamada",
-        "Hamada 세율(언레버·리레버)",
+        "법인세율(그 회사 한계세율)" if one else "Hamada 세율(언레버·리레버)",
         rt["t_hamada"],
         "pct",
         "%",
-        f"{cfgp} beta.{'tax_for_hamada' if cap else 'tax'}",
+        f"아래 표 1에서 {one['year']}년(명시 마지막 해) 영업이익이 속한 구간"
+        if one
+        else f"{cfgp} beta.{'tax_for_hamada' if cap else 'tax'}",
         "",
         "🔸",
-        "피어 대부분의 과세표준 구간 한계세율",
+        "지방소득세 포함. 세후영업이익 · 베타 · 타인자본비용이 모두 이 칸 하나를 씁니다(손실 해 세금 0)"
+        if one
+        else "피어 대부분의 과세표준 구간 한계세율",
         name="T_Hamada",
     )
+    if one:
+        c.book.name("T_Corp", "Inputs", ref.split("!")[-1])  # the same cell under the name the tax formulas use
     w.item(
         "blume_w",
         "Blume 가중치(원 β)",
@@ -1658,7 +1668,9 @@ def _tax_table(c: Ctx, s, r):
         s.inp(r0 + i, 1, b["from"], "mn")
         s.inp(r0 + i, 2, b["to"], "mn")
         s.inp(r0 + i, 3, b["rate"], "pct1")
-        s.text(r0 + i, 4, c.d["tax_src"] if i == 0 else "", "wrap")
+        one = c.d.get("tax_one")  # KVI2 R6-2c2b-2b1: mark the bracket the company's one rate comes from
+        mark = "명시 마지막 해 영업이익이 속한 구간(적용 세율)" if one and one["from"] == b["from"] else ""
+        s.text(r0 + i, 4, " · ".join(x for x in (mark, c.d["tax_src"] if i == 0 else "") if x), "wrap")
     r1 = r0 + len(c.d["tax"]) - 1
     c.range_name("TaxFrom", "Inputs", a1(r0, 1), a1(r1, 1))
     c.range_name("TaxTo", "Inputs", a1(r0, 2), a1(r1, 2))

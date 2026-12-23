@@ -91,9 +91,9 @@ KO: dict[str, str] = {
     "landing.fb_link": "의견 보내기",
     "landing.fb_gh": "GitHub에 남기기",  # KVI2 R3-9 (item 53): the mail is the main way, GitHub beside it
     # alt texts of the real screenshots (new: the drawn previews' wording)
-    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 1주당 가치 7,088원, 평가방법별 1주당 가치와 먼저 볼 판단",
+    "landing.alt.hero": "유니셈 요약 화면: 자동 결과 통과, 1주당 가치 6,951원, 평가방법별 1주당 가치와 먼저 볼 판단",
     "landing.alt.r1": "주요 재무지표 표(2021년 ~ LTM)와 유사회사 8곳 화면",
-    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 1주당 가치 7,088원에서 9,336원으로",
+    "landing.alt.r2": "먼저 볼 판단의 후보와 저장 전 미리보기 화면: 1주당 가치 6,951원에서 9,199원으로",
     # KVI2 R3-6 F5: the Summary PDF button of the confirm card and its messages (were Korean literals on EN screens)
     "ex.pdf_make": "1쪽 요약 만들기(.pdf)",
     "ex.pdf_dl": "1쪽 요약 내려받기(.pdf)",
@@ -176,9 +176,9 @@ EN: dict[str, str] = {
     "landing.foot3": "Illustrative intrinsic-value estimates, not investment advice",
     "landing.fb_link": "Send feedback",
     "landing.fb_gh": "Open a GitHub issue",
-    "landing.alt.hero": "UNISEM summary screen: automatic result passed, per-share value KRW 7,088, per-share value by method and the judgements to review first",
+    "landing.alt.hero": "UNISEM summary screen: automatic result passed, per-share value KRW 6,951, per-share value by method and the judgements to review first",
     "landing.alt.r1": "Key financials table (FY2021 to LTM) and the eight peers",
-    "landing.alt.r2": "Options for a judgement and the preview before saving: per share from KRW 7,088 to KRW 9,336",
+    "landing.alt.r2": "Options for a judgement and the preview before saving: per share from KRW 6,951 to KRW 9,199",
     "ex.pdf_make": "Make the one-page summary (.pdf)",
     "ex.pdf_dl": "Download the one-page summary (.pdf)",
     "pdf.need_input": "On the public version, enter the prices first to make it.",
