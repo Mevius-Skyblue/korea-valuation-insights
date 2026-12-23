@@ -19,7 +19,7 @@ glossary:
     def: 유형자산 감가상각비 + 무형자산상각비
   - term: 자본적지출
     abbr: CAPEX
-    def: 유형·무형자산 취득
+    def: 유형 · 무형 · 사용권자산 취득
   - term: 무위험이자율
     abbr: Rf
     def: 국고채 금리(기본 5년, 선택 10년)

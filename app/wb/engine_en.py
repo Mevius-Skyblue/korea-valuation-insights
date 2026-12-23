@@ -276,6 +276,36 @@ EXACT = {
     "1.0)입니다. 비슷한 사업의 회사를 사람이 지정합니다": "Fewer than 3 peers even with the industry code widened to its first 2 "
     "digits. Peer multiples are shown for reference only (N/M) and βu is a fallback (the company's own regression or 1.0). A "
     "person picks companies with a similar business",
+    # KVI2 R6-2c2b-2b2 item 14: the shown form writes 「계산 불가(대상 지표 ≤ 0)」 for N/M (display.plain_words)
+    "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(계산 불가(대상 지표 ≤ 0))로만 보이고 βu는 Peer 중앙값입니다. "
+    "비슷한 사업의 회사를 사람이 지정합니다": "Fewer than 3 peers even with the industry code widened to its first 2 digits. "
+    "Peer multiples are shown for reference only (N/M) and βu is the peer median. A person picks companies with a similar business",
+    "업종 코드 앞 2자리까지 넓혀도 선정 Peer가 3곳 미만입니다. Peer 배수는 참고(계산 불가(대상 지표 ≤ 0))로만 보이고 βu는 대체값(대상 자기 "
+    "회귀 또는 1.0)입니다. 비슷한 사업의 회사를 사람이 지정합니다": "Fewer than 3 peers even with the industry code widened to its "
+    "first 2 digits. Peer multiples are shown for reference only (N/M) and βu is a fallback (the company's own regression or "
+    "1.0). A person picks companies with a similar business",
+    "Peer 없음": "No peers",
+    "자동 규칙으로 고른 Peer가 없다": "The automatic rules selected no peers",
+    "LTM 영업이익률에서 출발": "Start from the LTM operating margin",
+    # KVI2 R6-2c2b-2b2 items 3 · 5 · 6 · 7: the new judgement items
+    "되풀이되는 투자인지, 감가상각비가 덜 읽혔는지 확인합니다":
+        "Check whether this investment recurs and whether D&A was under-read from the filing",
+    "영구 구간 RONIC(상한 과거 3년 ROIC)": "Terminal-period RONIC (cap: past 3-year ROIC)",
+    "영구 구간 RONIC(재투자 0 이하)": "Terminal-period RONIC (reinvestment ≤ 0)",
+    "재투자 규모가 조금만 달라져도 WACC와 과거 3년 투자수익률 사이에서 값이 바뀌는 회사입니다":
+        "A small change in reinvestment can switch the terminal RONIC between the WACC and the past 3-year ROIC",
+    "영업가치 확인": "Enterprise value check",
+    "영업가치 0 이하 — 1주당 가치는 보유 자산에서 나옴": "Enterprise value ≤ 0 — value from assets held",
+    "영업가치가 0 이하입니다. 1주당 가치는 영업에서 버는 현금이 아니라 보유한 현금 · 비영업자산에서 나옵니다":
+        "Enterprise value is at or below zero. The value per share comes from cash and non-operating assets held, not from "
+        "cash earned by operations",
+    "현금 · 비영업자산 금액 확인": "Check the cash and non-operating asset amounts",
+    "세율": "Tax rate",
+    "법인세율 구간 경계": "Corporate tax bracket boundary",
+    "추정기간 마지막 연도 영업이익이 법인세율 구간 경계에 가깝습니다. 세후영업이익 · 과거 3년 투자수익률 · 타인자본비용 · Levered Beta에 같은 "
+    "세율을 넣어 다시 계산했고, 유사회사의 Unlevered Beta는 그대로 두었습니다":
+        "Operating profit in the last forecast year is close to a corporate tax bracket boundary. The other bracket's rate was "
+        "used for NOPAT, past 3-year ROIC, cost of debt and levered beta; the peers' unlevered betas were left as they are",
     "실적 전환": "Shift in results",
     "계정 오표기": "Mislabelled account",
     "SOTP 가드": "SOTP checks",
@@ -594,6 +624,21 @@ F("0인 해({a:r})를 뺀 평균 CAPEX ÷ 매출 {b:n}%(기본 {c:n}%)",
 F("0인 해를 뺀 평균 CAPEX ÷ 매출 {b:n}%", "Average without the zero years: CAPEX ÷ revenue {b}%")
 F("0인 해({a:r})를 뺀 평균 {b:r}", lambda v: f"Average without the zero years ({v['a']}): " + _h1_days(v["b"]))
 F("0인 해를 뺀 평균 {b:r}", lambda v: "Average without the zero years: " + _h1_days(v["b"]))
+# KVI2 R6-2c2b-2b2 items 3 · 5 · 7: reason sentences, candidates and alternatives of the new judgement items
+F("{n:n}년 평균 CAPEX ÷ 매출 {a:n}%가 감가상각비 ÷ 매출 {b:n}%의 {c:n}배입니다",
+  "{n}-year average CAPEX ÷ revenue {a}% is {c}x D&A ÷ revenue {b}%")
+F("{n:n}년 CAPEX ÷ 매출 합의 {a:n}%가 {y:y}년 한 해에 있습니다", "{a}% of the {n}-year sum of CAPEX ÷ revenue falls in {y} alone")
+F("{n:n}년 사용권자산 취득 ÷ 매출 합의 {a:n}%가 {y:y}년 한 해에 있습니다",
+  "{a}% of the {n}-year sum of right-of-use additions ÷ revenue falls in {y} alone")
+F("감가상각비의 {a:n}배로 낮춘 값 {b:n}%", "Lowered to {a}x D&A: {b}%")
+F("{y:y}년을 뺀 평균 {a:n}%", "Average without {y}: {a}%")
+F("{y:y}년 리스 취득을 뺀 평균 {a:n}%", "Average without {y} lease additions: {a}%")
+F("Peer D/E 중앙값 {a:n}배(기본 자기 평균 {b:n}배)", "Peer median D/E {a}x (default: own average {b}x)")  # the PC version's text
+F("{h:t}(기본 CAPEX ÷ 매출 {n:n}년 평균 {b:n}%)", "{h} (default: CAPEX ÷ revenue, {n}-year average {b}%)")
+F("RONIC을 WACC로 {a:n}%", "RONIC at WACC {a}%")
+F("RONIC = WACC {a:n}%(기본 = 과거 {n:n}년 ROIC {b:n}%)", "RONIC = WACC {a}% (default = past {n}-year ROIC {b}%)")
+F("RONIC = 과거 {n:n}년 ROIC {a:n}%(기본 = WACC {b:n}%)", "RONIC = past {n}-year ROIC {a}% (default = WACC {b}%)")
+F("법인세율 {a:n}% → {b:n}%(구간 경계의 {c:n}% 안)", "Corporate tax rate {a}% → {b}% (within {c}% of the bracket boundary)")
 F("상장 피투자회사 {a:name} {b:n}%", "Listed investee {a} {b}%")
 F("상장 피투자회사 {a:name}  {b:n}%", "Listed investee {a} {b}%")
 F("재무 이력 {a:y}~{b:y}({c:n}년)", lambda v: f"Financial history {v['a']}–{v['b']} ({_pl(v['c'], 'year')})")
@@ -1005,7 +1050,9 @@ def _en_co(s: str) -> str:
     except Exception:  # pragma: no cover - a pure en() without the app data
         return ""
     s = s.strip()
-    return _nm.en(s) or _nm.en(_CORP.sub("", s).strip())
+    bare = _CORP.sub("", s).strip()
+    # KVI2 R6-2c2b-2b2 item 14: the table may hold the name with 「(주)」 only (「알에프시스템즈㈜」 in a filing table)
+    return next((e for e in map(_nm.en, (s, bare, f"{bare}(주)", f"(주){bare}")) if e), "") if bare else ""
 
 
 def _main_subs(v: str) -> str:

@@ -27,6 +27,16 @@ params:
     - 2
     five_year_min_years: 4
     peer_de_min_n: 3
+  judgement_checks:
+    capex:
+      dna_multiple: 2.0
+      dna_gap: 0.01
+      year_share: 0.6
+      year_drop: 0.01
+      lease_share: 0.8
+      lease_lift: 0.01
+      same_value: 0.0005
+    tax_boundary: 0.05
   assumptions:
     dna_ratio:
       min: 0.0

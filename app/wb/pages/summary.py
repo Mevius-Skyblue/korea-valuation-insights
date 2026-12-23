@@ -150,6 +150,8 @@ def _ff_label(r: dict) -> str:
 
 
 def _ff_sub(r: dict) -> str:
+    if r.get("sub_example"):  # KVI2 R6-2c2b-2b2 item 11: leans on the example closes of the listed subsidiaries
+        return t("sum.ff.sub_example")
     if r["kind"] == "dcf":
         return "Bear ~ Bull"
     if r["kind"] == "peer":

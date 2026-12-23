@@ -114,9 +114,24 @@ def to_landing() -> None:
 # ---------------------------------------------------------------- page
 
 
+@functools.cache
+def _tag(file: str) -> str:
+    """The first 8 characters of the picture's sha256 (read once per app start), '' when the file is missing."""
+    import hashlib
+
+    try:
+        return hashlib.sha256((Path(__file__).resolve().parents[2] / "static" / "landing" / file).read_bytes()).hexdigest()[:8]
+    except OSError:
+        return ""
+
+
 def shot(name: str, lg: str | None = None) -> str:
+    """Address of a picture. KVI2 R6-2c2b-2b2 item 13: `?v=` + its content tag, so a browser that kept the old picture asks for
+    the new one exactly when the picture changed (the static server ignores the query)."""
     lg = lg or lang()
-    return f"app/static/landing/{name}_{lg}.webp"
+    file = f"{name}_{lg}.webp"
+    v = _tag(file)
+    return f"app/static/landing/{file}" + (f"?v={v}" if v else "")
 
 
 @functools.lru_cache(maxsize=1)

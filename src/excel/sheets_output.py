@@ -932,6 +932,15 @@ def checks(c: Ctx):
             "=StructureRule",
             "=StructureChoice",
         )
+    elif d.get("price_wait"):  # KVI2 R6-2c2b-2b2 item 12: the rule reads a market cap at the example close - a difference is a WARN
+        add(
+            "구조 판단 규칙 = 설정한 평가 구조",
+            '=IF(StructureRule=StructureChoice,"OK","WARN")',
+            "=StructureRule",
+            "=StructureChoice",
+            "warn",
+            "예시 주가로 계산한 시가총액이라 규칙 판정이 다를 수 있음",
+        )
     else:
         add(
             "구조 판단 규칙 = 설정한 평가 구조",

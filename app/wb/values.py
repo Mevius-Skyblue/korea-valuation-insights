@@ -57,6 +57,7 @@ def dcf_detail(o, s, mode: str) -> dict:
     from src.valuation.company_dcf import (
         EOK,
         bridge,
+        capex_of,
         dcf_value,
         eff,
         explicit_end,
@@ -147,7 +148,7 @@ def dcf_detail(o, s, mode: str) -> dict:
         for y in (c.FY - 1, c.FY):
             rev, op = val(c, "revenue", y), val(c, "operating_income", y)
             dna = float(c.dna.get((y, "FY"), float("nan")))
-            capex = val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)
+            capex = capex_of(c, y)  # KVI2 R6-2c2b-2b2 item 10: the engine's CAPEX (with the ROU part), as the forecast columns
 
             def nwc(yy):
                 return val(c, "receivables", yy) + val(c, "inventories", yy) - val(c, "trade_payables", yy)
@@ -550,7 +551,7 @@ def vs_peer(o, s, mode: str) -> dict:
 
 def fin_table(o, s, mode: str) -> dict:
     """FY 5 years + LTM metrics used by the valuation (statements; same keys as company_dcf.history)."""
-    from src.valuation.company_dcf import EOK, ltm, val  # noqa: F401
+    from src.valuation.company_dcf import EOK, capex_of, ltm, val  # noqa: F401
 
     k = ("fin", o.cfg_path, mode, M.ukey(s) if mode == "public" else "")
     if k in M._CACHE:
@@ -573,7 +574,7 @@ def fin_table(o, s, mode: str) -> dict:
                 "margin": op / rev if rev else float("nan"),
                 "ebitda_margin": (op + dna) / rev if rev and _ok(dna) else float("nan"),
                 "roe": ni / eqp if eqp else float("nan"),
-                "capex_ratio": (val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)) / rev if rev else float("nan"),
+                "capex_ratio": capex_of(c, y) / rev if rev else float("nan"),  # KVI2 R6-2c2b-2b2 item 10: = history()
                 "dna_ratio": dna / rev if rev and _ok(dna) else float("nan"),
                 "dio": val(c, "inventories", y) / cogs * 365 if cogs else float("nan"),
                 "dso": val(c, "receivables", y) / rev * 365 if rev else float("nan"),
@@ -685,6 +686,11 @@ def football(o, s, mode: str, scen: str = "base") -> dict:
         wait = not M.price_entered(s, mode)  # P7-U5 U5-2: example prices -> the block bar waits for the user's price
         sub = M.PRICE_WAIT if wait else "VWAP 입력 시"
         rows.append({"label": "경영권 거래", "sub": sub, "lo": None, "hi": None, "rep": None, "kind": "block"})
+    # KVI2 R6-2c2b-2b2 item 11: these rows go through the bridge, which holds the listed subsidiaries at the example closes (the
+    # equity multiples PER · PBR do not) - measured on the 31 companies by scripts/audit/r6_2c2b2b2_subprice.py
+    if M.needs_sub_price(o, s, mode):
+        for x in rows:
+            x["sub_example"] = x["label"] in ("DCF", "EV/EBITDA", "EV/Sales") and _ok(x["lo"])
     mk = M.market(o, s, mode)
     return {
         "rows": rows,

@@ -9,6 +9,7 @@ tooltip text once (TIP_EN, keyed by the Korean text) so the same tooltip has the
 
 KO: dict[str, str] = {
     # ---------------------------------------------------------------- charts.py
+    "sum.ff.sub_example": "예시 시세로 계산",  # KVI2 R6-2c2b-2b2 item 11 (summary chart; i18n_en.py itself stays byte-identical)
     "chart.ps_axis": "1주당 가치(원)",
     "chart.method": "방법",
     "chart.lo": "하단",
@@ -73,6 +74,7 @@ KO: dict[str, str] = {
 }
 
 EN: dict[str, str] = {
+    "sum.ff.sub_example": "At example prices",
     "chart.ps_axis": "Value per share (KRW)",
     "chart.method": "Method",
     "chart.lo": "Low",
@@ -145,7 +147,7 @@ TIP_EN = {
     "표본 수(건수·회사 수)": "Sample size (deals or companies)",
     "세후영업이익 — EBIT × (1 − 법인세율)": "Net operating profit after tax — EBIT × (1 − tax rate)",
     "감가상각비 — 유형자산 감가상각비 + 무형자산상각비": "Depreciation and amortisation — depreciation of PP&E + amortisation of intangibles",
-    "자본적지출 — 유형·무형자산 취득": "Capital expenditure — purchases of PP&E and intangibles",
+    "자본적지출 — 유형 · 무형 · 사용권자산 취득": "Capital expenditure — additions to PP&E, intangibles and right-of-use assets",
     "무위험이자율 — 국고채 금리(기본 5년, 선택 10년)": "Risk-free rate — Korean treasury yield (5-year default, 10-year option)",
     "시장위험프리미엄 — 주식시장 기대수익률 − 무위험이자율": "Market risk premium — expected equity market return − risk-free rate",
     "규모위험프리미엄 — 작은 회사에 더하는 추가 할인율": "Size risk premium — an extra discount rate for small companies",
@@ -191,14 +193,14 @@ TIP_EN = {
     "전년 대비 매출 증가율": "Revenue growth over the previous year",
     "EBIT에 대한 법인세(그 회사 한계세율 하나, 손실이면 0)": "Corporate tax on EBIT (one marginal rate for the company, 0 for a loss)",
     "유형자산 감가상각비 + 무형자산상각비": "Depreciation of PP&E + amortisation of intangibles",
-    "유형·무형자산 취득": "Purchases of PP&E and intangibles",
+    "유형 · 무형 · 사용권자산 취득": "Additions to PP&E, intangibles and right-of-use assets",
     "ΔNWC = (매출채권 + 재고자산 − 매입채무)의 증가 = 현금 유출": "ΔNWC = increase in (receivables + inventories − payables) = cash outflow",
     "수렴 구간 성장에 필요한 투자 = 세후영업이익 × g ÷ RONIC": "Investment needed for growth in the fade period = NOPAT × g ÷ RONIC",
     "1 ÷ (1 + WACC)^t (연중 할인: t = 기간 중간)": "1 ÷ (1 + WACC)^t (mid-year: t = middle of the period)",
     "잉여현금흐름 × 현가계수": "FCFF × discount factor",
     "손익계산서 영업이익": "Operating profit in the income statement",
     "지배주주 순이익 ÷ 지배주주지분": "Net income to owners of the parent ÷ their equity",
-    "유형·무형자산 취득 ÷ 매출": "Purchases of PP&E and intangibles ÷ revenue",
+    "(유형 · 무형 · 사용권자산 취득) ÷ 매출": "Additions to PP&E, intangibles and right-of-use assets ÷ revenue",
     "감가상각비 ÷ 매출": "Depreciation and amortisation ÷ revenue",
     "현금성자산 − 차입금(리스 포함)": "Cash and equivalents − borrowings (incl. leases)",
     "총차입금 + 리스부채": "Total borrowings + lease liabilities",

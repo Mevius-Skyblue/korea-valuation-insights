@@ -53,6 +53,8 @@ DIRECT = {
     "이익률 수렴": ["conv_share", "conv_end"],
     "상장 관계기업": ["assoc_discount"],
     "RONIC": ["ronic"],
+    "영업가치 확인": [],  # KVI2 R6-2c2b-2b2: where the per share comes from when the operating value is 0 or below
+    "세율": [],  # KVI2 R6-2c2b-2b2: a tax bracket boundary - the impact is shown, there is no field
 }
 
 

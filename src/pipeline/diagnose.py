@@ -865,6 +865,9 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
                     "alternative": "유상증자·CB 등 희석 반영 여부 판단",
                 },
             )
+    note = ev_note(v0["ev"], ps0) if is_draft(c.cfg) else None  # KVI2 R6-2c2b-2b2 item 6: placed by rank_review
+    if note:
+        imp["ev_note"] = {"note": note, "hold": bool(guard["hold"])}
     forced = ([ig["item"]] if ig and ig["item"] else []) + ([short] if short else []) + struct_forced + forced  # R6-0 · R6-1b
     to_mn = 100.0
     dil = dilution(c, eq)  # P7-U1F D-3: shown and listed as a check item; the value does not change
@@ -1075,10 +1078,245 @@ def x2b_impacts(c, h, cap, s0, w0, bu0, de_own, kd, tb, ps0, eq, shares, br, pin
                 "alt": f"RONIC = 과거 3년 ROIC {cap:.2%}(규칙 전 값, 기본 = WACC {w0:.2%})",
                 "cands": [{"label": f"RONIC 과거 3년 ROIC {cap:.2%}", "field": "ronic", "value": float(cap)}],
             }
+    capex_check_candidates(c, h, ps0, ps_at, out, oor)  # KVI2 R6-2c2b-2b2 item 3: after every other CAPEX candidate is there
+    ronic_edge_candidates(c, tb, w0, cap, ps0, ps_at, v0, out, oor)  # item 5
+    tax_boundary_candidate(c, h, tb, s0, bu0, de_own, kd, ps0, out)  # item 7
     oor = {k: v for k, v in oor.items() if k not in out}
     if oor:
         out["_oor"] = {k: oor_text(v) for k, v in oor.items()}
     return out
+
+
+# ---------------------------------------------------------------- KVI2 R6-2c2b-2b2: judgement items (config/p7x2b.yaml
+# params.judgement_checks). They only measure alternatives with the existing calculation; no default value changes.
+
+
+def judgement_checks() -> dict:
+    from src.valuation.associates import params
+
+    return params()["judgement_checks"]
+
+
+def capex_cases(c, h: dict, p: dict | None = None) -> dict | None:
+    """Item 3: which of the three conditions the automatic 3-year average CAPEX ÷ revenue meets, the reason sentence and the
+    new candidate values (label, value). None = no condition met.
+      a  the average is at least twice the D&A ÷ revenue average (and the gap is large enough)
+      b  one year holds most of the CAPEX ÷ revenue of the averaged years
+      c  one year holds most of the lease (ROU asset) additions of the averaged years
+    A ratio a person confirmed does not change the conditions (the *_auto values are read)."""
+    from src.valuation.company_dcf import capex_of, rou_capex, val
+
+    p = judgement_checks()["capex"] if p is None else p
+    e = 1e-12  # float noise at the edges
+    yrs = [y for y in c.cfg["params"]["avg_years"] if val(c, "revenue", y) > 0]
+    avg, dna = float(h.get("capex_ratio_auto", h["capex_ratio"])), float(h.get("dna_ratio_auto", h["dna_ratio"]))
+    if not yrs or not np.isfinite(avg):
+        return None
+    why, cands, hit = [], [], []
+    if np.isfinite(dna) and dna > 0 and avg >= p["dna_multiple"] * dna - e and avg - dna >= p["dna_gap"] - e:
+        hit.append("a")
+        why.append(f"{len(yrs)}년 평균 CAPEX ÷ 매출 {avg:.2%}가 감가상각비 ÷ 매출 {dna:.2%}의 {avg / dna:.1f}배입니다")
+        cands.append((f"감가상각비의 {p['dna_multiple']:.0f}배로 낮춘 값 {p['dna_multiple'] * dna:.2%}", p["dna_multiple"] * dna))
+    r = {y: capex_of(c, y) / val(c, "revenue", y) for y in yrs}
+    top, tot = max(r, key=r.get), sum(r.values())
+    if len(yrs) > 1 and tot > 0 and r[top] / tot >= p["year_share"] - e:
+        rest = float(np.mean([v for y, v in r.items() if y != top]))
+        if avg - rest >= p["year_drop"] - e:
+            hit.append("b")
+            why.append(f"{len(yrs)}년 CAPEX ÷ 매출 합의 {r[top] / tot:.0%}가 {top}년 한 해에 있습니다")
+            cands.append((f"{top}년을 뺀 평균 {rest:.2%}", rest))
+    u = {y: rou_capex(c, y)[0] / val(c, "revenue", y) for y in yrs}
+    top_u, tot_u = max(u, key=u.get), sum(u.values())
+    lift = u[top_u] / len(yrs)
+    if tot_u > 0 and u[top_u] / tot_u >= p["lease_share"] - e and lift >= p["lease_lift"] - e:
+        hit.append("c")
+        why.append(f"{len(yrs)}년 사용권자산 취득 ÷ 매출 합의 {u[top_u] / tot_u:.0%}가 {top_u}년 한 해에 있습니다")
+        if "b" not in hit:
+            cands.append((f"{top_u}년 리스 취득을 뺀 평균 {avg - lift:.2%}", avg - lift))
+    if not hit:
+        return None
+    detail = ". ".join(why) + ". 되풀이되는 투자인지, 감가상각비가 덜 읽혔는지 확인합니다"
+    return {"hit": hit, "detail": detail, "cands": cands}
+
+
+def _linear_fade_ps(c, ps_at) -> float | None:
+    """Per share with the linear fade of the reinvestment rate (a person's choice, default off); the config is put back."""
+    had, old = "overrides" in c.cfg, dict(c.cfg.get("overrides") or {})
+    c.cfg["overrides"] = {**old, "fade_reinvest": "linear"}
+    try:
+        return ps_at()
+    finally:
+        if had:
+            c.cfg["overrides"] = old
+        else:
+            c.cfg.pop("overrides", None)
+
+
+def capex_check_candidates(c, h: dict, ps0: float, ps_at, out: dict, oor: dict, p: dict | None = None) -> None:
+    """Item 3: a company one of the conditions hits gets the new candidates in the EXISTING item 「CAPEX ÷ 매출(3년 평균)」 - in
+    front of its other candidates - and the reason sentence. The item's impact stays the candidate with the largest
+    |difference|. A company no condition hits is not touched."""
+    from src.valuation.company_dcf import forecast
+
+    p = judgement_checks()["capex"] if p is None else p
+    cs = capex_cases(c, h, p)
+    if cs is None:
+        return
+
+    def ps_ratio(v: float):
+        h2 = {**h, "capex_ratio": float(v)}
+        return ps_at(hh=h2, t=forecast(c, h2))
+
+    n_avg = f"{len(c.cfg['params']['avg_years'])}년 평균"  # 3 years, or 2 for a short record (the reason sentence says the same)
+    base_txt = f"(기본 CAPEX ÷ 매출 {n_avg} {h['capex_ratio']:.2%})"
+    alts = []  # (candidate, difference, alternative text)
+    seen: list[float] = []  # CAPEX ratios already offered
+
+    def add(cand: dict, diff, alt: str) -> None:
+        if cand["field"] == "capex_ratio":
+            if any(abs(cand["value"] - v) <= p["same_value"] + 1e-12 for v in seen):
+                return  # the same value within 0.05 %p: one candidate only (the earlier one)
+            seen.append(cand["value"])
+        alts.append((cand, diff, alt))
+
+    for lab, v in cs["cands"]:
+        if abs(v - h["capex_ratio"]) < 1e-12:
+            continue
+        if not in_range("capex_ratio", float(v)):
+            oor.setdefault("capex_ratio", []).append(("capex_ratio", float(v)))
+            continue
+        x = ps_ratio(v)
+        if x is not None:
+            add({"label": lab, "field": "capex_ratio", "value": float(v)}, x - ps0, lab + base_txt)
+    prev = out.get("capex_ratio")
+    for cd in (prev or {}).get("cands") or []:
+        x = _linear_fade_ps(c, ps_at) if cd["field"] == "fade_reinvest" else ps_ratio(cd["value"])
+        if x is None:
+            continue
+        own = abs((x - ps0) - prev["diff"]) < 1e-9  # the candidate the item's text already describes
+        add(dict(cd), x - ps0, prev["alt"].replace("기본 CAPEX ÷ 매출 3년 평균", f"기본 CAPEX ÷ 매출 {n_avg}") if own else cd["label"] + base_txt)
+    if not alts:
+        return
+    far = max(alts, key=lambda z: abs(z[1]))
+    out["capex_ratio"] = {"diff": far[1], "alt": far[2], "cands": [cd for cd, _, _ in alts], "detail": cs["detail"]}
+
+
+RONIC_EDGE = "재투자 규모가 조금만 달라져도 WACC와 과거 3년 투자수익률 사이에서 값이 바뀌는 회사입니다"
+
+
+def ronic_edge_candidates(c, tb, w0: float, cap: float, ps0: float, ps_at, v0: dict, out: dict, oor: dict) -> None:
+    """Item 5: the two places where the RONIC rule jumps between the WACC and the past 3-year ROIC.
+      ronic_cap   the RONIC sits on its cap (past ROIC > WACC)          -> candidate: the WACC
+      ronic_zero  reinvestment of the forecast period <= 0 -> the WACC, while the past ROIC is above it -> candidate: that ROIC
+    Never next to the existing item 'ronic' (past ROIC < WACC: neither condition can hold) nor when a person set the RONIC
+    (the reason is then 「지정」)."""
+    why = str(v0.get("ronic_why") or "")
+    if not np.isfinite(cap) or cap <= w0:
+        return
+    if " > 상한(" in why:
+        x = ps_at(ronic=float(w0))
+        if x is not None:
+            out["ronic_cap"] = {
+                "diff": x - ps0,
+                "alt": f"RONIC = WACC {w0:.2%}(기본 = 과거 3년 ROIC {cap:.2%})",
+                "cands": [{"label": f"RONIC을 WACC로 {w0:.2%}", "field": "ronic", "value": float(w0)}],
+                "detail": RONIC_EDGE,
+            }
+        return
+    reinv = float((tb["capex"] - tb["dna"] + tb["dnwc"]).iloc[1:].sum())  # the explicit years, as dcf_value
+    if not why.startswith("재투자") or reinv > 0:
+        return
+    if not in_range("ronic", float(cap)):
+        oor["ronic_zero"] = [("ronic", float(cap))]
+        out.setdefault("_why", {})["ronic_zero"] = RONIC_EDGE
+        return
+    x = ps_at(ronic=float(cap))
+    if x is not None:
+        out["ronic_zero"] = {
+            "diff": x - ps0,
+            "alt": f"RONIC = 과거 3년 ROIC {cap:.2%}(기본 = WACC {w0:.2%})",
+            "cands": [{"label": f"RONIC 과거 3년 ROIC {cap:.2%}", "field": "ronic", "value": float(cap)}],
+            "detail": RONIC_EDGE,
+        }
+
+
+def boundary_rates(ebit: float, rate: float, brackets: list[dict], band: float) -> float | None:
+    """The rate on the other side of the statutory bracket boundary when `ebit` (원) is within ±band of it, else None. The
+    other side = the one whose rate is not the company's; when neither is (a person's assumptions moved the income to
+    another boundary), the side that holds the income."""
+    for lo, hi in zip(brackets, brackets[1:]):
+        b = float(lo["to"])
+        if abs(ebit / b - 1) <= band + 1e-12:
+            if abs(lo["rate"] - rate) < 1e-12:
+                return float(hi["rate"])
+            if abs(hi["rate"] - rate) < 1e-12:
+                return float(lo["rate"])
+            return float(lo["rate"] if ebit <= b else hi["rate"])
+    return None
+
+
+def tax_boundary_candidate(c, h, tb, s0, bu0, de_own, kd, ps0, out: dict, band: float | None = None) -> None:
+    """Item 7: the operating income of the last explicit year (this run's own forecast table) lies within ±5 % of a corporate
+    tax bracket boundary -> what the per share would be at the other bracket's rate, everywhere the company's one rate goes
+    (NOPAT, past ROIC, cost of debt, levered beta; the peers' unlevered betas stay). Check only: no field to type. The
+    company's bracket table and beta tax are put back whatever happens."""
+    from src.valuation.company_dcf import dcf_value, discount_rate, hist_roic
+    from src.valuation.tax_rate import rate_of
+
+    ct, r0 = c.led["corporate_tax"], rate_of(c.cfg)
+    if r0 is None or not ct.get("statutory"):
+        return
+    band = float(judgement_checks()["tax_boundary"]) if band is None else band
+    r1 = boundary_rates(float(tb["ebit"].iloc[-1]) * EOK, r0, ct["statutory"], band)
+    if r1 is None:
+        return
+    keep = (ct["brackets"], c.cfg["beta"]["tax"])
+    try:
+        ct["brackets"] = [{"from": 0, "to": None, "rate": r1}]
+        c.cfg["beta"]["tax"] = r1
+        x = dcf_value(c, h, tb, discount_rate(c, s0, bu0, de_own, kd), hist_roic(c, h))["per_share"]
+    except (ValueError, ZeroDivisionError, OverflowError):
+        x = None
+    finally:
+        ct["brackets"], c.cfg["beta"]["tax"] = keep
+    if x is None or not np.isfinite(x):
+        return
+    out["tax_boundary"] = {
+        "diff": x - ps0,
+        "alt": f"법인세율 {r0:.1%} → {r1:.1%}(구간 경계의 {band:.0%} 안)",
+        "detail": "추정기간 마지막 연도 영업이익이 법인세율 구간 경계에 가깝습니다. 세후영업이익 · 과거 3년 투자수익률 · 타인자본비용 · "
+        "Levered Beta에 같은 세율을 넣어 다시 계산했고, 유사회사의 Unlevered Beta는 그대로 두었습니다",
+    }
+
+
+EV_NOTE = "영업가치 확인"  # category of item 6
+SOTP_EV_GUARD = "SOTP 모회사 영업가치 ≤ 0"  # sotp_guard's text: says the same, so the note is not made next to it
+
+
+def ev_note(ev: float | None, per_share: float | None) -> dict | None:
+    """Item 6: the operating value is 0 or below but the per share is positive -> a check item that says where the value comes
+    from (no amount in it). Not a hold reason; the verdict does not change."""
+    if not _ok(ev) or not _ok(per_share) or ev > 0 or per_share <= 0:
+        return None
+    return {
+        "category": EV_NOTE,
+        "item": "영업가치 0 이하 — 1주당 가치는 보유 자산에서 나옴",
+        "detail": "영업가치가 0 이하입니다. 1주당 가치는 영업에서 버는 현금이 아니라 보유한 현금 · 비영업자산에서 나옵니다",
+        "impact": None,
+        "alternative": "현금 · 비영업자산 금액 확인",
+    }
+
+
+def place_ev_note(note: dict | None, hold: bool, forced: list[dict], other: list[dict]) -> None:
+    """In place: at the END of the forced items of a shown company; at the FRONT of the check-only items of a held one (its page
+    reads the first row of the list as the thing to do - that must stay the hold's own item). Nothing when the list already
+    has the SOTP guard's 「모회사 영업가치 ≤ 0」."""
+    if note is None or any(SOTP_EV_GUARD in str(x.get("item") or "") for x in [*forced, *other]):
+        return
+    if hold:
+        other.insert(0, dict(note))
+    else:
+        forced.append(dict(note))
 
 
 def reinvest_fade_candidates(c, h, tb, v0, ps0, ps_at, out: dict, oor: dict) -> None:
@@ -1107,16 +1345,7 @@ def reinvest_fade_candidates(c, h, tb, v0, ps0, ps_at, out: dict, oor: dict) -> 
             x = ps_at(hh=h2, t=forecast(c, h2))
             if x is not None:
                 alts.append(("capex_ratio", float(a), x - ps0, f"마지막 명시 연도 재투자 = 수렴 규칙(A) CAPEX ÷ 매출 {a:.2%}"))
-    had = "overrides" in c.cfg
-    old = dict(c.cfg.get("overrides") or {})
-    c.cfg["overrides"] = {**old, "fade_reinvest": "linear"}
-    try:
-        x = ps_at()
-    finally:
-        if had:
-            c.cfg["overrides"] = old
-        else:
-            c.cfg.pop("overrides", None)
+    x = _linear_fade_ps(c, ps_at)
     if x is not None:
         alts.append(("fade_reinvest", "linear", x - ps0, "수렴 구간 재투자율 선형 수렴(C)"))
     if not alts:
@@ -1410,7 +1639,7 @@ def h1_cases(c, h: dict) -> list[dict]:
     """Rule 6 h1 (fixes F8): the 3-year averages (DSO · DIO · DPO · CAPEX ÷ revenue) that include a year whose numerator is
     0 or has no line (both read as 0 by company_dcf.val) while the base is not 0, with the average without those years
     (scripts/audit/r6_1b_h1.cases)."""
-    from src.valuation.company_dcf import val
+    from src.valuation.company_dcf import capex_of, val
 
     yrs = c.cfg["params"]["avg_years"]
     out = []
@@ -1425,7 +1654,8 @@ def h1_cases(c, h: dict) -> list[dict]:
     miss = [y for y in used if val(c, "capex_ppe", y) + val(c, "capex_intangibles", y) == 0]
     keep = [y for y in used if y not in miss]
     if miss and keep:
-        alt = float(np.mean([(val(c, "capex_ppe", y) + val(c, "capex_intangibles", y)) / val(c, "revenue", y) for y in keep]))
+        # KVI2 R6-2c2b-2b2 item 4: the engine's CAPEX (with the ROU part), the definition of the average it is compared with
+        alt = float(np.mean([capex_of(c, y) / val(c, "revenue", y) for y in keep]))
         out.append({"item": "capex_ratio", "missing": miss, "auto": float(h.get("capex_ratio_auto", h["capex_ratio"])), "alt": alt})
     for x in out:
         x["diff"] = x["alt"] - x["auto"]
@@ -1712,7 +1942,12 @@ AUTO = [
     ("assoc_discount", "상장 관계기업", "상장 관계기업 지분 할인"),
     ("assoc_market", "상장 관계기업", "상장 관계기업 시가 반영"),
     ("ronic", "RONIC", "영구 구간 RONIC(하한 WACC)"),
+    # KVI2 R6-2c2b-2b2 (config/p7x2b.yaml params.judgement_checks)
+    ("ronic_cap", "RONIC", "영구 구간 RONIC(상한 과거 3년 ROIC)"),
+    ("ronic_zero", "RONIC", "영구 구간 RONIC(재투자 0 이하)"),
+    ("tax_boundary", "세율", "법인세율 구간 경계"),
 ]
+AUTO_DETAIL = "자동 진단(config/p7b2.yaml ranking)"
 
 
 def rank_review(
@@ -1724,7 +1959,9 @@ def rank_review(
     extra_other: list[dict] | None = None,
 ) -> dict:
     """Merge the draft's list with the computed impacts; computed items by |impact|, then the rest in their order.
-    Each computed key is attached once (the first matching item); a key without a draft item becomes its own item."""
+    Each computed key is attached once (the first matching item); a key without a draft item becomes its own item. An impact
+    with its own 'detail' (KVI2 R6-2c2b-2b2) shows that sentence; impacts['ev_note'] = {note, hold} goes where
+    place_ev_note says."""
     review = [dict(x) for x in (review or [])]
     used = set()
     out_c, out_n = [], []
@@ -1756,7 +1993,7 @@ def rank_review(
                 {
                     "category": cat,
                     "item": item,
-                    "detail": "자동 진단(config/p7b2.yaml ranking)",
+                    "detail": (impacts.get("_why") or {}).get(k, AUTO_DETAIL),
                     "impact": None,
                     "alternative": oor[k],
                 }
@@ -1766,7 +2003,7 @@ def rank_review(
                 {
                     "category": cat,
                     "item": item,
-                    "detail": "자동 진단(config/p7b2.yaml ranking)",
+                    "detail": impacts[k].get("detail") or AUTO_DETAIL,
                     "impact": impacts[k]["diff"],
                     "alternative": impacts[k]["alt"],
                     **({"cands": impacts[k]["cands"]} if impacts[k].get("cands") else {}),
@@ -1786,7 +2023,10 @@ def rank_review(
     out_n += [dict(x) for x in (extra_other or [])]  # P7-U1F D-3: check items without an impact (not in the top-5 share)
     out_c.sort(key=lambda x: -abs(x["impact"]))
     # P7-B2b: estimated inputs (D&A) go to the top regardless of the impact (config/p7b2b.yaml dna.flag)
-    out_c = [{**f, "impact": f.get("impact"), "alternative": f.get("alternative", "원문 확인")} for f in (forced or [])] + out_c
+    forced = list(forced or [])
+    if impacts.get("ev_note"):
+        place_ev_note(impacts["ev_note"]["note"], impacts["ev_note"]["hold"], forced, out_n)
+    out_c = [{**f, "impact": f.get("impact"), "alternative": f.get("alternative", "원문 확인")} for f in forced] + out_c
     for i, x in enumerate(out_c):
         x["rank"] = i + 1
         x["top5"] = i < 5
