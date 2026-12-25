@@ -517,7 +517,20 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
     cands = []
     for cd in r["margin_candidates"]:
         m = cand_vals[cd["id"]]
-        ps = None if m is None else dcf_value(c, h, forecast(c, h, 0.0, m - m_base), w0, cap)["per_share"]
+        if m is None:
+            ps = None
+        elif v2:
+            # KVI2 R6-2c3 item 8: what the candidate button does - the normal margin is replaced and the convergence toward the
+            # peers (and rule B's gap to the LTM margin) is recomputed. Before, the whole path was shifted in parallel
+            # (the line below), which is not what a click computes (at v2.15.0 the written impact of 유니셈 was about 1.6 times
+            # the click value)
+            c.v2 = with_margin(v2, m)
+            try:
+                ps = dcf_value(c, h, forecast(c, h), w0, cap)["per_share"]
+            finally:
+                c.v2 = v2
+        else:  # RF / JW (no v2 path): the parallel shift, as before
+            ps = dcf_value(c, h, forecast(c, h, 0.0, m - m_base), w0, cap)["per_share"]
         cands.append(
             {"id": cd["id"], "label": cd["label"], "margin": m, "per_share": ps, "diff": None if ps is None else ps - ps0}
         )
@@ -782,8 +795,7 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
     loss_path = (c.cfg.get("forecast") or {}).get("v2_start") == "ltm"
     turn = None
     if v2 and not loss_path and lt_m is not None and turnaround_hit(lt_m, v2["m0"], r3["turnaround"]):
-        pm = v2.get("peer_margin")
-        alt = {**v2, "m0": lt_m, "conv_amt": v2["conv_share"] * (pm - lt_m) if pm is not None else 0.0}
+        alt = with_margin(v2, lt_m)
         c.v2 = alt
         try:
             tps = dcf_value(c, h, forecast(c, h), w0, cap)["per_share"]
@@ -808,7 +820,9 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
                 "item": f"LTM 영업이익률 {lt_m:.1%} vs 5년 중앙값 {v2['m0']:.1%}",
                 "detail": "config/p7b3b.yaml turnaround — 최근 실적이 과거 분포를 벗어남. 어느 쪽이 정상 이익률인지 판단",
                 "impact": tps - ps0 if ok_ else None,
-                "alternative": f"LTM 이익률 출발 → 주당 {tps:,.0f}원" if ok_ else oor_text([("normal_margin", lt_m)]),
+                # KVI2 R6-2c3: the default already carries part of the recent results (rule B), so the alternative is named by
+                # what it does - the normal margin itself becomes the LTM margin (was 「LTM 이익률 출발」)
+                "alternative": f"{TURN_ALT} → 주당 {tps:,.0f}원" if ok_ else oor_text([("normal_margin", lt_m)]),
             },
         )
     loss = None
@@ -899,6 +913,16 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
         "base_per_share": ps0,
         "kd_alt": kd_alt,
     }
+
+
+TURN_ALT = "정상 이익률을 최근 12개월 이익률로"  # 「실적 전환」: the candidate button and the alternative text (one wording)
+
+
+def with_margin(v2: dict, m: float) -> dict:
+    """The v2 inputs with another normal margin, as a person's confirmed value sets it (company_dcf.v2_apply): the convergence
+    amount toward the peer median is recomputed; rule B's gap (LTM margin − normal margin) follows in forecast()."""
+    pm = v2.get("peer_margin")
+    return {**v2, "m0": float(m), "conv_amt": v2["conv_share"] * (pm - m) if pm is not None else v2.get("conv_amt", 0.0)}
 
 
 def _far(alts: list[tuple]) -> tuple | None:
@@ -1044,6 +1068,7 @@ def x2b_impacts(c, h, cap, s0, w0, bu0, de_own, kd, tb, ps0, eq, shares, br, pin
                 "alt": f"{far[2]}(기본 {e0})",
                 "cands": [{"label": lab, "field": "conv_end", "value": e} for e, _, lab in alts],
             }
+    recent_weight_candidates(c, h, ps0, ps_at, out, oor)  # KVI2 R6-2c3 item 8
     # listed associates: discount 30% / 50%, and keeping the book instead of the market value
     ab = br.get("assoc")
     if ab and getattr(c, "assoc", None):
@@ -1085,6 +1110,49 @@ def x2b_impacts(c, h, cap, s0, w0, bu0, de_own, kd, tb, ps0, eq, shares, br, pin
     if oor:
         out["_oor"] = {k: oor_text(v) for k, v in oor.items()}
     return out
+
+
+# ---------------------------------------------------------------- KVI2 R6-2c3: 「최근 실적 반영 비율」 (config/r6_2.yaml r6_2c3)
+
+RECENT_DETAIL = "최근 12개월 이익률 {a}와 정상 이익률 {b}의 차이를 {y}년까지 줄여 반영합니다. 최근 실적이 일시적인지 확인합니다"
+
+
+def recent_weight_candidates(c, h, ps0, ps_at, out: dict, oor: dict) -> None:
+    """Rule B's weight (default 0.8 of the gap between the LTM margin and the normal margin, down to 0 by fade_to_terminal_by)
+    at the alternatives of config/p7x2b.yaml judgement_alternatives.recent_weight (0 % · 100 %). Not made on the loss path or
+    without an LTM margin (the engine has no weight there), nor when no alternative moves the per share by 1 won."""
+    from src.valuation.associates import params
+    from src.valuation.company_dcf import forecast
+
+    v2 = getattr(c, "v2", None)
+    if not v2 or v2.get("recent_weight") is None or v2.get("ltm_margin") is None:
+        return
+    w_now, alts = float(v2["recent_weight"]), []
+    for w in params()["judgement_alternatives"]["recent_weight"]:
+        w = float(w)
+        if abs(w - w_now) < 1e-12:
+            continue
+        if not in_range("recent_weight", w):
+            oor.setdefault("recent_weight", []).append(("recent_weight", w))
+            continue
+        c.v2 = {**v2, "recent_weight": w}
+        try:
+            x = ps_at(t=forecast(c, h))
+        finally:
+            c.v2 = v2
+        alts.append((w, None if x is None else x - ps0, f"최근 실적 반영 {w:.0%}"))
+    far = _far(alts)
+    if far and abs(far[1]) >= 1.0:
+        out["recent_weight"] = {
+            "diff": far[1],
+            "alt": f"{far[2]}(기본 {w_now:.0%})",
+            "detail": RECENT_DETAIL.format(
+                a=f"{v2['ltm_margin']:.1%}", b=f"{v2['m0']:.1%}", y=int(c.cfg["params"]["fade_to_terminal_by"])
+            ),
+            "cands": [{"label": lab, "field": "recent_weight", "value": w} for w, _, lab in alts],
+        }
+    else:
+        oor.pop("recent_weight", None)
 
 
 # ---------------------------------------------------------------- KVI2 R6-2c2b-2b2: judgement items (config/p7x2b.yaml
@@ -1939,6 +2007,7 @@ AUTO = [
     ("h1_capex_ratio", "재투자 비율", "CAPEX ÷ 매출 — 0인 해를 뺀 평균"),
     ("conv_share", "이익률 수렴", "피어 쪽 수렴 비율"),
     ("conv_end", "이익률 수렴", "수렴 도달 연도"),
+    ("recent_weight", "이익률 수렴", "최근 실적 반영 비율"),  # KVI2 R6-2c3
     ("assoc_discount", "상장 관계기업", "상장 관계기업 지분 할인"),
     ("assoc_market", "상장 관계기업", "상장 관계기업 시가 반영"),
     ("ronic", "RONIC", "영구 구간 RONIC(하한 WACC)"),

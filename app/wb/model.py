@@ -834,6 +834,8 @@ def applicable(o: Opened, field: str) -> bool:
         return o.sotp
     if field == "nci_mn":
         return not o.sotp
+    if field == "recent_weight":  # KVI2 R6-2c3 rule B: not on the loss path, not without an LTM margin, not on older drafts
+        return (o.ctx.base_v2 or {}).get("recent_weight") is not None
     return True
 
 

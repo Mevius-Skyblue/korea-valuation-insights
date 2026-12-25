@@ -291,7 +291,7 @@ def diagnostics(c: Ctx):
         rows_i = [
             ("v2 주당(원, 이 모델)", sig.get("dcf"), "won", "DiagV2PS"),
             ("v1 주당(원, 3년 평균 이익률·5년 CAGR)", v1["per_share"], "won", "DiagV1PS"),
-            ("v2 출발 이익률(5년 중앙값)", v2i.get("m0"), "pct", "DiagV2M0"),
+            ("v2 정상 이익률(5년 중앙값)", v2i.get("m0"), "pct", "DiagV2M0"),
             ("v2 피어 이익률 중앙값", v2i.get("peer_margin"), "pct", "DiagV2PM"),
             (f"v2 {c.d['dcf']['explicit_end']} 이동 폭", v2i.get("conv_amt"), "pct", "DiagV2Conv"),
             ("v2 출발 성장률", v2i.get("g0"), "pct", "DiagV2G0"),
@@ -373,8 +373,8 @@ def diagnostics(c: Ctx):
     if tn:
         rows_l += [
             ("실적 전환: LTM 영업이익률", tn["ltm_margin"], "pct", "DiagTurnLtm"),
-            ("실적 전환: 5년 중앙값(기본 출발값)", tn["m0"], "pct", "DiagTurnM0"),
-            ("실적 전환: LTM 출발 후보 주당(원)", tn["per_share"], "won", "DiagTurnPS"),
+            ("실적 전환: 5년 중앙값(기본 정상 이익률)", tn["m0"], "pct", "DiagTurnM0"),
+            ("실적 전환: 정상 이익률을 최근 12개월 이익률로 한 후보 주당(원)", tn["per_share"], "won", "DiagTurnPS"),
         ]
     if st:
         rows_l.append(("SOTP 가드", "; ".join(x["text"] for x in st.get("guard") or []) or "해당 없음", "gen", "DiagSotpGuard"))

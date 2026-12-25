@@ -63,7 +63,13 @@ def _sentence(v, fmt: str) -> str | None:
         dwon    a difference in won        13,616원 감소 · 7,930원 증가 · 0원
         dwon_v  the same as a predicate    13,616원 감소합니다 · 7,930원 증가합니다 · 기본과 같습니다
         dpct    a difference in %          16.7% 낮음 · 4.2% 높음 · 0.0%
+        pct_s   a signed rate              −9.1% · 10.3%   (KVI2 R6-2c3: growth and margins named in a sentence)
+        pct0_s  the same without a decimal −10% · 25%
     None for every other format (the table forms below)."""
+    if fmt == "pct_s":
+        return (MINUS if v < 0 and round(abs(v) * 1000) else "") + f"{abs(v) * 100:.1f}%"
+    if fmt == "pct0_s":
+        return (MINUS if v < 0 and round(abs(v) * 100) else "") + f"{abs(v) * 100:.0f}%"
     if fmt == "won_s":
         return (MINUS if v < 0 and round(abs(v)) else "") + f"{abs(v):,.0f}원"
     if fmt == "mn_s":  # a signed amount in million won (the sentence adds 「백만원」)

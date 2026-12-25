@@ -127,6 +127,14 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
             y0 = "YEAR(CfStart)"
             # P7-X2b: a confirmed year the margin path reaches its end value (default the explicit end)
             conv_end = "ConvEndOverride" if (c.d.get("overrides") or {}).get("conv_end") is not None else "ExplicitEnd"
+            # KVI2 R6-2c3 rule B (company_dcf.forecast): + weight x MAX(0, 1 − (year − Y) ÷ (end − Y)) x (LTM margin − normal margin).
+            # M0V2 is the normal margin before a scenario's shift, so the shift stays parallel. Written only when the engine has the
+            # weight (not on the loss path, not without an LTM revenue) - the formula is then the earlier one
+            recent_b = (
+                f"+RecentWeightSel*MAX(0,1-({X('year', j)}-YEAR(CfStart))/(RecentEnd-YEAR(CfStart)))*(LtmMargin-M0V2)"
+                if (c.d.get("v2") or {}).get("recent_weight") is not None and c.d.get("recent")
+                else ""
+            )
             f.update(
                 {
                     "g": (
@@ -135,7 +143,9 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
                     ),
                     "rev_fy": f"=IF({X('k', j)}=1,RevFY_Last*(1+{X('g', j)}),{W('rev_fy', j)}*(1+{X('g', j)}))",
                     "ebit": (
-                        f"={X('rev', j)}*({P['margin']}+MarginConvAmt*MIN(({X('year', j)}-YEAR(CfStart))/({conv_end}-YEAR(CfStart)),1))"
+                        f"={X('rev', j)}*({P['margin']}+MarginConvAmt*MIN(({X('year', j)}-YEAR(CfStart))/({conv_end}-YEAR(CfStart)),1)"
+                        + recent_b
+                        + ")"
                         if c.d.get("v2")
                         else f"={X('rev', j)}*{P['margin']}"
                     ),
@@ -147,6 +157,18 @@ def forecast_rows(c: Ctx, s, top: int, P: dict, main: bool) -> dict:
                     ),
                 }
             )
+            if c.d.get("recent"):
+                # KVI2 R6-2c3 rule A: the base year = the reported half + the rest of the year, the rest = (last FY − prior-year
+                # half) x (1 + (start growth + clipped half-year growth) ÷ 2); RecentRevOn = 0 keeps last FY x (1 + start growth).
+                # The first column has its own two formulas so that annual revenue reads the start-growth cell and the growth
+                # row reads annual revenue (no circular reference); the later columns keep the formulas above
+                if j == C_FIRST:
+                    f["rev_fy"] = (
+                        f"=IF(RecentRevOn=1,H1Rev+(RevFY_Last-H1RevPrev)*(1+({P['g0']}+H1Growth)/2),RevFY_Last*(1+{P['g0']}))"
+                    )
+                    f["g"] = f"=IF(RecentRevOn=1,{X('rev_fy', j)}/RevFY_Last-1,{P['g0']})"
+                else:
+                    f["rev_fy"] = f"={W('rev_fy', j)}*(1+{X('g', j)})"
         for k, _lab, _unit, kind in rows:
             s.fx(R[k], j, f[k], kind)
     return R
@@ -291,6 +313,18 @@ def _plan_check(c: Ctx, s, r):
     for i, (lab, f, nm) in enumerate(rows):
         _vlist(s, r + 1 + i, lab, f, "pct", "%", nm)
     c.range_name("PlanCheck", "Forecast", a1(r + 1, 0), a1(r + len(rows), 2))
+    if d.get("recent"):
+        # KVI2 R6-2c3: the margins the forecast table really uses in its first and its last explicit period (the report
+        # writes them; with the recent results in the forecast the first one is not the normal margin). Under PlanCheck,
+        # outside its range (the range keeps its rows)
+        q = r + len(rows) + 2
+        first_m = f"=IF(Forecast!{a1(F['rev'], C_FIRST)}=0,\"n/a\",Forecast!{a1(F['ebit'], C_FIRST)}/Forecast!{a1(F['rev'], C_FIRST)})"
+        last_m = (
+            f"=INDEX({fr('ebit')},MATCH(ExplicitEnd,{fr('year')},0))/INDEX({fr('rev')},MATCH(ExplicitEnd,{fr('year')},0))"
+        )
+        # (no 「예측」 in front: the shared terms table turns it into 「추정」 and the label read 「추정 추정기간 …」)
+        _vlist(s, q, "첫 추정기간 영업이익률(영업이익 ÷ 매출)", first_m, "pct", "%", "PlanFirstMargin")
+        _vlist(s, q + 1, "추정기간 마지막 연도 영업이익률", last_m, "pct", "%", "PlanLastMargin")
     _plan_reference(c, s, r, fr)
 
 
@@ -599,7 +633,7 @@ def _base_mech(c: Ctx, s, r):
         ovr = d.get("overrides") or {}
         if ovr.get("normal_margin") is not None:  # P7-C1: confirmed normal margin (Inputs '사람 확정값')
             _vlist(
-                s, r + 1, "출발 정상 이익률 = 사람 확정값(평가 세션)", "=M0Override", "pct", "%", "M0V2", "자동값은 Diagnostics I"
+                s, r + 1, "정상 이익률 = 사람 확정값(평가 세션)", "=M0Override", "pct", "%", "M0V2", "자동값은 Diagnostics I"
             )
         elif d["v2"].get("start") == "ltm":  # P7-B3b loss path: start = LTM margin (config/p7b3b.yaml b_transition_dcf)
             ltm_m = (
@@ -620,7 +654,7 @@ def _base_mech(c: Ctx, s, r):
             _vlist(
                 s,
                 r + 1,
-                "출발 정상 이익률 v2 = 중앙값(3년 이상), 아니면 3년 평균",
+                "정상 이익률 v2 = 중앙값(3년 이상), 아니면 3년 평균",
                 f"=IF(COUNT({mrow})>=3,MEDIAN({mrow}),HistMargin)",
                 "pct",
                 "%",
@@ -629,14 +663,14 @@ def _base_mech(c: Ctx, s, r):
         _vlist(
             s,
             r + 2,
-            f"{d['dcf']['explicit_end']}년까지 피어 쪽 이동 폭 = 수렴 비율 × (피어 중앙값 − 출발)",
+            f"{d['dcf']['explicit_end']}년까지 피어 쪽 이동 폭 = 수렴 비율 × (피어 중앙값 − 정상 이익률)",
             "=IF(ISNUMBER(PeerMarginV2),"
             + ("ConvShareOverride" if ovr.get("conv_share") is not None else "ConvShare")
             + "*(PeerMarginV2-M0V2),0)",
             "pct",
             "%",
             "MarginConvAmt",
-            "체감·영구 구간 = 출발 + 이동 폭",
+            "체감·영구 구간 = 정상 이익률 + 이동 폭",
         )
         if ovr.get("g_start") is not None:  # P7-C1: confirmed start growth
             _vlist(s, r + 3, "출발 성장률 = 사람 확정값(평가 세션)", "=G0Override", "pct", "%", "G0Base")
@@ -651,7 +685,67 @@ def _base_mech(c: Ctx, s, r):
                 "G0Base",
             )
         r += 5
+        if d.get("recent"):  # KVI2 R6-2c3: recent results in the forecast (company_dcf.forecast rules A and B)
+            r = _recent_block(c, s, r, o, L, bw)
     return r
+
+
+def _recent_block(c: Ctx, s, r: int, o, L: int, bw: str) -> int:
+    """KVI2 R6-2c3: the cells rule A (revenue of the rest of the base year) and rule B (recent margin) read - every number
+    is a statement cell (FS_Hist) or an Inputs cell, none is typed into a formula. Rule B's rows are written only when
+    the engine has the weight (not on the loss path, not without an LTM revenue)."""
+    d = c.d
+    fy, h1, h0 = f"FY{L - 1}", f"H1{L}", f"H1{L - 1}"
+    ovr = d.get("overrides") or {}
+    s.text(r, 0, "최근 실적 반영 — 기준 연도 남은 기간 매출, 최근 12개월 영업이익률", "subtitle")
+    section(c, r)
+    r += 1
+    _vlist(s, r, f"{L - 1} 상반기 매출({bw})", f"={o('revenue', h0)}", "mn", "백만원", "H1RevPrev")
+    _vlist(
+        s,
+        r + 1,
+        "남은 기간 매출 규칙 적용(1 = 적용, 0 = 직전 회계연도 매출 × (1 + 출발 성장률))",
+        "=IF(AND(H1RevPrev>0,RevFY_Last-H1RevPrev>0,H1Rev>0),1,0)",
+        "int",
+        "",
+        "RecentRevOn",
+        "전년 상반기 매출, 전년 하반기 매출, 당기 상반기 매출이 모두 0보다 클 때만 적용",
+    )
+    _vlist(
+        s,
+        r + 2,
+        f"{L} 상반기 매출 증가율(전년 같은 기간 대비, 하한 ~ 상한으로 제한)",
+        "=IF(RecentRevOn=1,MAX(RecentClipLo,MIN(RecentClipHi,H1Rev/H1RevPrev-1)),0)",
+        "pct",
+        "%",
+        "H1Growth",
+        f"{L}년 남은 기간 매출 = (FY{L - 1} 매출 − {L - 1} 상반기 매출) × (1 + (출발 성장률 + 이 증가율) ÷ 2)",
+    )
+    r += 3
+    if (d.get("v2") or {}).get("recent_weight") is None:
+        return r + 1
+    _vlist(
+        s,
+        r,
+        f"최근 12개월 영업이익률(FY{L - 1} + {L} 상반기 − {L - 1} 상반기)",
+        f"=({o('operating_income', fy)}+{o('operating_income', h1)}-{o('operating_income', h0)})"
+        f"/({o('revenue', fy)}+{o('revenue', h1)}-{o('revenue', h0)})",
+        "pct",
+        "%",
+        "LtmMargin",
+    )
+    _vlist(
+        s,
+        r + 1,
+        "최근 실적 반영 비율 = 사람 확정값(평가 세션)" if ovr.get("recent_weight") is not None else "최근 실적 반영 비율(첫 추정기간)",
+        "=RecentWeightOverride" if ovr.get("recent_weight") is not None else "=RecentWeight",
+        "pct",
+        "%",
+        "RecentWeightSel",
+        "영업이익률에 더하는 값 = 반영 비율 × MAX(0, 1 − (연도 − 기준 연도) ÷ (끝 연도 − 기준 연도)) × (최근 12개월 영업이익률 − 정상 영업이익률)",
+    )
+    _vlist(s, r + 2, "최근 실적 반영이 0이 되는 연도", "=FadeTo", "year", "연도", "RecentEnd", "성장률이 영구성장률에 도달하는 연도와 같음")
+    return r + 4
 
 
 def _params_capex(c: Ctx, s, r):
@@ -780,7 +874,7 @@ def _params_mech(c: Ctx, s, r):
         ),
         (
             "margin",
-            "출발 정상 영업이익률 = v2 중앙값 + 이동" if v2 else "정상 영업이익률 = 3년 평균 + 이동",
+            "정상 영업이익률 = v2 중앙값 + 이동" if v2 else "정상 영업이익률 = 3년 평균 + 이동",
             "=M0V2+{ms}" if v2 else "=HistMargin+{ms}",
             "Margin_Sel",
         ),

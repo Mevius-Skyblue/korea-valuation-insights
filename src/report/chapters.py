@@ -90,9 +90,9 @@ NEED_PRICE = "시세 입력 필요"
 # item 16: the alternative 「3년 평균 기준」 keeps its start margin to the end (no convergence toward the peer margin,
 # src/valuation/company_dcf.py forecast: conv = 0 without v2), so a lower start margin and growth can still give a higher
 # value (the engine result is right -> a footnote, reports/rp1_report.md)
-START_PATH_NOTE = (
-    "「기본 경로」 항목의 다른 선택(3년 평균 기준)은 영업이익률을 유사회사 쪽으로 수렴시키지 않고 출발 이익률을 끝까지 "
-    "유지하므로, 출발 이익률 · 성장률이 기본 경로보다 낮아도 1주당 가치가 높게 나올 수 있습니다."
+START_PATH_NOTE = (  # KVI2 R6-2c3: the alternative does not take the recent results either (company_dcf.forecast)
+    "「기본 경로」 항목의 다른 선택(3년 평균 기준)은 영업이익률을 유사회사 쪽으로 수렴시키지 않고 3년 평균 영업이익률을 끝까지 "
+    "유지하며 최근 실적도 반영하지 않으므로, 이익률 · 성장률이 기본 경로보다 낮아도 1주당 가치가 높게 나올 수 있습니다."
 )
 
 
@@ -545,6 +545,41 @@ def _margin_drop(C: Ctx) -> bool:
     return v[3] / v[2] - v[1] / v[0] < -0.03
 
 
+def _loss_path(C: Ctx) -> bool:
+    """The loss path of an automatic draft: its margin path starts from the last-12-month margin (forecast.v2_start)."""
+    return (C.cfg.get("forecast") or {}).get("v2_start") == "ltm"
+
+
+def _m0_word(C: Ctx) -> tuple[str, str]:
+    """What the Excel cell M0V2 is, in (table words, sentence words): the 5-year median, the value a person confirmed, or on
+    the loss path the last-12-month margin the path starts from (KVI2 R6-2c3: it was called the 5-year median in all three)."""
+    if (C.cfg.get("overrides") or {}).get("normal_margin") is not None:
+        return "평가자 확정값", "평가자가 확정한 정상 영업이익률"
+    if _loss_path(C):
+        return "최근 12개월", "최근 12개월 영업이익률"
+    return "최근 5년 중앙값", "정상 영업이익률"
+
+
+def _cagr_word(C: Ctx) -> tuple[str, str]:
+    """The revenue CAGR in (sentence words, table words) by the years it is really taken over (params.cagr_years: an automatic
+    draft moves the start year for a short history or a year before the business - KVI2 R6-2c3). Five years when not set."""
+    cy = (C.cfg.get("params") or {}).get("cagr_years") or []
+    n = int(cy[1]) - int(cy[0]) if len(cy) == 2 else 5
+    if n == 1:
+        return f"{int(cy[1])}년 매출액 성장률(전년 대비)", f"{int(cy[1])}년, 전년 대비"
+    return f"과거 {n}년 매출액 연평균 성장률", f"최근 {n}년 연평균"
+
+
+def _recent_a(C: Ctx) -> bool:
+    """KVI2 R6-2c3 rule A is in this model: the rest of the base year from the half-year growth (Forecast RecentRevOn = 1)."""
+    return C.has("RecentRevOn") and C.v("RecentRevOn") == 1 and C.has("H1Growth") and C.has("H1RevPrev")
+
+
+def _recent_b(C: Ctx) -> bool:
+    """KVI2 R6-2c3 rule B is in this model with a weight above 0 (Forecast RecentWeightSel, LtmMargin)."""
+    return C.has("RecentWeightSel") and C.has("LtmMargin") and _num(C.v("RecentWeightSel")) and C.v("RecentWeightSel") > 0
+
+
 def key_points(C: Ctx) -> list[tuple[str, str]]:
     """Ⅰ 「평가결과 관련 주요 사항」 ①②③ (config/rp1.yaml I_consistency · I_nonop · I_margin_capex)."""
     out = []
@@ -568,17 +603,27 @@ def key_points(C: Ctx) -> list[tuple[str, str]]:
                         ev=C.c(cp["ev"][1], "mn"))))  # fmt: skip
     neg = _neg_fcf_years(C)
     if _margin_drop(C) or neg:
-        if C.has("M0V2") and C.has("MarginConvAmt"):
-            first = C.f("영업이익률은 출발 정상 이익률 {m0}에서 {end}년까지 {d}만큼 유사회사 수준 쪽으로 낮아지는 것으로 가정하였고",
-                        m0=C.n("M0V2", "pct1"), end=C.n("ExplicitEnd", "year"), d=C.n("MarginConvAmt", "pp1"))  # fmt: skip
+        down = True  # the title says 「하락」 only when the sentence does (KVI2 R6-2c3: it reads the table's first and last margins)
+        if _recent_b(C) and _num(C.v("PlanFirstMargin")) and _num(C.v("PlanLastMargin")):
+            # KVI2 R6-2c3: the first margin is the one the table uses (recent results in it), not the normal margin
+            down = C.v("PlanLastMargin") < C.v("PlanFirstMargin")
+            way = "낮아지는" if down else "높아지는"
+            first = C.f("영업이익률은 {a} {fm}에서 {end}년 {lm}로 " + way + " 것으로 가정하였고", a=_period(C, C.fc.explicit[0]),
+                        fm=C.n("PlanFirstMargin", "pct_s"), end=C.n("ExplicitEnd", "year"), lm=C.n("PlanLastMargin", "pct_s"))  # fmt: skip
+        elif C.has("M0V2") and C.has("MarginConvAmt"):
+            down = not (_num(C.v("MarginConvAmt")) and C.v("MarginConvAmt") > 0)
+            first = C.f("영업이익률은 " + _m0_word(C)[1] + " {m0}에서 {end}년까지 {d}만큼 유사회사 수준 쪽으로 이동하는 것으로 가정하였고",
+                        m0=C.n("M0V2", "pct_s"), end=C.n("ExplicitEnd", "year"), d=C.n("MarginConvAmt", "pp1"))  # fmt: skip
         else:
             first = C.L("추정 마지막 해의 영업이익률이 첫해보다 낮아지는 것으로 가정하였고")
-        cap = (C.f(", CAPEX는 매출액의 {r}(최근 3년 평균)를 적용하였습니다", r=C.n("CapexRatio", "pct1"))
+        n_avg = len((C.cfg.get("params") or {}).get("avg_years") or [0, 0, 0])  # 3, or 2 for a short record (KVI2 R6-2c3: 폰드그룹)
+        cap = (C.f(", CAPEX는 매출액의 {r}(최근 " + str(n_avg) + "년 평균)를 적용하였습니다", r=C.n("CapexRatio", "pct1"))
                if C.has("CapexRatio") and not C.cap else "")  # fmt: skip
         tail = C.f(". 이에 따라 {y} 잉여현금흐름이 음수입니다(Ⅵ-3 · 4).", y=C.L(_periods(C, neg))) if neg else C.L("(Ⅵ-3 · 4).")
         if not cap:  # without the CAPEX clause the margin clause ends the sentence
             first = first.replace("가정하였고", "가정하였습니다")
-        out.append(("영업이익률 하락 및 CAPEX 가정" if cap else "영업이익률 하락 가정", first + cap + tail))
+        word = "영업이익률 하락" if down else "영업이익률"
+        out.append((word + (" 및 CAPEX 가정" if cap else " 가정"), first + cap + tail))
     return out
 
 
@@ -890,8 +935,9 @@ def history_points(C, H, rev, debt, yrs, labs, margins) -> list[tuple[str, str]]
         lo, hi = min(ms, key=lambda x: x[0]), max(ms, key=lambda x: x[0])
         peer = C.v("PeerMarginV2")
         word = "보다 높은 수준입니다." if lo[0] > peer else ("보다 낮은 수준입니다." if hi[0] < peer else " 전후 수준입니다.")
-        out.append(("영업이익률", C.f("영업이익률은 {lo} ~ {hi} 범위로, 유사회사 중앙값({p})" + word, lo=C.c(lo, "pct1"),
-                                     hi=C.c(hi, "pct1"), p=C.n("PeerMarginV2", "pct1"))))  # fmt: skip
+        # KVI2 R6-2c3: rates in a sentence the sentence way (「−13.9%」, not the table bracket)
+        out.append(("영업이익률", C.f("영업이익률은 {lo} ~ {hi} 범위로, 유사회사 중앙값({p})" + word, lo=C.c(lo, "pct_s"),
+                                     hi=C.c(hi, "pct_s"), p=C.n("PeerMarginV2", "pct_s"))))  # fmt: skip
     big = []
     r = labs.get("capex")  # KVI2 W2a item 3: by key (defined name CapexRatio), not the label text
     if r:
@@ -1076,6 +1122,33 @@ def dcf_basis(C: Ctx) -> None:
     if C.cap:
         D.p(L("모회사 매출액은 사용자가 확정한 시나리오의 2026년 매출액과 연도별 성장률을 적용하였습니다. 증권사 열은 "
               "증권사 추정치에서 종속회사 단순 가정을 뺀 파생값으로 참고용입니다."))  # fmt: skip
+    elif first and _recent_a(C) and len(fc.explicit) > 1 and C.has("G0_Sel"):
+        # KVI2 R6-2c3 rule A: the rest of the base year on its own (reported half-year growth and the start growth), then the
+        # path from the start growth. 「조정(상승)」 or 「체감」 by the start growth - the first row's growth is the whole
+        # year's (reported half + the rest), not the start of the path
+        raw = C.v("H1Rev") / C.v("H1RevPrev") - 1 if _num(C.v("H1Rev")) and _num(C.v("H1RevPrev")) and C.v("H1RevPrev") else None
+        cut = raw is not None and abs(raw - C.v("H1Growth")) > 1e-9
+        yr = fc.get(fc.row("year"), fc.explicit[0])  # the base year as a cell (the head of this column reads 「2H26E」)
+        half = C.f("{y}년 상반기", y=C.c(yr, "year"))
+        text = C.f(
+            "{a} 매출액은 전년 같은 기간 매출액에 {h} 증가율"
+            + (("({lo} ~ +{hi} 범위로 제한한 {y})" if C.v("RecentClipHi") > 0 else "({lo} ~ {hi} 범위로 제한한 {y})") if cut else "({y})")
+            + "과 출발 성장률({g0})의 평균을 적용하였습니다. 이에 따른 {fy}년 연간 매출액 성장률은 {g1}입니다. {n}년부터는 출발 성장률에서",
+            a=_period(C, fc.explicit[0]), h=half, y=C.n("H1Growth", "pct_s"), g0=C.n("G0_Sel", "pct_s"),
+            lo=C.n("RecentClipLo", "pct0_s") if cut else "", hi=C.n("RecentClipHi", "pct0_s") if cut else "",
+            fy=C.c(yr, "year"), g1=C.c(first, "pct_s"), n=_fy(C, fc.explicit[1]),
+        )  # fmt: skip
+        up = C.v("G0_Sel") < C.v("GEff")
+        if reach:
+            text += C.f(
+                " {y}년에 영구성장률({g}) 수준에 도달하도록 직선으로 " + ("조정(상승)하였습니다." if up else "체감시켰습니다."),
+                y=_fy(C, reach), g=C.n("GEff", "pct1"),
+            )  # fmt: skip
+        else:
+            text += L(" 추정기간 동안 영구성장률 쪽으로 " + ("조정(상승)하였습니다." if up else "체감시켰습니다."))
+        if C.has("PlanHistCAGR"):
+            text += C.f(" " + _cagr_word(C)[0] + "은 {h}입니다.", h=C.n("PlanHistCAGR", "pct_s"))
+        D.p(text)
     elif first:
         text = C.f("매출액은 {a} 성장률 {g0}에서 출발하여", a=_period(C, fc.explicit[0]), g0=C.c(first, "pct1"))
         # RP1F review: a path that rises to the perpetual growth rate is 「조정(상승)」, not 「체감」
@@ -1088,17 +1161,35 @@ def dcf_basis(C: Ctx) -> None:
         else:
             text += L(" 추정기간 동안 영구성장률 쪽으로 " + ("조정(상승)하였습니다." if up else "체감시켰습니다."))
         if C.has("PlanHistCAGR"):
-            text += C.f(" 과거 5년 매출액 연평균 성장률은 {h}입니다.", h=C.n("PlanHistCAGR", "pct1"))
+            text += C.f(" " + _cagr_word(C)[0] + "은 {h}입니다.", h=C.n("PlanHistCAGR", "pct_s"))
         D.p(text)
     scenario_table(C)
     plan_reference(C)
 
     section(C, 5, 3)
     if C.has("M0V2") and C.has("PeerMarginV2") and C.has("ConvShare"):
-        D.p(C.f("정상 영업이익률은 최근 5년 영업이익률 중앙값 {m0}에서 출발하여, {end}년까지 유사회사 영업이익률 중앙값({peer}) 쪽으로 "
-                "차이의 {s}만큼 이동({d})하도록 가정하였습니다. 수렴 구간과 영구현금흐름에는 이동 후의 이익률을 적용하였습니다.",
-                m0=C.n("M0V2", "pct1"), end=C.n("ExplicitEnd", "year"), peer=C.n("PeerMarginV2", "pct1"),
-                s=C.n("ConvShare", "pct0"), d=C.n("MarginConvAmt", "pp1")))  # fmt: skip
+        # KVI2 R6-2c3: what M0V2 is (5-year median · confirmed by a person · the loss path's last-12-month margin), then the
+        # recent results (rule B) when they are in the model - the first-period margin is the one the table uses
+        share = "ConvShareOverride" if C.has("ConvShareOverride") else "ConvShare"
+        kind = _m0_word(C)[0]
+        if kind == "최근 12개월":
+            D.p(C.f("영업이익률은 최근 12개월 영업이익률 {m0}를 첫 값으로 하여, {end}년까지 유사회사 영업이익률 중앙값({peer}) 쪽으로 "
+                    "차이의 {s}만큼 이동({d})하도록 가정하였습니다(적자 경로). 수렴 구간과 영구현금흐름에는 이동 후의 이익률을 적용하였습니다.",
+                    m0=C.n("M0V2", "pct_s"), end=C.n("ExplicitEnd", "year"), peer=C.n("PeerMarginV2", "pct1"),
+                    s=C.n(share, "pct0"), d=C.n("MarginConvAmt", "pp1")))  # fmt: skip
+        else:
+            if _recent_b(C) and _num(C.v("PlanFirstMargin")):
+                D.p(C.f("영업이익률은 최근 12개월 {l}와 정상 영업이익률 {m0}의 차이를 {w} 반영한 {fm}에서 시작하여, {e}년까지 정상 영업이익률 "
+                        "경로로 옮겨 가는 것으로 가정하였습니다.", l=C.n("LtmMargin", "pct_s"), m0=C.n("M0V2", "pct_s"),
+                        w=C.n("RecentWeightSel", "pct0"), fm=C.n("PlanFirstMargin", "pct_s"), e=C.n("RecentEnd", "year")))  # fmt: skip
+            elif C.has("RecentWeightSel") and C.has("LtmMargin"):  # a person set the weight to 0
+                D.p(C.f("최근 실적 반영 비율을 {w}로 확정하여, 최근 12개월 영업이익률({l})은 추정에 반영하지 않았습니다.",
+                        w=C.n("RecentWeightSel", "pct0"), l=C.n("LtmMargin", "pct_s")))  # fmt: skip
+            src = "평가자가 확정한 {m0}이며" if kind == "평가자 확정값" else "최근 5년 영업이익률 중앙값 {m0}이며"
+            D.p(C.f("정상 영업이익률은 " + src + ", {end}년까지 유사회사 영업이익률 중앙값({peer}) 쪽으로 "
+                    "차이의 {s}만큼 이동({d})하도록 가정하였습니다. 수렴 구간과 영구현금흐름에는 이동 후의 이익률을 적용하였습니다.",
+                    m0=C.n("M0V2", "pct1"), end=C.n("ExplicitEnd", "year"), peer=C.n("PeerMarginV2", "pct1"),
+                    s=C.n(share, "pct0"), d=C.n("MarginConvAmt", "pp1")))  # fmt: skip
     elif C.cap:
         D.p(L("모회사 정상 영업이익률은 사용자가 확정한 시나리오의 값을 적용하였습니다."))
     elif C.has("HistMargin"):
@@ -1117,7 +1208,10 @@ def dcf_basis(C: Ctx) -> None:
             )  # fmt: skip (RP1F item 9: the base row's difference 「—」)
         D.tbl([("후보", "t"), ("영업이익률", "n"), ("1주당 가치", "n"), ("기본 대비", "n")], rows, unit="원",
               widths=[9.4, 2.4, 2.4, 2.4], src="(출처: KVI 분석) 굵은 줄이 기본값입니다.")  # fmt: skip
-    conv = next((r for r in C.rank if str(r[1][0]).strip() == "이익률 수렴" and "100%" in str(r[3][0])), None)
+    conv = next(  # KVI2 R6-2c3: 「최근 실적 반영 비율」 is in the same category - the convergence-share row only
+        (r for r in C.rank if str(r[1][0]).strip() == "이익률 수렴" and "수렴 비율" in str(r[2][0]) and "100%" in str(r[3][0])),
+        None,
+    )
     if conv:
         # a % change against a base of 0 or less turns its sign around: the % is shown only when both go the same way
         same = _num(conv[5][0]) and _num(conv[6][0]) and (conv[5][0] < 0) == (conv[6][0] < 0)
@@ -1448,9 +1542,9 @@ def discount_rate(C: Ctx) -> None:
         D.kv(rows)
     comp = []
     if C.has("M0V2") and C.has("PeerMarginV2"):
-        comp.append([L("영업이익률(평가대상회사: 최근 5년 중앙값)"), C.n("M0V2", "pct1"), C.n("PeerMarginV2", "pct1")])
+        comp.append([L(f"영업이익률(평가대상회사: {_m0_word(C)[0]})"), C.n("M0V2", "pct1"), C.n("PeerMarginV2", "pct1")])
     if C.has("PlanHistCAGR") and C.has("PeerGrowthV2"):
-        comp.append([L("매출액 성장률(평가대상회사: 최근 5년 연평균)"), C.n("PlanHistCAGR", "pct1"), C.n("PeerGrowthV2", "pct1")])
+        comp.append([L(f"매출액 성장률(평가대상회사: {_cagr_word(C)[1]})"), C.n("PlanHistCAGR", "pct1"), C.n("PeerGrowthV2", "pct1")])
     if comp:
         D.tbl([("구분", "t"), ("평가대상회사", "n"), ("유사회사 중앙값", "n")], comp, widths=[10.0, 3.0, 3.6],
               src="(출처: DART 정기보고서, KVI 분석)")  # fmt: skip
@@ -2180,7 +2274,7 @@ def diagnosis_summary(C: Ctx) -> list[str]:
         special.append(L("적자 경로로 진단하였으며, 유사회사 EV/Sales 범위와 흑자 전환을 가정한 현금흐름할인법의 결과는 엑셀 모델 "
                          "「Diagnostics」 시트에 있습니다."))  # fmt: skip
     if C.has("DiagTurnLtm"):
-        special.append(C.f("최근 12개월 영업이익률({a})이 5년 중앙값({b})과 크게 달라, 최근 12개월 이익률에서 출발하면 1주당 가치는 "
+        special.append(C.f("최근 12개월 영업이익률({a})이 5년 중앙값({b})과 크게 달라, 정상 영업이익률을 최근 12개월 이익률로 바꾸면 1주당 가치는 "
                            "{c}입니다(후보이며, 기본값은 5년 중앙값입니다).", a=C.n("DiagTurnLtm", "pct1"),
                            b=C.n("DiagTurnM0", "pct1"), c=C.n("DiagTurnPS", "ps")))  # fmt: skip
     if C.has("DiagSotpGuard") and C.v("DiagSotpGuard") not in (None, "해당 없음"):

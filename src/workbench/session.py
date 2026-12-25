@@ -325,6 +325,7 @@ def _auto_value(field: str, cfg: dict, led: dict, r0: dict, x) -> object:
         "nwc_days": {k: x.h.get(k) for k in ("dso", "dio", "dpo")} if x is not None else None,
         "conv_share": (x.base_v2 or {}).get("conv_share") if x is not None else None,
         "conv_end": ((x.base_v2 or {}).get("conv_end") or _explicit_end(x.c)) if x is not None and x.base_v2 else None,
+        "recent_weight": (x.base_v2 or {}).get("recent_weight") if x is not None else None,  # KVI2 R6-2c3 (None: loss path)
         "ronic": r0.get("ronic"),
         "fade_reinvest": "rule",  # P7-U1F D-2 (C): the default rule
     }

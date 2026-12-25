@@ -593,7 +593,8 @@ def detail(c: nav.Ctx, AT, r: dict, ch: dict) -> None:
             disabled=ch.get("action") == "keep",
         )
         y.button(t("judge.undo"), key=f"ju_f_{jid}", on_click=_unstage, args=(c.sid, jid), type="tertiary", disabled=not ch)
-        fields = r.get("direct_fields") or []
+        # KVI2 R6-2c3: a path-specific field is offered only where it acts (the recent-results weight not on the loss path)
+        fields = [f for f in r.get("direct_fields") or [] if M.applicable(c.o, f)]
         if fields:
             # KVI2 R3-10 (1-C 11 · 72): one field -> its name as text (no one-choice select box); the Peer pick gets the
             # whole row (its chips were cut to 「S…」 in a third of it)

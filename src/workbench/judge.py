@@ -50,7 +50,7 @@ DIRECT = {
     "D&A 급감": [],  # KVI2 R6-1a: check items - the other years' median is shown as the candidate, the value stays
     "D&A 급증": [],
     "첫 기간 운전자본": ["nwc_days"],  # KVI2 R6-1b rule 5: a check item - a person may set the days (value stays otherwise)
-    "이익률 수렴": ["conv_share", "conv_end"],
+    "이익률 수렴": ["conv_share", "conv_end", "recent_weight"],  # recent_weight: KVI2 R6-2c3 (rule B's weight)
     "상장 관계기업": ["assoc_discount"],
     "RONIC": ["ronic"],
     "영업가치 확인": [],  # KVI2 R6-2c2b-2b2: where the per share comes from when the operating value is 0 or below
@@ -83,7 +83,9 @@ def _candidates(x: dict, summ: dict, ctx) -> list[dict]:
             if cd.get("margin") is not None:
                 out.append({"label": f"정상 이익률 후보: {cd['label']}", "field": "normal_margin", "value": cd["margin"]})
     elif cat == "실적 전환" and (dg.get("turnaround") or {}).get("ltm_margin") is not None:
-        out.append({"label": "LTM 영업이익률에서 출발", "field": "normal_margin", "value": dg["turnaround"]["ltm_margin"]})
+        from src.pipeline.diagnose import TURN_ALT  # KVI2 R6-2c3: named by what it does (the old name spoke of a start)
+
+        out.append({"label": TURN_ALT, "field": "normal_margin", "value": dg["turnaround"]["ltm_margin"]})
     elif cat == "기본 경로":
         out.append({"label": "v1: 3년 평균 이익률", "field": "normal_margin", "value": ctx.h["margin"]})
         out.append({"label": "v1: 매출 CAGR 출발 성장률", "field": "g_start", "value": ctx.h["cagr"]})

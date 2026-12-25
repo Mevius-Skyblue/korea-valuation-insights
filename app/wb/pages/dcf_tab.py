@@ -199,10 +199,24 @@ def sub_line(mt: dict) -> str:
 def drivers(c: nav.Ctx, d: dict) -> None:
     v = d["drivers"]
     _head_link(t("dcf.drv.title"), "dcf_go_assume_drv", "assume", "dcf.go.assume")
+    # KVI2 R6-2c3: with the recent results in the forecast the first year is no longer on the start-growth path (rule A) and
+    # the first margin is not the normal margin (rule B) - the cells say what the table shows, the tooltips say why
+    rc = v.get("recent") or {}
+    ra, rb = rc.get("revenue"), rc.get("margin")
+    growth = {"k": t("dcf.drv.growth"), "v": f"{F.p1(v['g0'])} → {F.p1(v['gT'])} ({v['g_to']})"}
+    if ra:
+        growth["tip"] = t("dcf.drv.growth_tip", y=v["Y"], y1=v["Y"] + 1, a=F.p1(ra["g_first"]), g=F.p1(v["g0"]), e=v["g_to"])
+    margin = {"k": t("dcf.drv.margin"), "v": f"{F.p1(v['m0'])} → {F.p1(v['m_end'])} ({v['m_end_year']})"}
+    if rb and F.ok(rc.get("first_margin")):
+        margin = {
+            "k": t("dcf.drv.margin_fc"),
+            "v": f"{F.p1(rc['first_margin'])} → {F.p1(v['m_end'])} ({v['m_end_year']})",
+            "tip": t("dcf.drv.margin_tip", a=F.p1(rb["ltm"]), b=F.p1(rb["m0"]), w=F.p1(rb["weight"], 0), e=rb["end"]),
+        }
     ui.cells(
         [
-            {"k": t("dcf.drv.growth"), "v": f"{F.p1(v['g0'])} → {F.p1(v['gT'])} ({v['g_to']})"},
-            {"k": t("dcf.drv.margin"), "v": f"{F.p1(v['m0'])} → {F.p1(v['m_end'])} ({v['m_end_year']})"},
+            growth,
+            margin,
             {
                 "k": t("dcf.drv.conv"),
                 "v": t("dcf.drv.conv_v", share=F.p1(v["conv_share"], 0), m=F.p1(v["peer_margin"]))

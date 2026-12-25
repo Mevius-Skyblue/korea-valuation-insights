@@ -510,6 +510,7 @@ def mechanical_data(cfg_path: str) -> dict:
     from src.premium.predict import ADOPT_THRESHOLD, GAP_WARN, application_rule
     from src.valuation.common_rules import load_common
     from src.valuation.company_dcf import explicit_end, fade_years, fs_div, load_company, val
+    from src.valuation.company_dcf import recent_rules as _recent
     from src.valuation.peer_p3 import CASH_LIKE, DERIV, NON_OP, _bs
     from src.valuation.structure import load_rules
 
@@ -839,6 +840,8 @@ def mechanical_data(cfg_path: str) -> dict:
         "convergence_rule": cfg["convergence_test"]["rule"],
         "kd_method": cfg["kd"].get("method", "rating"),
         "v2": None if not c.v2 else {k: v for k, v in c.v2.items() if k != "peers"},  # P7-B2b mechanical_v2 inputs
+        # KVI2 R6-2c3: the draft cell forecast.recent_results (None = RF · JW · older drafts: the sheets write the earlier formulas)
+        "recent": dict(_recent(cfg)) if c.v2 and _recent(cfg) else None,
         "nci_path": bool(cfg["structure"].get("nci_path")),  # P7-B2 consolidated DCF − NCI (book) path
         "structure_words": structure_words(cfg),  # KVI2 R3-10 (1-C 53): the screen's structure words (cover, guide, Bridge)
         "debt_reclass": (cfg.get("bridge") or {}).get("debt_reclass") or [],  # P7-B3b mistag.text_rule

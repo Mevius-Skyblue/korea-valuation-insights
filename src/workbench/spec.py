@@ -33,6 +33,7 @@ HOOK = (
     "conv_end",
     "ronic",
     "fade_reinvest",
+    "recent_weight",  # KVI2 R6-2c3: share of (LTM margin − normal margin) the first forecast period takes (default 0.8)
 )
 FADE_REINVEST = {"rule": "g ÷ RONIC(지금 규칙)", "linear": "마지막 명시 연도 재투자율에서 g ÷ RONIC로 선형 수렴"}
 LABEL = {
@@ -59,6 +60,7 @@ LABEL = {
     "conv_end": "이익률 수렴 도달 연도",
     "ronic": "영구 구간 RONIC",
     "fade_reinvest": "수렴 구간 재투자율",
+    "recent_weight": "최근 실적 반영 비율",
 }
 KIND = {
     "rf_tenor": "int",
@@ -82,6 +84,7 @@ KIND = {
     "conv_end": "int",
     "nwc_days": "days3",
     "fade_reinvest": "choice",
+    "recent_weight": "pct",
 }
 
 

@@ -22,6 +22,9 @@ params:
     - 0.0
     - 0.5
     - 1.0
+    recent_weight:
+    - 0.0
+    - 1.0
     conv_end_steps:
     - -2
     - 2
@@ -37,6 +40,15 @@ params:
       lease_lift: 0.01
       same_value: 0.0005
     tax_boundary: 0.05
+  recent_results:
+    revenue: remaining_vs_last_year
+    clip:
+    - -0.1
+    - 0.25
+    margin_weight: 0.8
+  pre_business:
+    revenue_share: 0.1
+    min_years_left: 2
   assumptions:
     dna_ratio:
       min: 0.0
@@ -51,6 +63,10 @@ params:
     conv_share:
       min: 0.0
       max: 1.0
+    recent_weight:
+      min: 0.0
+      max: 1.0
+      note: KVI2 R6-2c3 최근 실적 반영 비율(기본 0.8)
     conv_end:
       min_after_ltm: 1
       max: 2040

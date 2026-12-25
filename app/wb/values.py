@@ -25,7 +25,7 @@ from src.workbench import spec
 
 TABLE_FIELDS = {
     "할인율": ["rf_tenor", "mrp", "beta_u", "de", "kd", "srp"],
-    "추정": ["g_start", "normal_margin", "g_terminal", "scenario_width"],
+    "추정": ["g_start", "normal_margin", "recent_weight", "g_terminal", "scenario_width"],  # recent_weight: KVI2 R6-2c3
     "Bridge": ["sotp_discount", "cash_adjust_mn", "nci_mn"],
 }
 
@@ -287,6 +287,8 @@ def dcf_detail(o, s, mode: str) -> dict:
             "m_end": t.attrs.get("margin_end", t.attrs["margin"]),
             "m_end_year": int((c.v2 or {}).get("conv_end") or end),
             "conv_share": (c.v2 or {}).get("conv_share"),
+            "Y": int(c.Y),
+            "recent": t.attrs.get("recent"),  # KVI2 R6-2c3: rule A / B numbers of this forecast (None on RF · JW)
             "peer_margin": (c.v2 or {}).get("peer_margin"),
             "tax_marginal": marginal_rate(max(exp[-1]["ebit"], 0.0) * EOK, c.led["corporate_tax"]["brackets"]),
             "dna_ratio": hh["dna_ratio"],

@@ -25,6 +25,15 @@ KO: dict[str, str] = {
     "dcf.drv.title": "① 추정 가정",
     "dcf.drv.growth": "매출 성장률",
     "dcf.drv.margin": "정상 영업이익률",
+    # KVI2 R6-2c3: recent results in the forecast (first-period margin actually used -> end margin, and why)
+    # (these three live here, not in i18n_ko.py / i18n_en.py: the English dictionary file stays byte-identical to v2.7.2 -
+    # tests/test_w2b.py test_4; 「sum.top.impact_tip」 replaces the base text, which spoke of the start margin only)
+    "sum.top.impact_tip": "1주당 영향(원) = 이 항목의 대안 가운데 1주당 가치를 가장 크게 바꾸는 값을 골랐을 때의 Base 1주당 가치 − 자동 초안(v0)의 Base 1주당 가치입니다(시나리오 Base·규모위험프리미엄 기본 열). 시나리오 폭은 지금 폭에서 Bear − Base와 Bull − Base 중 큰 쪽입니다(Base 자체는 바뀌지 않습니다). 처리한 뒤에도 다시 계산하지 않는 순위용 값입니다. 지금 버전 기준으로 후보를 반영한 1주당 가치는 후보 칩에 마우스를 올리면 보입니다.",
+    "sens.m_note": "정상 영업이익률을 바꾸면 유사회사 수렴 폭과 최근 실적 반영분도 다시 계산되어 표 값과 다를 수 있음",
+    "at.pr.recent": "최근 12개월 영업이익률 {x}",
+    "dcf.drv.margin_fc": "추정 영업이익률",
+    "dcf.drv.margin_tip": "최근 12개월 {a} · 정상 {b} · 최근 실적 반영 {w}, {e}년까지 줄어듦",
+    "dcf.drv.growth_tip": "{y}년 {a}는 이미 나온 실적과 남은 기간 추정을 더한 값이고, {y1}년부터는 출발 성장률 {g}에서 {e}년 영구성장률로 옮겨 가는 경로를 씁니다",
     "dcf.drv.conv": "유사회사 영업이익률 수렴",
     "dcf.drv.conv_v": "{share} · 유사회사 중앙값 {m}",
     "dcf.drv.tax": "법인세율",
@@ -178,6 +187,12 @@ EN: dict[str, str] = {
     "dcf.drv.title": "① Forecast drivers",
     "dcf.drv.growth": "Revenue growth",
     "dcf.drv.margin": "Normalised operating margin",
+    "sum.top.impact_tip": "Impact per share (KRW) = the Base value per share with the alternative that moves it most − the Base value per share of the automatic draft (v0) (scenario Base · default SRP column). For the scenario width: the larger of Bear − Base and Bull − Base at today's width (Base itself does not move). A ranking value that is not recomputed after handling; the value per share with a candidate on the current version shows when you hover over the candidate chip.",
+    "sens.m_note": "a new normal operating margin also recomputes the convergence to peers and the recent-results part, so it can differ from the table",
+    "at.pr.recent": "Last-12-month operating margin {x}",
+    "dcf.drv.margin_fc": "Forecast operating margin",
+    "dcf.drv.margin_tip": "Last 12 months {a} · normal {b} · weight of recent results {w}, shrinking to 0 by {e}",
+    "dcf.drv.growth_tip": "{y} growth of {a} adds the reported results and the forecast for the rest of the year; from {y1} the path runs from the start growth {g} to the terminal growth in {e}",
     "dcf.drv.conv": "Convergence to the Peer operating margin",
     "dcf.drv.conv_v": "{share} · Peer median {m}",
     "dcf.drv.tax": "Tax rate",

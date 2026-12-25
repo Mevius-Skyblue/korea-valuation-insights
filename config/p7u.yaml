@@ -312,6 +312,9 @@ delta_unit:
   normal_margin:
     step: 0.01
     label: +1%p
+  recent_weight:
+    step: 0.1
+    label: +10%p
   g_terminal:
     step: 0.005
     label: +0.5%p

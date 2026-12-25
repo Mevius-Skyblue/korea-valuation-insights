@@ -234,6 +234,9 @@ def apply_line(c: nav.Ctx) -> None:
             f"<div class='wb-sens-pv'><b>{ui.esc(t('sens.carried'))}</b> {ui.esc(p['label'])} ({ui.esc(ftxt)}) · {ui.esc(t('sens.table_v', v=F.won0(p['table_ps'])))}"
             f" · {ui.esc(t('sens.after_v', v=F.won0(after)))}"
             + (f" <span class='wb-kpi-note'>{ui.esc(t('sens.g_note'))}</span>" if "g_terminal" in p["fields"] else "")
+            # KVI2 R6-2c3: a margin step of the table shifts the whole path; applied, it becomes the normal margin and the
+            # convergence toward the peers and the recent-results part are computed again (the table itself is unchanged)
+            + (f" <span class='wb-kpi-note'>{ui.esc(t('sens.m_note'))}</span>" if "normal_margin" in p["fields"] else "")
             + "</div>",
             unsafe_allow_html=True,
         )

@@ -286,7 +286,11 @@ EXACT = {
     "1.0). A person picks companies with a similar business",
     "Peer 없음": "No peers",
     "자동 규칙으로 고른 Peer가 없다": "The automatic rules selected no peers",
-    "LTM 영업이익률에서 출발": "Start from the LTM operating margin",
+    "LTM 영업이익률에서 출발": "Start from the LTM operating margin",  # sessions saved before v2.16.0
+    # KVI2 R6-2c3: recent results in the forecast
+    # no " = " in a candidate name: assume_tab.short_name keeps only the right side of a rule on the button
+    "정상 이익률을 최근 12개월 이익률로": "Last-12-month margin as the normal margin",
+    "최근 실적 반영 비율": "Weight of recent results",
     # KVI2 R6-2c2b-2b2 items 3 · 5 · 6 · 7: the new judgement items
     "되풀이되는 투자인지, 감가상각비가 덜 읽혔는지 확인합니다":
         "Check whether this investment recurs and whether D&A was under-read from the filing",
@@ -695,6 +699,13 @@ F("수렴 비율 {a:n}%(기본 {b:n}%, Peer 이익률 중앙값 {c:n}% 쪽)",
   "Convergence ratio {a}% (default {b}%, towards the Peer median margin {c}%)")
 F("도달 연도 {a:n}", "Reached in {a}")
 F("도달 연도 {a:n}(기본 {b:n})", "Reached in {a} (default {b})")
+# KVI2 R6-2c3 (config/r6_2.yaml r6_2c3.judgement)
+F("최근 실적 반영 {a:n}%", "Recent results weight {a}%")
+F("최근 실적 반영 {a:n}%(기본 {b:n}%)", "Recent results weight {a}% (default {b}%)")
+F("최근 12개월 이익률 {a:n}%와 정상 이익률 {b:n}%의 차이를 {y:n}년까지 줄여 반영합니다. 최근 실적이 일시적인지 확인합니다",
+  "The gap between the last-12-month margin {a}% and the normal margin {b}% is carried into the forecast and shrinks to zero "
+  "by {y}. Check whether the recent results are temporary")
+F("정상 이익률을 최근 12개월 이익률로 → 주당 {a:amt}", "Last-12-month margin as the normal margin → {a} per share")
 F("손실 연도 제외 {n:n}년 평균({a:y}~{b:y} 중 영업이익 > {c:n}인 해)",
   "{n}-year average excluding loss years ({a}–{b} years with operating profit > {c})")
 F("{n:n}년 중앙값({a:y}~{b:y})", "{n}-year median ({a}–{b})")
@@ -780,6 +791,13 @@ F("{x:y}~{z:y} 영업이익률 범위 {a:n}%~{b:n}%(폭 {c:n}%p 초과): 일회�
   "{x}–{z} operating margin range {a}% to {b}% (width over {c}pp): check for one-off items")
 F("지주회사 할인 {a:n}%·{b:n}% 민감도", "Holding company discount sensitivity {a}% · {b}%")
 F("{y:y} 매출 없음(최근 상장 등) → 규칙상 대체 연도", "No {y} revenue (e.g. a recent listing) → substitute year per the rule")
+# KVI2 R6-2c3 rule C (src/pipeline/draft.cagr_item): a year before the business left out of the averages and the growth rate
+F("{d:y} 매출은 최근 5개 연도 최대 매출의 {p:n}% 미만(사업이 없던 해) → 평균과 성장률 계산에서 빼고 다음 해 {s:y}부터 계산(규칙상 첫 후보는 {f:y})",
+  "{d} revenue is below {p}% of the largest revenue of the latest five fiscal years (a year before the business) → left out of "
+  "the averages and the growth rate, which start from {s} (the rule's first candidate is {f})")
+F("{d:y}~{e:y} 매출은 최근 5개 연도 최대 매출의 {p:n}% 미만(사업이 없던 해) → 평균과 성장률 계산에서 빼고 다음 해 {s:y}부터 계산(규칙상 첫 후보는 {f:y})",
+  "{d}–{e} revenue is below {p}% of the largest revenue of the latest five fiscal years (years before the business) → left out of "
+  "the averages and the growth rate, which start from {s} (the rule's first candidate is {f})")
 F("이자·차입으로 계산 불가 → 무등급 공통 규칙({r:w} {n:n}년)",
   "Not computable from interest and debt → unrated common rule ({r} {n}-year)")
 F("시총 [{a:n}, {b:n}]배, KSIC 앞 {c:n}자리까지 넓힘", lambda v: f"Market cap [{v['a']}, {v['b']}]x, KSIC widened to the first {_pl(v['c'], 'digit')}")

@@ -35,6 +35,7 @@ LABEL = {
     "srp": "규모위험프리미엄",
     "g_start": "출발 성장률",
     "normal_margin": "정상 영업이익률",
+    "recent_weight": "최근 실적 반영 비율",  # KVI2 R6-2c3 (without it the 추정 card failed with KeyError - found by the screen check Z3)
     "g_terminal": "영구성장률 (g)",
     "scenario_width": "시나리오 폭",
     "sotp_discount": "상장 지분 할인 (SOTP)",
@@ -256,7 +257,7 @@ def _item(c: nav.Ctx, r: dict) -> None:
                     width="stretch",
                     disabled=not ok,
                 )
-        fields = r.get("direct_fields") or []
+        fields = [f for f in r.get("direct_fields") or [] if M.applicable(c.o, f)]  # KVI2 R6-2c3: only where the field acts
         if fields:
             a, b, d = st.columns([2, 2, 1], vertical_alignment="bottom")
             fld = a.selectbox(
@@ -456,6 +457,9 @@ def _practice(c: nav.Ctx, f: str, cur, r: dict) -> tuple[str, bool]:
     if f == "normal_margin":
         pm = (c.o.ctx.base_v2 or {}).get("peer_margin")
         return tr("at.pr.peer_med", x=F.p1(pm, 2) if F.ok(pm) else "—"), False
+    if f == "recent_weight":  # KVI2 R6-2c3: what the weight is applied to (the session's own LTM margin, engine value)
+        lm = (c.o.ctx.base_v2 or {}).get("ltm_margin")
+        return tr("at.pr.recent", x=F.p1(lm, 2) if F.ok(lm) else "—"), False
     if f == "scenario_width":
         return "—", False
     if f == "sotp_discount":
@@ -502,6 +506,9 @@ def _auto_tip(c: nav.Ctx, f: str) -> str:
         if f == "g_start":
             return tr("at.auto.g", a=F.p1(h["own_cagr"], 2), b=F.p1(h["peer_growth"], 2), c=F.p1(h["cagr"], 2))
         return tr("at.auto.m", a=F.p1(h["m0"], 2), b=F.p1(h["margin"], 2), c=F.p1(h["peer_margin"], 2))
+    if f == "recent_weight":
+        cfg = c.o.ctx.base_cfg
+        return tr("at.auto.w", y0=int(cfg["meta"]["ltm"]["year"]), y1=int(cfg["params"]["fade_to_terminal_by"]))
     return ""
 
 

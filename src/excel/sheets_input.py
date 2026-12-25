@@ -986,7 +986,7 @@ def inputs(c: Ctx):
         ovr = d.get("overrides") or {}  # P7-C1 workbench: confirmed values the calculation sheets read
         src_wb = f"평가 세션 {(d.get('workbench') or {}).get('session_id', '')} v{(d.get('workbench') or {}).get('version', '')}"
         for key, lab, kind, unit, nm in (
-            ("normal_margin", "사람 확정값: 출발 정상 영업이익률", "pct", "%", "M0Override"),
+            ("normal_margin", "사람 확정값: 정상 영업이익률", "pct", "%", "M0Override"),
             ("g_start", "사람 확정값: 출발 성장률", "pct", "%", "G0Override"),
             ("beta_u", "사람 확정값: βu", "beta", "", "BetaOverride"),
             ("de", "사람 확정값: 목표 D/E", "ratio", "배", "DeOverride"),
@@ -998,6 +998,7 @@ def inputs(c: Ctx):
             ("capex_ratio", "사람 확정값: CAPEX ÷ 매출", "pct", "%", "CapexRatioOverride"),
             ("conv_share", "사람 확정값: 피어 쪽 이익률 수렴 비율", "pct", "", "ConvShareOverride"),
             ("conv_end", "사람 확정값: 이익률 수렴 도달 연도", "year", "연도", "ConvEndOverride"),
+            ("recent_weight", "사람 확정값: 최근 실적 반영 비율", "pct", "", "RecentWeightOverride"),  # KVI2 R6-2c3
             ("ronic", "사람 확정값: 영구 구간 RONIC", "pct", "%", "RonicOverride"),
         ):
             if ovr.get(key) is not None:
@@ -1107,6 +1108,25 @@ def inputs(c: Ctx):
             )
             w.item("v2_lo", "v2 출발 성장률 하한", v["clip"][0], "pct", "", src2, "", "⚠️", "", name="ClipLo")
             w.item("v2_hi", "v2 출발 성장률 상한", v["clip"][1], "pct", "", src2, "", "⚠️", "", name="ClipHi")
+            rc = d.get("recent")
+            if rc:  # KVI2 R6-2c3: the numbers of the draft cell forecast.recent_results (source config/p7x2b.yaml)
+                src3 = "config/p7x2b.yaml params.recent_results"
+                note = "기준 연도 남은 기간 매출 = (직전 회계연도 − 전년 상반기) × (1 + (출발 성장률 + 상반기 증가율) ÷ 2)"
+                w.item("rc_lo", "상반기 매출 증가율 하한", rc["clip"][0], "pct", "", src3, "", "⚠️", note, name="RecentClipLo")
+                w.item("rc_hi", "상반기 매출 증가율 상한", rc["clip"][1], "pct", "", src3, "", "⚠️", "", name="RecentClipHi")
+                if v.get("recent_weight") is not None:  # rule B: not on the loss path, not without an LTM revenue
+                    w.item(
+                        "rc_w",
+                        "최근 실적 반영 비율(첫 추정기간)",
+                        v.get("recent_weight_auto", v["recent_weight"]),
+                        "pct",
+                        "",
+                        src3,
+                        "",
+                        "⚠️",
+                        "최근 12개월 영업이익률과 정상 영업이익률의 차이 가운데 반영하는 몫. 해마다 같은 폭으로 줄여 성장률 도달 연도에 0",
+                        name="RecentWeight",
+                    )
 
     w.sec("8. 구조 판단 규칙 (config/valuation_rules.yaml structure)")
     sr = d["structure_rules"]
@@ -1470,9 +1490,9 @@ def _shift_table(c: Ctx, s, r):
     _hdr(s, r + 1, ["항목"] + [labels[k] for k in keys] + ["", "출처·근거"])
     c.range_name("ScenNames", "Inputs", a1(r + 1, 1), a1(r + 1, len(keys)))
     rows = {}
-    for i, (pk, lab) in enumerate(
-        (("growth_shift", "출발 성장률 이동(g_2026 = 5년 CAGR + 이동)"), ("margin_shift", "정상 이익률 이동"))
-    ):
+    # KVI2 R6-2c3: with the recent results in the forecast the base year's growth is no longer start growth + shift
+    g_lab = "출발 성장률 이동(출발 성장률에 더함)" if d.get("recent") else "출발 성장률 이동(g_2026 = 5년 CAGR + 이동)"
+    for i, (pk, lab) in enumerate(((("growth_shift", g_lab)), ("margin_shift", "정상 이익률 이동"))):
         rr = r + 2 + i
         s.text(rr, 0, lab)
         for j, k in enumerate(keys):

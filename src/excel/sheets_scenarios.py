@@ -133,7 +133,14 @@ def scenarios(c: Ctx):
             "subtitle",
         )
         items = [
-            ("출발 성장률 g_2026(2030년까지 g로 체감, 탐색 −30%~+60%)", rv["g_start"], "pct1"),
+            (
+                # KVI2 R6-2c3: the start growth is not the base year's growth any more (the rest of that year has its own rule)
+                "출발 성장률(2030년까지 g로 체감, 탐색 −30%~+60%)"
+                if c.d.get("recent")
+                else "출발 성장률 g_2026(2030년까지 g로 체감, 탐색 −30%~+60%)",
+                rv["g_start"],
+                "pct1",
+            ),
             ("보조: 같은 경로·이익률에서의 WACC", rv["wacc"], "pct"),
             ("보조: 기본 성장·WACC에서 필요한 정상 이익률", rv["margin"], "pct"),
         ]

@@ -683,7 +683,36 @@ def v2_inputs(c: Company, con) -> dict:
         "peers": pm_all,
         "m0_auto": m0,
     }
+    rr = recent_rules(c.cfg)
+    if rr and start != "ltm":  # KVI2 R6-2c3 rule B: not on the loss path (it starts from the LTM margin already)
+        lr = ltm(c, "revenue")
+        if lr > 0:  # no LTM revenue -> nothing is added, and the weight is not offered to a person either
+            v["ltm_margin"] = ltm(c, "operating_income") / lr
+            v["recent_weight"] = float(rr["margin_weight"])
     return v2_apply(v, overrides_of(c.cfg))
+
+
+def recent_rules(cfg: dict) -> dict | None:
+    """KVI2 R6-2c3: the draft cell forecast.recent_results ({revenue, clip, margin_weight}; numbers copied from config/p7x2b.yaml
+    params.recent_results when the draft is made). None = the forecast is computed exactly as before - RF / JW and drafts made before
+    v2.16.0 have no cell."""
+    return (cfg.get("forecast") or {}).get("recent_results") or None
+
+
+def recent_weight_at(weight: float, year: int, Y: int, end: int) -> float:
+    """Rule B's weight of a forecast year: weight x max(0, 1 − (year − Y) ÷ (end − Y)). With weight 0.8, Y = 2026 and end = 2030:
+    rest of 2026 0.8 · 2027 0.6 · 2028 0.4 · 2029 0.2 · 2030 on 0."""
+    return weight * max(0.0, 1.0 - (year - Y) / (end - Y))
+
+
+def remaining_revenue(fy: float, prev_p: float, cur_p: float, g0: float, clip: list) -> dict | None:
+    """Rule A: revenue of the rest of the base year = (FY − prior-year P) x (1 + (g0 + y) ÷ 2), y = current P ÷ prior-year P − 1 cut to
+    `clip`. None when one of the three bases is 0 or below (the caller keeps FY x (1 + g0) − current P)."""
+    if not (prev_p > 0 and fy - prev_p > 0 and cur_p > 0):
+        return None
+    y_raw = cur_p / prev_p - 1
+    y = float(min(max(y_raw, clip[0]), clip[1]))
+    return {"rest": (fy - prev_p) * (1 + (g0 + y) / 2), "y": y, "y_raw": y_raw, "base": fy - prev_p}
 
 
 def overrides_of(cfg: dict) -> dict:
@@ -704,6 +733,9 @@ def v2_apply(v: dict, ov: dict) -> dict:
         v["conv_share"] = float(ov["conv_share"])
     if ov.get("conv_end") is not None:  # P7-X2b: confirmed year the margin path reaches its end value
         v["conv_end"] = int(ov["conv_end"])
+    if ov.get("recent_weight") is not None and v.get("recent_weight") is not None:  # KVI2 R6-2c3: rule B's 0.8 set by a person
+        v["recent_weight_auto"] = v.get("recent_weight_auto", v["recent_weight"])
+        v["recent_weight"] = float(ov["recent_weight"])
     if v.get("peer_margin") is not None:
         v["conv_amt"] = v["conv_share"] * (v["peer_margin"] - v["m0"])
     if ov.get("g_start") is not None:
@@ -933,19 +965,35 @@ def hist_roic(c: Company, h: dict) -> float:
 def forecast(
     c: Company, h: dict, growth_shift: float = 0.0, margin_shift: float = 0.0, g_start_override: float | None = None
 ) -> pd.DataFrame:
-    """Explicit forecast: revenue growth fading to g, margins, D&A, CAPEX and ΔNWC by year."""
+    """Explicit forecast: revenue growth fading to g, margins, D&A, CAPEX and ΔNWC by year.
+
+    KVI2 R6-2c3 (a draft with the cell forecast.recent_results on the v2 path; config/r6_2.yaml r6_2c3.rules):
+      A  the rest of the base year = (FY − prior-year P) x (1 + (g0 + y) ÷ 2), y = the clipped growth of the current P over the prior-year P
+         (remaining_revenue). Year-Y revenue = current P actual + the rest, so the first row's growth is year-Y revenue ÷ FY − 1 and no
+         longer g0. A scenario's growth shift and the reverse DCF move g0 only (y is an actual).
+      B  margin of a year = the path below + w x (LTM margin − normal margin m0), w falling from the cell's weight to 0 at
+         params.fade_to_terminal_by (recent_weight_at). From that year on the path, the fade and the terminal margin are as before; a
+         scenario's margin shift stays parallel (the LTM − m0 gap is taken without it).
+    The older alternative 「기본 경로 v1」 (c.v2 = None: 3-year average margin, revenue CAGR) keeps the earlier formula: it is shown as what
+    the plain historical averages give, so recent results are not mixed into it."""
     gT = c.cfg["forecast"]["human"]["g_terminal"]
     v2 = c.v2
     base_g = v2["g0"] if v2 else h["cagr"]
     g0 = (base_g + growth_shift) if g_start_override is None else g_start_override
     Y, years = c.Y, explicit_years(c)
-    gp = growth_path(g0, gT, Y, c.cfg["params"]["fade_to_terminal_by"], [Y] + years)
+    fade_to = c.cfg["params"]["fade_to_terminal_by"]
+    gp = growth_path(g0, gT, Y, fade_to, [Y] + years)
     m = (v2["m0"] if v2 else h["margin"]) + margin_shift
     conv = v2["conv_amt"] if v2 else 0.0  # P7-B2b v2: margin converges toward the peer median by 2032
-    rev_fy = {Y: val(c, "revenue", c.FY) * (1 + gp[Y])}
+    h1_rev, h1_op = val(c, "revenue", Y, c.P), val(c, "operating_income", Y, c.P)
+    rr = recent_rules(c.cfg) if v2 else None
+    rest = remaining_revenue(val(c, "revenue", c.FY), val(c, "revenue", c.FY, c.P), h1_rev, g0, rr["clip"]) if rr else None
+    rev_fy = {Y: h1_rev + rest["rest"] if rest else val(c, "revenue", c.FY) * (1 + gp[Y])}
+    g_first = rev_fy[Y] / val(c, "revenue", c.FY) - 1 if rest else gp[Y]  # the first row's growth: year-Y revenue ÷ FY − 1
     for y in years:
         rev_fy[y] = rev_fy[y - 1] * (1 + gp[y])
-    h1_rev, h1_op = val(c, "revenue", Y, c.P), val(c, "operating_income", Y, c.P)
+    wt = v2.get("recent_weight") if rr else None  # rule B: None on the loss path, without an LTM revenue, without the cell
+    gap = (v2["ltm_margin"] - v2["m0"]) if wt is not None else 0.0
     nwc0 = val(c, "receivables", Y, c.P) + val(c, "inventories", Y, c.P) - val(c, "trade_payables", Y, c.P)
 
     def nwc(y):
@@ -957,7 +1005,10 @@ def forecast(
     first_start = date.fromordinal(date.fromisoformat(c.cfg["meta"]["bs_date"]).toordinal() + 1)
     for lab, y, start in [(c.first, Y, first_start)] + [(str(y), y, date(y, 1, 1)) for y in years]:
         rev = rev_fy[Y] - h1_rev if lab == c.first else rev_fy[y]
-        ebit = rev * (margin_path(m, conv, y, Y, v2.get("conv_end")) if v2 else m)
+        my = margin_path(m, conv, y, Y, v2.get("conv_end")) if v2 else m
+        if wt is not None:
+            my += recent_weight_at(wt, y, Y, fade_to) * gap
+        ebit = rev * my
         cur = nwc(y)
         rows.append(
             {
@@ -966,7 +1017,7 @@ def forecast(
                 "start": start,
                 "end": date(y, 12, 31),
                 "revenue": rev,
-                "growth": gp[y],
+                "growth": g_first if lab == c.first else gp[y],
                 "ebit": ebit,
                 "fy_ebit": h1_op + ebit if lab == c.first else ebit,
                 "dna": rev * h["dna_ratio"],
@@ -978,6 +1029,15 @@ def forecast(
         prev = cur
     t = pd.DataFrame(rows)
     t.attrs.update({"g_start": g0, "margin": m, "margin_end": m + conv, "rev_fy": rev_fy, "gT": gT})
+    if rr:  # KVI2 R6-2c3: one source for the screens, the Excel check and the report (None = that rule did not apply)
+        t.attrs["recent"] = {
+            "revenue": None if not rest else {**rest, "prev_p": val(c, "revenue", c.FY, c.P), "g_first": g_first, "clip": list(rr["clip"])},
+            "margin": None
+            if wt is None
+            else {"ltm": v2["ltm_margin"], "m0": v2["m0"], "weight": wt, "end": int(fade_to)},
+        }
+        r0 = rows[0]["revenue"]
+        t.attrs["recent"]["first_margin"] = rows[0]["ebit"] / r0 if r0 else None  # the margin the first period really uses
     if v2 and v2.get("conv_end") is not None:  # P7-X2b: a path that ends after the explicit period goes on in the fade
         t.attrs.update({"m_start": m, "conv": conv, "conv_end": int(v2["conv_end"])})
     return t
