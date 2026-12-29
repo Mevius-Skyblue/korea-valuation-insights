@@ -280,7 +280,9 @@ def run(cfg_path: str = "config/valuation_rf.yaml", path: Path | None = None, d:
         other.append(("순차입금(백만원)", m.value(base, "NetDebt"), e["net_debt"]))
         other.append(("Kd(세전, 공통 규칙)", m.value(base, "Kd_Pre"), e["kd"]))
         other.append(("목표 D/E(자체 평균)", m.value(base, "DE_Target"), e["de_own"]))
-        other.append(("RONIC 상한(과거 3년 ROIC)", m.value(base, "RonicCap"), e["ronic_cap"]))
+        from src.excel.sheets_layout import ronic_wacc  # KVI2 R6-2c4a2 rule A: the past ROIC is a reference, not a cap
+
+        other.append(("과거 3년 ROIC(참고)" if ronic_wacc(d) else "RONIC 상한(과거 3년 ROIC)", m.value(base, "RonicCap"), e["ronic_cap"]))
     other.append(("βu 중앙값", m.value(base, "BetaU"), e["beta_u"]))
     cv = c.layout["conv_cells"]
     other.append(("수렴 시험 C3 기본 DCF 주당", m.value(base, cv["live"][0]["ps"]), e["convergence"]["c3"]["per_share"]))

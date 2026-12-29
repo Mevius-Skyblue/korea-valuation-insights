@@ -1010,7 +1010,13 @@ def checks(c: Ctx):
         "표시만(경로 불변)",
     )
     dv = c.layout["dcf_vals"]
-    add("RONIC 계산값 사용(대체 없음)", f'=IF(DCF!$C${dv["flag"] + 1}="계산값 사용","OK","WARN")', "=RONIC", "", "warn")
+    from src.excel.sheets_layout import RONIC_IS_WACC, ronic_wacc
+
+    if ronic_wacc(d):  # KVI2 R6-2c4a2 rule A: the default is the WACC - a warning only when another value is in use
+        # the name reads right with either state in front of it (the report lists 「주의: <name>」 for a confirmed value)
+        add("RONIC 기본값(= WACC) 사용 여부", f'=IF(DCF!$C${dv["flag"] + 1}="{RONIC_IS_WACC}","OK","WARN")', "=RONIC", "=WACC", "warn")
+    else:
+        add("RONIC 계산값 사용(대체 없음)", f'=IF(DCF!$C${dv["flag"] + 1}="계산값 사용","OK","WARN")', "=RONIC", "", "warn")
     if not d["premium"].get("withheld"):
         add(
             "블록 프리미엄 적용 표본 수 ≥ 10",

@@ -76,6 +76,16 @@ def is_draft(cfg: dict) -> bool:
     return "draft_meta" in cfg
 
 
+RONIC_IS_WACC = "기본 = WACC"  # the reason text of rule A below (shown where the reason of the RONIC is shown)
+
+
+def ronic_is_wacc(cfg: dict) -> bool:
+    """KVI2 R6-2c4a2 rule A: an automatic draft's return on new investment = the WACC (see associates.ronic_is_wacc)."""
+    from src.valuation.associates import ronic_is_wacc as f
+
+    return f(cfg)
+
+
 # ---------------------------------------------------------------- pure pieces (unit-tested)
 
 
@@ -1078,8 +1088,16 @@ def dcf_value(
     r_calc = (n32 - n26) / reinv if reinv else float("nan")
     if ronic_override is None and overrides_of(c.cfg).get("ronic") is not None:  # P7-X2b workbench: RONIC set by a person
         ronic_override = float(overrides_of(c.cfg)["ronic"])
-    floor = is_draft(c.cfg) and bool(_x2b()["ronic_floor"])  # P7-X2b: WACC floor after the cap (auto drafts)
-    R, why = bounded_ronic(r_calc, reinv, w, roic_cap, floor) if ronic_override is None else (ronic_override, "지정")
+    if ronic_override is not None:
+        R, why = ronic_override, "지정"
+    elif ronic_is_wacc(c.cfg):
+        # KVI2 R6-2c4a2 rule A (automatic drafts, config/p7x2b.yaml params.ronic_default): R = the WACC of THIS call, whatever
+        # the sign of the reinvestment, r_calc or the past ROIC - so a sensitivity cell, a scenario, a size-premium column or
+        # the reverse DCF that moves w moves R with it. r_calc and the past ROIC stay in the result as reference values
+        R, why = w, RONIC_IS_WACC
+    else:
+        floor = is_draft(c.cfg) and bool(_x2b()["ronic_floor"])  # P7-X2b: WACC floor after the cap (auto drafts)
+        R, why = bounded_ronic(r_calc, reinv, w, roic_cap, floor)
     periods = [
         Period(
             col["label"][i],
@@ -1311,7 +1329,10 @@ def actual_rate(cfg: dict) -> float | None:
 
 def kd_for(c: Company, version: str) -> tuple[float, str, dict]:
     """C2: actual weighted rate (370efdb rule). C3: common rating-band rule with the Rf floor.
-    P7-B drafts without a rating: kd.method 'implied' = interest expense ÷ average debt (kd.actual), floored at Rf."""
+    P7-B drafts without a rating: kd.method 'implied' = interest expense ÷ average debt (kd.actual), floored at Rf.
+    KVI2 R6-2c4a2 rule B (config/p7x2b.yaml params.kd_implied): that rate is kept inside [AA− 3-year, BBB− 3-year] instead -
+    the range the rating-band rule already uses for rated companies. A Kd a person confirmed never comes through here
+    (recalc and the Excel sheet read the confirmed value first), so it gets neither the floor nor the cap."""
     act = actual_rate(c.cfg)
     rf = c.rates[rf_code(c.led)]
     if version == "c2":
@@ -1319,7 +1340,19 @@ def kd_for(c: Company, version: str) -> tuple[float, str, dict]:
             return c.rates["CB3Y_BBBm"], "실제 차입 없음 → BBB- 3년", {}
         return act, f"실제 가중 약정이자율 {act:.3%}", {}
     if c.cfg["kd"].get("method") == "implied" and act is not None:
+        from src.valuation.associates import kd_implied_bounds
         from src.valuation.common_rules import load_common
+
+        b = kd_implied_bounds() if is_draft(c.cfg) else None
+        if b is not None:
+            lo, hi = c.rates[b["floor"]], c.rates[b["cap"]]
+            kd = min(max(act, lo), hi)
+            lab = f"이자비용 ÷ 평균 차입금 {act:.3%}"
+            if act < lo:
+                lab += f" → {b['floor_name']} 하한 {lo:.3%}"
+            elif act > hi:
+                lab += f" → {b['cap_name']} 상한 {hi:.3%}"
+            return kd, lab, {"BBB- 3년": c.rates["CB3Y_BBBm"]}
 
         # P7-X2b: the floor rule is read from config/valuation_rules.yaml common_rules.kd.floor ('rf'), not assumed
         kd = max(act, rf) if load_common()["kd"]["floor"] == "rf" else act

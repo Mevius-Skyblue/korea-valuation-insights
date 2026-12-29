@@ -24,8 +24,10 @@ import numpy as np
 
 from src import yamlio
 from src.collect.core import ROOT
+from src.valuation.associates import ronic_is_wacc
 
 CFG = ROOT / "config" / "p7b2.yaml"
+ROIC_CAP_WORD = "(RONIC 상한)"  # the words of config/p7b2.yaml anomalies.roic_below_wacc that rule A of R6-2c4a2 takes out
 EOK = 1e8
 LIGHTS = ["초록", "노랑", "빨강"]
 
@@ -495,6 +497,8 @@ def mechanical(c, h, cap, srps, w_base, bu0, de_own, kd, br, multiples, sel, p3,
     flag("margin_volatility", np.isfinite(msd) and msd > 2 * width, msd)
     flag("growth_volatility", np.isfinite(gsd) and gsd > 2 * width, gsd)
     flag("roic_below_wacc", cap < w0, cap - w0)
+    if ronic_is_wacc(c.cfg):  # KVI2 R6-2c4a2 rule A: the past ROIC is no longer a cap - same condition and value, the name only
+        flags[-1]["text"] = flags[-1]["text"].replace(ROIC_CAP_WORD, "")
     ts = v0["tv_share"]
     flag("terminal_heavy", ts is not None and (ts > 0.75 or ts < 0), ts)
     big = max((abs(comp[k]) for k in ("cash_like", "non_operating", "debt", "nci")), default=0.0)
@@ -1086,25 +1090,29 @@ def x2b_impacts(c, h, cap, s0, w0, bu0, de_own, kd, tb, ps0, eq, shares, br, pin
                 "cands": [{"label": lab, "field": "assoc_discount", "value": dd} for dd, _, lab in alts],
             }
         out["assoc_market"] = {"diff": -ab["add"] * EOK / shares, "alt": "상장 관계기업을 장부가로 둠(시가 반영 안 함)"}
-    # RONIC floor: the historical-ROIC cap below WACC (the value before the P7-X2b rule)
+    # KVI2 R6-2c4a2 rule A: the default is the WACC, the past 3-year ROIC is the one candidate (above or below it)
+    if ronic_is_wacc(c.cfg):
+        ronic_candidate(w0, cap, ps0, ps_at, v0, out, oor)
+    # Before that rule (no params.ronic_default cell): the historical-ROIC cap below WACC (the value before the P7-X2b rule)
     # X2b-F4: only a positive historical ROIC is an alternative (RONIC <= 0 has no meaning in FCF = NOPAT x (1 − g / RONIC))
-    if (
+    elif (
         np.isfinite(cap)
         and 0 < cap < w0
         and str(v0.get("ronic_why", "")).startswith("과거 ROIC")
         and not in_range("ronic", float(cap))
     ):
         oor["ronic"] = [("ronic", float(cap))]
+        out["_item"] = {"ronic": RONIC_ITEM_FLOOR}
     elif np.isfinite(cap) and 0 < cap < w0 and str(v0.get("ronic_why", "")).startswith("과거 ROIC"):
         x = ps_at(ronic=float(cap))
         if x is not None:
+            out["_item"] = {"ronic": RONIC_ITEM_FLOOR}
             out["ronic"] = {
                 "diff": x - ps0,
                 "alt": f"RONIC = 과거 3년 ROIC {cap:.2%}(규칙 전 값, 기본 = WACC {w0:.2%})",
                 "cands": [{"label": f"RONIC 과거 3년 ROIC {cap:.2%}", "field": "ronic", "value": float(cap)}],
             }
     capex_check_candidates(c, h, ps0, ps_at, out, oor)  # KVI2 R6-2c2b-2b2 item 3: after every other CAPEX candidate is there
-    ronic_edge_candidates(c, tb, w0, cap, ps0, ps_at, v0, out, oor)  # item 5
     tax_boundary_candidate(c, h, tb, s0, bu0, de_own, kd, ps0, out)  # item 7
     oor = {k: v for k, v in oor.items() if k not in out}
     if oor:
@@ -1269,43 +1277,38 @@ def capex_check_candidates(c, h: dict, ps0: float, ps_at, out: dict, oor: dict, 
     out["capex_ratio"] = {"diff": far[1], "alt": far[2], "cands": [cd for cd, _, _ in alts], "detail": cs["detail"]}
 
 
-RONIC_EDGE = "재투자 규모가 조금만 달라져도 WACC와 과거 3년 투자수익률 사이에서 값이 바뀌는 회사입니다"
+# KVI2 R6-2c4a2: shown only when the past ROIC is above the WACC (the candidate then raises the value and needs a reason)
+RONIC_ABOVE = (
+    "기본은 신규투자수익률을 가중평균자본비용과 같게 둡니다(성장이 가치를 더하지도 덜지도 않음). "
+    "이 회사의 과거 3년 투하자본수익률(ROIC)은 그보다 높습니다. "
+    "그 수익률이 계속 이어진다고 볼 근거(특허 · 인허가 · 진입장벽 등)가 있을 때 고릅니다"
+)
 
 
-def ronic_edge_candidates(c, tb, w0: float, cap: float, ps0: float, ps_at, v0: dict, out: dict, oor: dict) -> None:
-    """Item 5: the two places where the RONIC rule jumps between the WACC and the past 3-year ROIC.
-      ronic_cap   the RONIC sits on its cap (past ROIC > WACC)          -> candidate: the WACC
-      ronic_zero  reinvestment of the forecast period <= 0 -> the WACC, while the past ROIC is above it -> candidate: that ROIC
-    Never next to the existing item 'ronic' (past ROIC < WACC: neither condition can hold) nor when a person set the RONIC
-    (the reason is then 「지정」)."""
-    why = str(v0.get("ronic_why") or "")
-    if not np.isfinite(cap) or cap <= w0:
+def ronic_candidate(w0: float, cap: float, ps0: float, ps_at, v0: dict, out: dict, oor: dict) -> None:
+    """KVI2 R6-2c4a2 rule A: the one RONIC item (key 'ronic') of an automatic draft whose default is the WACC.
+    Made when the past 3-year ROIC (cap) is finite, above 0 and not the WACC - above or below it; the candidate is that ROIC.
+      past ROIC above the screen's range (100%)   -> no candidate, 「범위 밖」 (oor), as the other range checks
+      |impact| below 1 won                         -> no item
+      a person set the RONIC (reason 「지정」)      -> no item
+    The reason sentence RONIC_ABOVE goes with a past ROIC above the WACC only (below it the item has none, as before)."""
+    if str(v0.get("ronic_why") or "") == "지정" or not np.isfinite(cap) or cap <= 0 or abs(cap - w0) < 1e-12:
         return
-    if " > 상한(" in why:
-        x = ps_at(ronic=float(w0))
-        if x is not None:
-            out["ronic_cap"] = {
-                "diff": x - ps0,
-                "alt": f"RONIC = WACC {w0:.2%}(기본 = 과거 3년 ROIC {cap:.2%})",
-                "cands": [{"label": f"RONIC을 WACC로 {w0:.2%}", "field": "ronic", "value": float(w0)}],
-                "detail": RONIC_EDGE,
-            }
-        return
-    reinv = float((tb["capex"] - tb["dna"] + tb["dnwc"]).iloc[1:].sum())  # the explicit years, as dcf_value
-    if not why.startswith("재투자") or reinv > 0:
-        return
+    why = RONIC_ABOVE if cap > w0 else None
     if not in_range("ronic", float(cap)):
-        oor["ronic_zero"] = [("ronic", float(cap))]
-        out.setdefault("_why", {})["ronic_zero"] = RONIC_EDGE
+        oor["ronic"] = [("ronic", float(cap))]
+        if why:
+            out.setdefault("_why", {})["ronic"] = why
         return
     x = ps_at(ronic=float(cap))
-    if x is not None:
-        out["ronic_zero"] = {
-            "diff": x - ps0,
-            "alt": f"RONIC = 과거 3년 ROIC {cap:.2%}(기본 = WACC {w0:.2%})",
-            "cands": [{"label": f"RONIC 과거 3년 ROIC {cap:.2%}", "field": "ronic", "value": float(cap)}],
-            "detail": RONIC_EDGE,
-        }
+    if x is None or abs(x - ps0) < 1:
+        return
+    out["ronic"] = {
+        "diff": x - ps0,
+        "alt": f"RONIC = 과거 3년 ROIC {cap:.2%}(기본 = WACC {w0:.2%})",
+        "cands": [{"label": f"RONIC 과거 3년 ROIC {cap:.2%}", "field": "ronic", "value": float(cap)}],
+        **({"detail": why} if why else {}),
+    }
 
 
 def boundary_rates(ebit: float, rate: float, brackets: list[dict], band: float) -> float | None:
@@ -2010,13 +2013,13 @@ AUTO = [
     ("recent_weight", "이익률 수렴", "최근 실적 반영 비율"),  # KVI2 R6-2c3
     ("assoc_discount", "상장 관계기업", "상장 관계기업 지분 할인"),
     ("assoc_market", "상장 관계기업", "상장 관계기업 시가 반영"),
-    ("ronic", "RONIC", "영구 구간 RONIC(하한 WACC)"),
+    # KVI2 R6-2c4a2 rule A: one RONIC item (the default is the WACC). The earlier rule names it RONIC_ITEM_FLOOR ('_item')
+    ("ronic", "RONIC", "영구 구간 RONIC(기본 WACC)"),
     # KVI2 R6-2c2b-2b2 (config/p7x2b.yaml params.judgement_checks)
-    ("ronic_cap", "RONIC", "영구 구간 RONIC(상한 과거 3년 ROIC)"),
-    ("ronic_zero", "RONIC", "영구 구간 RONIC(재투자 0 이하)"),
     ("tax_boundary", "세율", "법인세율 구간 경계"),
 ]
 AUTO_DETAIL = "자동 진단(config/p7b2.yaml ranking)"
+RONIC_ITEM_FLOOR = "영구 구간 RONIC(하한 WACC)"  # the item's name under the rule before R6-2c4a2 (cap below the WACC floor)
 
 
 def rank_review(
@@ -2056,6 +2059,7 @@ def rank_review(
                 used.add((k_, None))
             out_n.append({**x, "impact": None, "alternative": txt})
     for k, cat, item in AUTO:
+        item = (impacts.get("_item") or {}).get(k, item)  # noqa: PLW2901 - a rule may name its item (R6-2c4a2: the earlier RONIC rule)
         if k not in impacts and k in (oor or {}) and (k, None) not in used:
             used.add((k, None))
             out_n.append(

@@ -294,6 +294,15 @@ EXACT = {
     # KVI2 R6-2c2b-2b2 items 3 · 5 · 6 · 7: the new judgement items
     "되풀이되는 투자인지, 감가상각비가 덜 읽혔는지 확인합니다":
         "Check whether this investment recurs and whether D&A was under-read from the filing",
+    # KVI2 R6-2c4a2 rule A: one RONIC item (the three older names below stay for old sessions and files)
+    "영구 구간 RONIC(기본 WACC)": "Terminal-period RONIC (default: WACC)",
+    "기본은 신규투자수익률을 가중평균자본비용과 같게 둡니다(성장이 가치를 더하지도 덜지도 않음). "
+    "이 회사의 과거 3년 투하자본수익률(ROIC)은 그보다 높습니다. "
+    "그 수익률이 계속 이어진다고 볼 근거(특허 · 인허가 · 진입장벽 등)가 있을 때 고릅니다":
+        "By default the return on new investment equals the WACC (growth neither adds nor removes value). This company's "
+        "past 3-year ROIC is higher. Choose it only with grounds that such returns will last (patents, licences, entry "
+        "barriers and the like)",
+    "기본 = WACC": "Default = WACC",
     "영구 구간 RONIC(상한 과거 3년 ROIC)": "Terminal-period RONIC (cap: past 3-year ROIC)",
     "영구 구간 RONIC(재투자 0 이하)": "Terminal-period RONIC (reinvestment ≤ 0)",
     "재투자 규모가 조금만 달라져도 WACC와 과거 3년 투자수익률 사이에서 값이 바뀌는 회사입니다":
@@ -390,6 +399,7 @@ EXACT = {
     "확인만": "check only",
     "확인": "check",
     "하한 Rf": "floor Rf",
+    "하한 AA- 3년 · 상한 BBB- 3년": "floor AA- 3-year · cap BBB- 3-year",  # KVI2 R6-2c4a2 rule B
     "신용평가 등급·약정이자율(차입금 주석) 확인": "Check the credit rating and the contract interest rates (borrowings note)",
     "평가 목적에 맞는 할인을 사람이 정함": "a person sets the discount that fits the purpose of the valuation",
     "장부가(취득원가 기준일 수 있음)": "Book value (may be at cost)",
@@ -456,6 +466,7 @@ EXACT = {
     "데이터 확인 필요": "Data check needed",
     "데이터 확인 필요(계산값 표시 안 함)": "Data check needed (value not shown)",
     "과거 3년 ROIC(RONIC 상한) < 기본 WACC": "Past 3-year ROIC (RONIC cap) < base WACC",
+    "과거 3년 ROIC < 기본 WACC": "Past 3-year ROIC < base WACC",  # KVI2 R6-2c4a2 rule A: no longer a cap
     "시나리오 × SRP 9칸 중 주당 < 0인 칸이 있음": "A negative value per share in the 9 scenario × SRP cells",
     # rules
     "growth_shift는 출발 성장률에만, margin_shift는 정상 이익률 전체에. g는 세 시나리오 같음":
@@ -873,6 +884,13 @@ F("{a:name} 제외", "excluding {a}")
 F("계산값 {a:n}% > 상한(과거 ROIC {b:n}%)", "Computed {a}% > cap (past ROIC {b}%)")
 F("SOTP 경로", "SOTP path")
 F("SOTP 경로(비지배지분/주식가치 {a:n}% ≥ {b:n}%)", "SOTP path (NCI / equity value {a}% ≥ {b}%)")
+# KVI2 R6-2c4a2 (decision D11): the public snapshot keeps the rule's threshold only (scripts/build_public_snapshots
+# struct_ratio_mask: 「N% 이상 · 미만 · 초과 · 이하」, or 「(공개 비표시)」 when the text carried no threshold)
+for _ko, _en in (("이상", "at or above"), ("미만", "below"), ("초과", "above"), ("이하", "at or below")):
+    F(f"비지배지분/주식가치 {{a:n}}% {_ko}", f"NCI / equity value {_en} {{a}}%")
+    F(f"SOTP 경로(비지배지분/주식가치 {{a:n}}% {_ko})", f"SOTP path (NCI / equity value {_en} {{a}}%)")
+F("비지배지분/주식가치 (공개 비표시)", "NCI / equity value: hidden in the public version")
+F("SOTP 경로(비지배지분/주식가치 (공개 비표시))", "SOTP path (NCI / equity value: hidden in the public version)")
 F("SOTP 경로 ({a:t})", "SOTP path ({a})")
 F("SOTP(모회사 사업 가치 + 상장 종속회사 지분 시가 + 비상장 지분 장부)",
   "SOTP (parent business value + listed subsidiaries at market + unlisted stakes at book)")
@@ -919,6 +937,16 @@ F("상장 관계기업(지분 {a:n}% 이상, 연결 범위 밖, 직접 보유) =
   "parent equity of the associate; separate: book value in the investment table)")
 F("±{a:n}%p 기본값", "±{a}pp default")
 F("등급 미확인 → 이자비용 ÷ 평균 차입금(하한 Rf)", "No rating found → interest expense ÷ average debt (floor Rf)")
+# KVI2 R6-2c4a2 rule B: the draft's describing cells and the Kd basis texts with the AA− floor and the BBB− cap
+F("등급 미확인 → 이자비용 ÷ 평균 차입금(하한 {g:w} {n:n}년 · 상한 {h:w} {m:n}년)",
+  "No rating found → interest expense ÷ average debt (floor {g} {n}-year · cap {h} {m}-year)")
+F("implied: 이자비용({y:y}, 재무 기준 fs_div; 없으면 이자의 지급) ÷ 평균(총차입금 + 리스부채, {p:y} 말·{q:y} 말). "
+  "하한 {g:w} {n:n}년 · 상한 {h:w} {m:n}년. 계산 불가(평균 차입 ≤ {z:n} 또는 이자 없음)면 무등급 공통 규칙({i:w} {k:n}년)",
+  "Implied: interest expense ({y}, statement basis; interest paid if missing) ÷ average (total debt + lease "
+  "liabilities, end {p} · end {q}). Floor {g} {n}-year · cap {h} {m}-year. If not computable (average debt ≤ {z} or no "
+  "interest), the unrated common rule ({i} {k}-year)")
+F("이자비용 ÷ 평균 차입금 {a:n}% → {g:w} {n:n}년 하한 {b:n}%", "Interest expense ÷ average debt {a}% → {g} {n}-year floor {b}%")
+F("이자비용 ÷ 평균 차입금 {a:n}% → {g:w} {n:n}년 상한 {b:n}%", "Interest expense ÷ average debt {a}% → {g} {n}-year cap {b}%")
 F("재무 기준 연결({y:y} {r:w} CFS 응답 기준)", "Consolidated statements ({y} DART response, CFS)")
 F("재무 기준 별도({y:y} {r:w} OFS 응답 기준)", "Separate statements ({y} DART response, OFS)")
 F("계산 불가 → 무등급 공통 규칙({g:w} {n:n}년)", "Not computable → unrated common rule ({g} {n}-year)")

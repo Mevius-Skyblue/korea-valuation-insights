@@ -165,6 +165,12 @@ def guide(c: Ctx):
     s = c.sheet("Guide")
     s.widths({0: 3, 1: 23, 2: 95})  # KVI2 X2 item 10: 「외부평가 의견서 참고값」 fits
     s.text(1, 1, "모델 안내", "title")
+    from src.excel.sheets_layout import kd_bounds
+
+    # KVI2 R6-2c4a2 rule B: a draft without a rating has no Rf floor any more (the two notes below said it had)
+    kb = kd_bounds(c.d)
+    kd_rule = f"등급 미확인 회사는 하한 {kb['floor_name']} · 상한 {kb['cap_name']}" if kb else "등급 · 무위험수익률 하한"
+    rf_reach = "자기자본비용" if kb else "자기자본비용 · 타인자본비용 하한"
     rows = [
         ("시트 지도 — 본 모델", ""),  # KVI2 X2 item 6: the map in the sheet order (context.SHEETS), two groups
         ("Cover", "표지: 평가 대상 · 기준일 · 평가 구조 · 현재 선택 · 평가자 작성란"),
@@ -187,7 +193,7 @@ def guide(c: Ctx):
         (
             "WACC",
             "유사회사 베타(원 β → Blume → Hamada 식 Unlevered Beta → 중앙값) → Levered Beta → 자기자본비용, 타인자본비용 규칙"
-            "(등급 · 무위험수익률 하한), 가중평균자본비용(WACC), R² 경고",
+            f"({kd_rule}), 가중평균자본비용(WACC), R² 경고",
         ),
         (
             "DCF",
@@ -255,8 +261,8 @@ def guide(c: Ctx):
         ),
         (
             "무위험수익률 만기 선택",
-            "Inputs의 「무위험수익률 만기 선택」 칸: 5 = 국고채 5년(기본) / 10 = 국고채 10년. 10이면 모델 전체(자기자본비용 · 타인자본비용 "
-            "하한)가 10년 값으로 바뀌고, Checks의 「무위험수익률 10년」 대조가 Scenarios G-2(앱 계산값(대조용))와 비교합니다. 기본 결과를 "
+            f"Inputs의 「무위험수익률 만기 선택」 칸: 5 = 국고채 5년(기본) / 10 = 국고채 10년. 10이면 모델 전체({rf_reach})"
+            "가 10년 값으로 바뀌고, Checks의 「무위험수익률 10년」 대조가 Scenarios G-2(앱 계산값(대조용))와 비교합니다. 기본 결과를 "
             "바꾸지 않고 보려면 Scenarios G-1 데이터 표를 봅니다.",
         ),
         (

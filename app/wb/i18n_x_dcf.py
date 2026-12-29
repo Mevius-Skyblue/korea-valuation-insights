@@ -163,7 +163,7 @@ KO: dict[str, str] = {
     "dcf.sens.per_share_rel": "원/주 · 기준 대비",
     "dcf.sens.wg_corner": "g \\ WACC",
     "dcf.sens.gm_corner": "성장 \\ 이익률",
-    "dcf.sens.wg_note": "RONIC 하한 = WACC → g 영향 ±{p}%",
+    "dcf.sens.wg_note": "RONIC = WACC → g 영향 ±{p}%",
     "dcf.sens.gm_note": "영업이익률 ±{s}%p ≈ ±{v}원",
     "dcf.sens.click": " · 칸을 누르면 미리보기",
 }
@@ -315,7 +315,7 @@ EN: dict[str, str] = {
     "dcf.sens.per_share_rel": "KRW / share · vs base",
     "dcf.sens.wg_corner": "g \\ WACC",
     "dcf.sens.gm_corner": "growth \\ margin",
-    "dcf.sens.wg_note": "RONIC floor = WACC → effect of g ±{p}%",
+    "dcf.sens.wg_note": "RONIC = WACC → effect of g ±{p}%",
     "dcf.sens.gm_note": "Operating margin ±{s}pp ≈ ±KRW {v}",
     "dcf.sens.click": " · click a cell to preview",
 }

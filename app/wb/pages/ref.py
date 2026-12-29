@@ -361,13 +361,14 @@ GUIDE_START = [
     ),
 ]
 # KVI2 R6-1a: the hold example must be a company the public index holds, and its sentence must quote the company's real
-# reason chips (tests/test_r6_1a.py test_7_*) - DL이앤씨 was the example until 2.5.0, where the D&A fix shows its value
-HOLD_EXAMPLE = "004490"  # 세방전지: 「Peer 비교 불가 · 시장가와 3배 이상 차이」
+# reason chips (tests/test_r6_1a.py test_7_*) - DL이앤씨 was the example until 2.5.0, where the D&A fix shows its value;
+# 세방전지 (004490) until 2.16.1 - KVI2 R6-2c4a2 (return on new investment = WACC) shows its value
+HOLD_EXAMPLE = "011760"  # 현대코퍼레이션: 「Peer 비교 불가 · 시장가와 3배 이상 차이」
 GUIDE_SECS = [
     (
-        "보류 사례: 세방전지",
+        "보류 사례: 현대코퍼레이션",
         [
-            "세방전지는 자동 결과가 「보류」로 나오는 예시입니다. 보류 사유 칩은 「유사회사 비교 불가 · 시장가와 3배 이상 차이」입니다. 유사회사 범위를 해석할 수 없고 DCF 1주당 가치와 시장가의 차이가 3배 이상이라, 기준값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 작성자 환경에서 한 결과이며 예시 주가와 무관합니다.",
+            "현대코퍼레이션은 자동 결과가 「보류」로 나오는 예시입니다. 보류 사유 칩은 「유사회사 비교 불가 · 시장가와 3배 이상 차이」입니다. 유사회사 범위를 해석할 수 없고 DCF 1주당 가치와 시장가의 차이가 3배 이상이라, 기준값 대신 보류와 그 사유를 보여 드립니다. 시장가 판정은 기준일 실제 종가로 작성자 환경에서 한 결과이며 예시 주가와 무관합니다.",
             "보류 화면에는 사유 칩, 원인 분해(가치 구성), 유사회사 선정 기록, 먼저 볼 판단이 나옵니다. 1순위 판단부터 확인하고 고친 뒤 확정하면 그 값이 기준값이 됩니다.",
             "보류는 틀린 숫자를 내는 대신 평가할 수 없다고 알리는 장치입니다. 이 사례는 이 도구의 판정 문제이며 그 회사에 대한 의견이 아닙니다.",
         ],
@@ -437,8 +438,8 @@ GUIDE_START_EN = [
 ]
 GUIDE_SECS_EN = [
     # KVI2 R6-0F: the company's DART English name in display form (app.wb.names), as every English screen
-    ("Hold example: SEBANG GLOBAL BATTERY", [
-        "SEBANG GLOBAL BATTERY is an example of an automatic result on hold. Its reason chip reads “No peer comparison · 3x "
+    ("Hold example: HYUNDAI CORPORATION", [
+        "HYUNDAI CORPORATION is an example of an automatic result on hold. Its reason chip reads “No peer comparison · 3x "
         "from the market price”: the peer range cannot be read and the DCF value per share is more than 3x away from the "
         "market price, so the screen shows Hold and its reasons instead of a representative value. The market check used "
         "the real close of the valuation date in the author's environment, not the example price.",
@@ -552,7 +553,8 @@ METHOD_SECS = [
             "SOTP 경로는 모회사 별도 DCF(배당금수익 제외)에 상장 종속회사 지분 × 종가(할인 기본 0%)와 비상장 지분 장부를 더합니다.",
             "적자 경로는 유사회사 EV/Sales 1~3사분위 범위와 전환 DCF(최근 이익률에서 추정기간 끝, 곧 기준일 다음 6년의 유사회사 이익률로)를 함께 보여 주고 자금 소요를 표시합니다.",
             "상장 관계기업(지분 20% 이상, 연결 밖)은 보유 주식 × 종가(할인 기본 0%)로 더하고 관계기업 장부는 뺍니다. 영업이익 안의 지분법 손익도 뺍니다.",
-            "영구 구간의 새 투자 수익률(RONIC)은 가중평균자본비용(WACC)보다 낮게 두지 않습니다. 과거 수익률이 더 낮으면 그 값은 판단 후보로 보여 드립니다.",
+            "수렴 · 영구 구간의 신규투자수익률(RONIC)은 가중평균자본비용(WACC)과 같게 둡니다(성장이 가치를 더하지도 덜지도 않는 기본 가정). 과거 3년 투하자본수익률이 0보다 크고 그와 다르면 판단 후보로 보여 드립니다.",
+            "신용등급을 확인하지 못한 회사의 타인자본비용은 이자비용 ÷ 평균 차입금이며, AA- 등급 3년 회사채 금리보다 낮게도 BBB- 등급 3년 회사채 금리보다 높게도 두지 않습니다.",
         ],
     ),
     (
@@ -573,7 +575,7 @@ METHOD_SECS = [
         "6. 판단 목록",
         [
             "항목마다 1주당 영향을 계산해 큰 순서로 정렬합니다. 상위 5개가 전체 영향의 대부분을 차지하도록 구성했습니다.",
-            "CAPEX가 감가상각비보다 훨씬 크거나 한 해에 몰린 회사, 신규투자수익률(RONIC)이 상한에 걸렸거나 재투자가 0 이하라 WACC를 쓴 회사(과거 3년 투자수익률이 더 높을 때), 영업가치가 0 이하인데 1주당 가치가 0보다 큰 회사, 법인세율 구간 경계에 가까운 회사에는 확인할 항목이 더 나옵니다. 이 항목들은 1주당 가치와 판정을 바꾸지 않습니다.",
+            "CAPEX가 감가상각비보다 훨씬 크거나 한 해에 몰린 회사, 과거 3년 투하자본수익률이 가중평균자본비용(WACC)과 다른 회사(신규투자수익률의 후보), 영업가치가 0 이하인데 1주당 가치가 0보다 큰 회사, 법인세율 구간 경계에 가까운 회사에는 확인할 항목이 더 나옵니다. 이 항목들은 1주당 가치와 판정을 바꾸지 않습니다.",
             "후보 값(이미 계산한 대안)을 고르면 채택, 직접 입력하면 수정, 자동값이 맞으면 그대로 유지로 기록됩니다. 처리 상태와 전 → 후 1주당이 남습니다.",
         ],
     ),

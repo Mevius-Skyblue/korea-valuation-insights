@@ -30,12 +30,33 @@ def _floor() -> bool:
     return bool(params()["ronic_floor"])
 
 
+def ronic_wacc(d: dict) -> bool:
+    """KVI2 R6-2c4a2 rule A for a model (config/p7x2b.yaml params.ronic_default): an automatic draft's RONIC is the WACC of
+    the column. The same question the engine asks (src.valuation.associates.ronic_wacc)."""
+    from src.valuation.associates import ronic_wacc as on
+
+    return d["type"] == "mechanical" and on(bool((d.get("meta") or {}).get("draft")))
+
+
+def kd_bounds(d: dict) -> dict | None:
+    """KVI2 R6-2c4a2 rule B for a model: {floor_name, cap_name, ...} when the draft's Kd is interest ÷ average debt kept
+    inside [AA− 3-year, BBB− 3-year] (config/p7x2b.yaml params.kd_implied), else None (the earlier Rf floor)."""
+    from src.valuation.associates import kd_implied_bounds
+
+    return kd_implied_bounds() if (d.get("meta") or {}).get("draft") and d.get("kd_method") == "implied" else None
+
+
+RONIC_IS_WACC = "기본 = WACC"  # the flag text of rule A (the engine's reason: company_dcf.RONIC_IS_WACC)
+
+
 def ronic_formula(d: dict, reinv: str, rc: str, w: str, g: str) -> str:
     """RF (rf_dcf2): calc <= 0 or <= g -> WACC. Mechanical (company_dcf.bounded_ronic): reinvestment <= 0 -> WACC,
-    else clip to [WACC, historical ROIC cap]."""
+    else clip to [WACC, historical ROIC cap]. KVI2 R6-2c4a2 rule A (automatic drafts): the WACC of that column, always."""
     if d["type"] == "mechanical":
         if (d.get("overrides") or {}).get("ronic") is not None:  # P7-X2b: RONIC confirmed by a person
             return "=RonicOverride"
+        if ronic_wacc(d):
+            return f"={w}"
         if (d.get("meta") or {}).get("draft") and _floor():  # P7-X2b auto drafts: the WACC floor wins (cap below WACC)
             return f"=IF({reinv}<=0,{w},IF({rc}<{w},{w},IF({rc}>RonicCap,MAX(RonicCap,{w}),{rc})))"
         return f"=IF({reinv}<=0,{w},IF({rc}<{w},{w},IF({rc}>RonicCap,RonicCap,{rc})))"
@@ -46,6 +67,8 @@ def ronic_flag(d: dict, reinv: str, rc: str, w: str, g: str) -> str:
     if d["type"] == "mechanical":
         if (d.get("overrides") or {}).get("ronic") is not None:
             return '="사람 확정값(평가 세션)"'
+        if ronic_wacc(d):
+            return f'="{RONIC_IS_WACC}"'
         if (d.get("meta") or {}).get("draft") and _floor():
             return (
                 f'=IF({reinv}<=0,"재투자 ≤ 0 → WACC",IF({rc}<{w},"계산값 < WACC → 하한",'

@@ -28,7 +28,9 @@ from src.collect.core import ROOT
 def params() -> dict:
     """The P7-X2b rule numbers (config/p7x2b.yaml params).
     Audit switch (not for normal runs): environment variable KVI_X2B_OFF = comma list of rules turned off for the
-    attribution of changed results (ronic, guard_b, assoc, events, judge) - scripts/audit/inv_p7x2b.py."""
+    attribution of changed results (ronic, guard_b, assoc, events, judge) - scripts/audit/inv_p7x2b.py.
+    KVI2 R6-2c4a2: ronic_default and kd_implied take the cell of that name out, i.e. the calculation of v2.16.1
+    (config/r6_2.yaml r6_2c4a2.recompute.switch)."""
     import os
 
     p = yamlio.load((ROOT / "config" / "p7x2b.yaml").read_text(encoding="utf-8"))["params"]
@@ -39,12 +41,47 @@ def params() -> dict:
             p["ronic_floor"] = False
         if "guard_b" in off:
             p["guard_b_abs"] = False
+        for k in ("ronic_default", "kd_implied"):
+            if k in off:
+                p.pop(k, None)
     return p
 
 
 def off(rule: str) -> bool:
     """True when an audit run turned the rule off (KVI_X2B_OFF)."""
     return rule in (params().get("off") or [])
+
+
+def ronic_wacc(draft: bool) -> bool:
+    """KVI2 R6-2c4a2 rule A: the return on new investment of an automatic draft is the WACC of that calculation
+    (config/p7x2b.yaml params.ronic_default: wacc). No cell, or a config a person wrote (RF / JW): the earlier rule.
+    The one place the engine, the judgement list, the Excel sheets and the report ask."""
+    return bool(draft) and params().get("ronic_default") == "wacc"
+
+
+def ronic_is_wacc(cfg: dict) -> bool:
+    """ronic_wacc for a valuation config (an automatic draft carries draft_meta)."""
+    return ronic_wacc("draft_meta" in cfg)
+
+
+KD_RATE_NAME = {"CB3Y_AAm": "AA- 3년", "CB3Y_BBBm": "BBB- 3년"}  # the names the Kd texts use for the two market rates
+
+
+def kd_implied_bounds() -> dict | None:
+    """KVI2 R6-2c4a2 rule B: floor and cap of the cost of debt of an automatic draft without a rating (kd.method implied),
+    as rate codes with their names - {floor, cap, floor_name, cap_name} (config/p7x2b.yaml params.kd_implied). None when the
+    cell is absent: the earlier rule (the risk-free floor of config/valuation_rules.yaml, no cap)."""
+    b = params().get("kd_implied")
+    if not b:
+        return None
+    return {"floor": b["floor"], "cap": b["cap"], "floor_name": KD_RATE_NAME[b["floor"]], "cap_name": KD_RATE_NAME[b["cap"]]}
+
+
+def kd_bound_words() -> str:
+    """The words the draft's describing cells, the Excel notes and the screens use for the bounds of that rate:
+    「하한 AA- 3년 · 상한 BBB- 3년」 (rule B), or 「하한 Rf」 when the cell is absent (the earlier rule)."""
+    b = kd_implied_bounds()
+    return f"하한 {b['floor_name']} · 상한 {b['cap_name']}" if b else "하한 Rf"
 
 
 def is_assoc_line(name: str) -> bool:

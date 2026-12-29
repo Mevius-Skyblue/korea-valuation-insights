@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from src.excel.context import Ctx
 from src.excel.sheets_forecast import forecast_rows
-from src.excel.sheets_layout import C_FIRST, _row_range, _vlist, eff_of, ronic_flag, ronic_formula, tax_of
+from src.excel.sheets_layout import C_FIRST, _row_range, _vlist, eff_of, kd_bounds, ronic_flag, ronic_formula, ronic_wacc, tax_of
 from src.excel.writer import STRUCT_KO, STRUCT_RULE, a1, col
 
 # ---------------------------------------------------------------- Forecast
@@ -176,6 +176,8 @@ def wacc_sheet(c: Ctx):
     t_kd = "=T_Corp" if d.get("tax_one") else '=INDEX(TaxRate,COUNTIF(TaxTo,"<"&EbitEnd)+1)'  # KVI2 R6-2c2b-2b1: one rate
     _vlist(s, r + 1, "한계세율(세후 Kd)", t_kd, "pct1", "%", "T_Kd")
     implied = d.get("kd_method") == "implied"  # P7-B draft: no rating found -> interest ÷ average debt (Inputs 표 5)
+    kb = kd_bounds(d)  # KVI2 R6-2c4a2 rule B: that rate kept inside [AA- 3년, BBB- 3년] (None: the earlier Rf floor)
+    kb_txt = f"하한 {kb['floor_name']} · 상한 {kb['cap_name']}" if kb else ""
     _vlist(
         s,
         r + 2,
@@ -184,7 +186,9 @@ def wacc_sheet(c: Ctx):
         "pct3",
         "%",
         "Kd_Actual",
-        "등급 미확인 → 규칙 Kd(하한 Rf 전)로 쓴다" if implied else "등급 A+~BBB+일 때만 규칙에 쓰인다",
+        (f"등급 미확인 → 규칙 Kd({kb_txt} 전)로 쓴다" if kb else "등급 미확인 → 규칙 Kd(하한 Rf 전)로 쓴다")
+        if implied
+        else "등급 A+~BBB+일 때만 규칙에 쓰인다",
     )
     if implied:
         s.fx(r + 2, 4, '="사용(등급 미확인 → 이자비용 ÷ 평균 차입금)"', "gen", name="KdActualUse")
@@ -201,7 +205,7 @@ def wacc_sheet(c: Ctx):
     _vlist(
         s,
         r + 4,
-        "규칙 Kd(하한 전)",
+        "규칙 Kd(하한 · 상한 전)" if kb else "규칙 Kd(하한 전)",
         "=N(Kd_Actual)"
         if implied
         else (
@@ -213,6 +217,27 @@ def wacc_sheet(c: Ctx):
     )
     if (d.get("overrides") or {}).get("kd") is not None:  # P7-C1: confirmed Kd (no Rf floor)
         _vlist(s, r + 5, "세전 Kd = 사람 확정값(평가 세션)", "=KdOverride", "pct3", "%", "Kd_Pre")
+    elif kb:  # the two rates are the named input cells Kd_AA · Kd_BBB (Inputs), never typed numbers
+        cell = {"CB3Y_AAm": "Kd_AA", "CB3Y_BBBm": "Kd_BBB"}
+        _vlist(
+            s,
+            r + 5,
+            # the name fits the name column (the formula form 「min(max(규칙 Kd, AA- 3년), BBB- 3년)」 was cut to
+            # 「min(max, BBB- 3년)…」); the two bounds are named in the rule row below and in KdBound
+            "세전 Kd = 규칙 Kd를 하한 · 상한 안으로",
+            f"=MIN(MAX({a1(r + 4, 2)},{cell[kb['floor']]}),{cell[kb['cap']]})",
+            "pct3",
+            "%",
+            "Kd_Pre",
+        )
+        s.fx(  # which bound the rule rate met - the report's sentence reads this cell by name
+            r + 5,
+            4,
+            f'=IF({a1(r + 4, 2)}<{cell[kb["floor"]]},"{kb["floor_name"]} 하한 적용",'
+            f'IF({a1(r + 4, 2)}>{cell[kb["cap"]]},"{kb["cap_name"]} 상한 적용","하한 · 상한 안"))',
+            "gen",
+            name="KdBound",
+        )
     else:
         _vlist(s, r + 5, "세전 Kd = max(규칙 Kd, Rf)", f"=MAX({a1(r + 4, 2)},Rf)", "pct3", "%", "Kd_Pre")
     _vlist(s, r + 6, "세후 Kd", "=Kd_Pre*(1-T_Kd)", "pct3", "%", "Kd_AT")
@@ -240,8 +265,13 @@ def wacc_sheet(c: Ctx):
         r + 10,
         0,
         # P7-X2b X8: an auto draft without a rating uses the implied rate (config/p7b.yaml draft.kd), not the rating bands
-        "Kd 규칙(자동 초안, 등급 미확인): 이자비용(없으면 이자의 지급) ÷ 평균(차입금 + 리스부채, 전기말·당기말), 하한 Rf / "
-        "계산 불가(이자 없음·평균 차입 ≤ 0)면 무등급 → BBB- 3년"
+        (
+            f"Kd 규칙(자동 초안, 등급 미확인): 이자비용(없으면 이자의 지급) ÷ 평균(차입금 + 리스부채, 전기말·당기말), {kb_txt} / "
+            "계산 불가(이자 없음·평균 차입 ≤ 0)면 무등급 → BBB- 3년"
+            if kb
+            else "Kd 규칙(자동 초안, 등급 미확인): 이자비용(없으면 이자의 지급) ÷ 평균(차입금 + 리스부채, 전기말·당기말), 하한 Rf / "
+            "계산 불가(이자 없음·평균 차입 ≤ 0)면 무등급 → BBB- 3년"
+        )
         if d["meta"].get("draft") and d.get("kd_method") == "implied"
         else "Kd 규칙(공통 규칙, 위 순서): 무등급 → BBB- 3년 / AA- 이상 → AA- 3년 / A+~BBB+ → max(실제 가중, AA- 3년) / BBB 이하 → BBB- 3년, 하한 Rf",
         "note",
@@ -310,7 +340,9 @@ def dcf_sheet(c: Ctx):
     last = C_FIRST + n - 1
     fr = lambda k: _row_range("Forecast", F[k], n)  # noqa: E731
     r = R["pv"] + 2
-    s.text(r, 0, "RONIC — 2027~명시 마지막 연도 증분 ROIC (P3-B2 규칙, P3-C3 출발점)", "subtitle")
+    # KVI2 R6-2c4a2 rule A: in an automatic draft the block below is a reference (the applied RONIC is the WACC)
+    s.text(r, 0, "RONIC — 기본 = WACC (참고: 2027~명시 마지막 연도 증분 ROIC)" if ronic_wacc(d)
+           else "RONIC — 2027~명시 마지막 연도 증분 ROIC (P3-B2 규칙, P3-C3 출발점)", "subtitle")  # fmt: skip
     r += 1
     end_idx = f"MATCH(ExplicitEnd,{fr('year')},0)"
     items = [
@@ -352,10 +384,13 @@ def dcf_sheet(c: Ctx):
             "RONIC",
             "계산값 ≤ 0 또는 ≤ g면 WACC로 대체"
             if d["type"] == "scenario_capex"
+            else "기본 = WACC. 자동 초안 기본 규칙이며 계산값 · 과거 3년 ROIC는 참고(과거 3년 ROIC가 0보다 크고 WACC와 다르면 판단 후보)"
+            if ronic_wacc(d)
             else "재투자 ≤ 0이면 WACC, 그 밖은 [WACC, 과거 3년 ROIC]로 자름(사전 고정)"
             + ("; 과거 ROIC < WACC면 WACC(하한 우선, P7-X2b)" if d["meta"].get("draft") else ""),
         ),
-        ("flag", "대체 여부", None, "gen", None, ""),
+        # KVI2 R6-2c4a2: named for automatic drafts under rule A (the report reads which rule the model follows)
+        ("flag", "적용 규칙" if ronic_wacc(d) else "대체 여부", None, "gen", "RonicFlag" if ronic_wacc(d) else None, ""),
     ]
     V = {k: r + i for i, (k, *_x) in enumerate(items)}
     A = lambda k: a1(V[k], 2)  # noqa: E731

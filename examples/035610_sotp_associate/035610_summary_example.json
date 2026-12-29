@@ -1,10 +1,10 @@
 {
  "target": "<workspace>/sessions/035610_20260930_001/v1_public/valuation_035610_035610_20260930_001v1p.yaml",
- "started": "2026-12-29T03:34:24",
+ "started": "2026-12-30T06:44:07",
  "steps": {
   "engine": {
    "ok": true,
-   "sec": 0.7
+   "sec": 0.5
   },
   "first_draft": {
    "ok": true,
@@ -12,26 +12,26 @@
   },
   "excel": {
    "ok": true,
-   "sec": 79.2
+   "sec": 57.4
   },
   "report": {
    "ok": true,
-   "sec": 2.3
+   "sec": 1.6
   },
   "report_check": {
    "ok": true,
-   "sec": 1.0
+   "sec": 0.7
   }
  },
  "errors": [],
  "timing": {
-  "engine": 0.68,
+  "engine": 0.5,
   "first_draft": 0.0,
-  "excel": 79.22,
-  "excel_build": 18.59,
-  "excel_reconcile": 60.63,
-  "report": 2.29,
-  "report_check": 1.0
+  "excel": 57.4,
+  "excel_build": 13.09,
+  "excel_reconcile": 44.32,
+  "report": 1.57,
+  "report_check": 0.72
  },
  "fast": false,
  "code": "035610",
@@ -312,13 +312,12 @@
    ],
    "checks_warn": [
     "피어 표본 수: EV/Sales",
-    "피어 표본 수: EV/EBITDA",
-    "RONIC 계산값 사용(대체 없음)"
+    "피어 표본 수: EV/EBITDA"
    ]
   },
   "S3_report": {
    "pass": true,
-   "n_excel_numbers": 597,
+   "n_excel_numbers": 596,
    "bad_values": [],
    "stray_tokens": [],
    "forbidden": [],
@@ -538,7 +537,7 @@
    },
    {
     "key": "roic_below_wacc",
-    "text": "과거 3년 ROIC(RONIC 상한) < 기본 WACC",
+    "text": "과거 3년 ROIC < 기본 WACC",
     "on": true,
     "value": -0.6628254142538841
    },
@@ -1269,14 +1268,14 @@
   "status": "일치",
   "max_per_share_diff": 1.8189894035458565e-12
  },
- "first_draft_seconds": 0.9,
+ "first_draft_seconds": 0.7,
  "outputs": {
   "xlsx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_model_2026-09-30.xlsx",
   "docx": "<workspace>\\outputs\\035610_20260930_001\\v1_public\\035610_report_draft.docx"
  },
- "excel_ready_seconds": 19.6,
+ "excel_ready_seconds": 13.8,
  "result": "완료",
- "seconds": 84.3,
+ "seconds": 61.1,
  "api_calls": {
   "DART": 0,
   "KRX": 0,

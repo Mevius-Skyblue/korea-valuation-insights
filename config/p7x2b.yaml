@@ -10,6 +10,10 @@ params:
     equity_regex: 지분법
     equity_exclude_regex: 매출|수익[(]|자본변동|기타포괄|조정
   ronic_floor: true
+  ronic_default: wacc
+  kd_implied:
+    floor: CB3Y_AAm
+    cap: CB3Y_BBBm
   quantity_events:
     regex: 무상증자결정|주식분할결정|주식병합결정|감자결정|액면분할|액면병합
     tol: 0.1

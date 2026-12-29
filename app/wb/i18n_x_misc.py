@@ -171,7 +171,7 @@ KO: dict[str, str] = {
     "hist.corr.none": "오표기 수정·감가상각비 추정·재무 기준 혼합 없음",
     "hist.kd": "신용등급 · 타인자본비용 (Kd) · {r}",
     "hist.kd.none": "등급 미확인",
-    "hist.kd.fallback": "OpenDART 등급 정보 없음 → 이자비용 ÷ 평균 차입금(하한 Rf)",
+    "hist.kd.fallback": "OpenDART 등급 정보 없음 → 이자비용 ÷ 평균 차입금(하한 AA- 3년 · 상한 BBB- 3년)",
     "hist.kd.note": "가정·판단 탭에서 등급 금리로 변경",
     # ---------------------------------------------------------------- 세션 관리
     "sess.title": "세션 관리",
@@ -373,7 +373,7 @@ EN: dict[str, str] = {
     "hist.corr.none": "No mis-tag fix, D&A estimate or mixed basis",
     "hist.kd": "Credit rating · cost of debt (Kd) · {r}",
     "hist.kd.none": "Rating not found",
-    "hist.kd.fallback": "No OpenDART rating → interest expense ÷ average borrowings (floor Rf)",
+    "hist.kd.fallback": "No OpenDART rating → interest expense ÷ average borrowings (floor AA- 3-year · cap BBB- 3-year)",
     "hist.kd.note": "change to a rating yield in the assumptions · judgements tab",
     # ---------------------------------------------------------------- 세션 관리
     "sess.title": "Sessions",

@@ -1468,6 +1468,23 @@ def dcf_table(C: Ctx) -> None:
 
 
 # ---------------------------------------------------------------- Ⅵ-6 할인율의 산정 (item 10)
+def kd_bound_basis(C: Ctx):
+    """KVI2 R6-2c4a2 rule B: the basis sentence of the pre-tax cost of debt of a draft without a rating - interest expense ÷
+    average debt kept between the AA− and BBB− 3-year corporate bond yields. Which bound applied comes from the model's
+    named cell KdBound (「AA- 3년 하한 적용」 · 「BBB- 3년 상한 적용」 · 「하한 · 상한 안」), every number from its own cell."""
+    b = str(C.v("KdBound"))
+    head = "신용등급을 확인하지 않아 실제 이자율(이자비용 ÷ 평균 차입금) {k}를 기준으로 하였습니다. "
+    if "하한 적용" in b:
+        return C.f(head + "이 값이 AA- 등급 3년 회사채 수익률 {x}보다 낮아 그 수익률을 적용하였습니다",
+                   k=C.n("Kd_Actual", "pct3"), x=C.n("Kd_AA", "pct3"))  # fmt: skip
+    if "상한 적용" in b:
+        return C.f(head + "이 값이 BBB- 등급 3년 회사채 수익률 {x}보다 높아 그 수익률을 적용하였습니다",
+                   k=C.n("Kd_Actual", "pct3"), x=C.n("Kd_BBB", "pct3"))  # fmt: skip
+    # three decimals, as the screen's label: a rate just under a bound must not read as equal to it
+    return C.f(head + "이 값은 AA- 등급 3년 회사채 수익률 {a}와 BBB- 등급 3년 회사채 수익률 {x} 사이에 있어 그대로 적용하였습니다",
+               k=C.n("Kd_Actual", "pct3"), a=C.n("Kd_AA", "pct3"), x=C.n("Kd_BBB", "pct3"))  # fmt: skip
+
+
 def discount_rate(C: Ctx) -> None:
     D, L = C.D, C.L
     section(C, 5, 6)
@@ -1479,7 +1496,13 @@ def discount_rate(C: Ctx) -> None:
     de = inp.get(C.m.addr("DE_Target")) if C.has("DE_Target") else None
     de_basis = L(de["basis"]) if de and de.get("basis") else L("평가대상회사 D/E 시점 평균")
     kd_basis = L("규칙상 타인자본비용과 무위험수익률 중 큰 값")
-    if C.has("Kd_Actual") and C.has("KdActualUse"):
+    if C.has("KdOverride") and _num(C.v("KdOverride")):  # a value a person confirmed: no rule sentence next to it
+        kd_basis = L("평가자가 확정한 값")
+        if C.has("Kd_Actual") and _num(C.v("Kd_Actual")):
+            kd_basis += C.f("(실제 이자율인 이자비용 ÷ 평균 차입금은 {k})", k=C.n("Kd_Actual", "pct3"))
+    elif C.has("KdBound") and C.has("Kd_Actual"):  # KVI2 R6-2c4a2 rule B: no rating found -> the rate inside [AA−, BBB−]
+        kd_basis = kd_bound_basis(C)
+    elif C.has("Kd_Actual") and C.has("KdActualUse"):
         if str(C.v("KdActualUse")).startswith("사용"):
             kd_basis += C.f(". 신용등급을 확인하지 않아 규칙상 타인자본비용은 실제 이자율(이자비용 ÷ 평균 차입금) {k}입니다",
                             k=C.n("Kd_Actual", "pct2"))  # fmt: skip
@@ -1607,6 +1630,38 @@ def _dcf_cell(C: Ctx, key: str):
     return cell if _num(cell[0]) else None
 
 
+RONIC_IS_WACC = "기본 = WACC"  # the model's RonicFlag text under rule A of R6-2c4a2 (src.excel.sheets_layout.RONIC_IS_WACC)
+
+
+def ronic_rule(C: Ctx) -> str:
+    """Which rule the model's RONIC follows: 'wacc' (R6-2c4a2 rule A - an automatic draft, RONIC = WACC), 'person' (such a
+    draft with a value a person confirmed) or 'calc' (RF / JW and models made before the rule: the incremental ROIC)."""
+    if not C.has("RonicFlag"):
+        return "calc"
+    return "wacc" if str(C.v("RonicFlag")) == RONIC_IS_WACC else "person"
+
+
+def ronic_basis(C: Ctx) -> str:
+    """The basis text of the 신규투자수익률 row of the terminal-value table, by the rule the model follows."""
+    rule = ronic_rule(C)
+    if rule == "person":
+        return "평가자가 확정한 값(기본 가정은 가중평균자본비용과 같은 값)"
+    if rule == "calc":
+        return "추정기간의 증분 투하자본수익률(ROIC). 재투자가 0 이하이면 가중평균자본비용"
+    # rule A: whether the past 3-year ROIC is a judgement candidate follows src.pipeline.diagnose.ronic_candidate
+    # (finite, above 0, not the WACC, inside the screen's range of 100%) - read from the model's own cells
+    head = "가중평균자본비용과 같게 둠(기본 가정)"
+    x = C.v("RonicCap") if C.has("RonicCap") else None
+    w = C.v("WACC") if C.has("WACC") else C.v("WaccCalc")
+    if not _num(x) or x <= 0:
+        return head + ". 과거 3년 투하자본수익률(ROIC)이 0 이하이거나 산정되지 않아 판단 후보는 없음"
+    if _num(w) and abs(x - w) < 1e-12:
+        return head
+    if x > 1.0:
+        return head + ". 과거 3년 투하자본수익률(ROIC)이 100%를 넘어 판단 후보는 없음"
+    return head + ". 과거 3년 투하자본수익률(ROIC)은 판단 후보"
+
+
 def terminal(C: Ctx) -> None:
     D, L = C.D, C.L
     section(C, 5, 7)
@@ -1614,7 +1669,8 @@ def terminal(C: Ctx) -> None:
     spec = [
         ("next_fcf", "다음 해 잉여현금흐름", "mn", "수렴 구간 마지막 해의 다음 해 세후영업이익 × (1 − 영구성장률 ÷ 신규투자수익률)", None),
         (None, "영구성장률", "pct1", "설정값(Ⅷ ②)", "GEff"),
-        (None, "신규투자수익률(RONIC)", "pct1", "추정기간의 증분 투하자본수익률(ROIC). 재투자가 0 이하이면 가중평균자본비용", "RONIC"),
+        # rule A: the same number of decimals as the WACC row it is said to equal (RF / JW keep one decimal)
+        (None, "신규투자수익률(RONIC)", "pct2" if ronic_rule(C) == "wacc" else "pct1", ronic_basis(C), "RONIC"),
         (None, "가중평균자본비용", "pct2", "Ⅵ-6", "WaccCalc"),
         ("tv", "영구현금흐름", "mn", "다음 해 잉여현금흐름 ÷ (가중평균자본비용 − 영구성장률), 연중 할인 반영", None),
         ("years_n", "할인 기간", "yr1", "할인 기준일부터 마지막 기간 말까지", None),
@@ -1939,7 +1995,9 @@ def sensitivity(C: Ctx) -> None:
                     "(출처: KVI 분석) 행은 " + ("2027 ~ 2030년 매출액 성장률" if C.cap else "출발 매출액 성장률의 이동")
                     + ", 열은 " + ("정상 영업이익률" if C.cap else "정상 영업이익률의 이동") + "입니다.")  # fmt: skip
     note = "(출처: KVI 분석) 행은 영구성장률, 열은 가중평균자본비용입니다."
-    if C.has("RONIC") and C.has("WaccCalc") and abs(C.v("RONIC") - C.v("WaccCalc")) <= 0.005 + 1e-12:
+    if ronic_rule(C) == "wacc" and C.has("WaccCalc"):  # KVI2 R6-2c4a2 rule A: the same value, in every cell of the table
+        note += C.f(" 신규투자수익률을 가중평균자본비용({w})과 같게 두어 영구성장률의 영향은 작습니다.", w=C.n("WaccCalc", "pct2"))
+    elif C.has("RONIC") and C.has("WaccCalc") and abs(C.v("RONIC") - C.v("WaccCalc")) <= 0.005 + 1e-12:
         note += C.f(" 신규투자수익률({r})이 가중평균자본비용({w})과 비슷하여 영구성장률의 영향은 작습니다.", r=C.n("RONIC", "pct1"),
                     w=C.n("WaccCalc", "pct2"))  # fmt: skip
     nonpos |= _grid(C, "② 가중평균자본비용 × 영구성장률", C.rows_of("DT_C"), [r[0] for r in C.rows_of("DT_C_Left")],

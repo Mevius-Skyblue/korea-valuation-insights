@@ -18,6 +18,7 @@ from src.excel.sheets_layout import (
     _vlist,
     eff_of,
     n_periods,
+    ronic_wacc,
     tax_of,
 )
 from src.excel.writer import a1, col
@@ -578,7 +579,8 @@ def _base_mech(c: Ctx, s, r):
     for j in range(len(av)):
         s.fx(r, 2 + j, f'=IF({a1(ic, 2 + j)}>0,{a1(nop, 2 + j)}/{a1(ic, 2 + j)},"")', "pct")
     s.fx(r, 2 + len(av), f"=AVERAGE({a1(r, 2)}:{a1(r, 1 + len(av))})", "pct", name="RonicCap")
-    s.text(r, 3 + len(av), "RONIC 상한(사전 고정)", "note")
+    # KVI2 R6-2c4a2 rule A (automatic drafts): the average is a reference and the judgement candidate, no longer a cap
+    s.text(r, 3 + len(av), "과거 3년 ROIC 평균(참고, 0보다 크고 WACC와 다르면 판단 후보)" if ronic_wacc(d) else "RONIC 상한(사전 고정)", "note")
     r += 2
     fy, h1, h0 = f"FY{L - 1}", f"H1{L}", f"H1{L - 1}"
     _vlist(
