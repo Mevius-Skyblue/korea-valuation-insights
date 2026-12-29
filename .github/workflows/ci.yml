@@ -46,4 +46,18 @@ jobs:
       - name: tests (snapshots, replay, session files, workspaces, screens)
         env:
           PYTHONPATH: .
-        run: pytest -q tests
+        run: pytest -q tests --junitxml="${{ runner.temp }}/pytest.xml"
+      # KVI2 R6-2c4a2: the job log needs a sign-in, an annotation does not - name each failed test and its reason there.
+      # Runs only after a failure and changes no result (the step above decides).
+      - name: name the failed tests
+        if: failure()
+        shell: python
+        env:
+          REPORT: ${{ runner.temp }}/pytest.xml
+        run: |
+          import os
+          import xml.etree.ElementTree as ET
+          for case in ET.parse(os.environ["REPORT"]).iter("testcase"):
+              for bad in [*case.findall("failure"), *case.findall("error")]:
+                  why = " | ".join(x for x in (bad.text or "").splitlines() if x.startswith("E "))[:1500]
+                  print(f"::error title={case.get('name')}::" + (why or bad.get("message") or "")[:1500].replace("%", "%25"))
