@@ -44,6 +44,20 @@ params:
       lease_lift: 0.01
       same_value: 0.0005
     tax_boundary: 0.05
+  debt_unread:
+    cap: CB3Y_BBBm
+    over_assets: 0.05
+    in_notes:
+      '213420':
+        name: 덕산네오룩스
+        what: 전환사채 · 상환전환우선주부채
+        eok: 607
+        rcept: '20260813001263'
+      064290:
+        name: 인텍플러스
+        what: 전환사채 · 교환사채
+        eok: 57
+        rcept: '20260814002497'
   recent_results:
     revenue: remaining_vs_last_year
     clip:

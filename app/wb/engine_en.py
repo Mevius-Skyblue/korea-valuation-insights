@@ -122,6 +122,38 @@ ACCOUNTS = {
     "유동기타포괄손익공정가치측정금융자산": "current FVOCI financial assets",
     "비유동기타포괄손익공정가치측정금융자산": "non-current FVOCI financial assets",
     "비유동당기손익공정가치측정금융자산": "non-current FVTPL financial assets",
+    # KVI2 R6-2c4a3: financial assets and deposits under other names (now cash-like / non-operating)
+    "유동금융자산": "current financial assets",
+    "유동성금융자산": "current financial assets",
+    "비유동성금융자산": "non-current financial assets",
+    "기타단기금융자산": "other short-term financial assets",
+    "비유동기타금융자산": "other non-current financial assets",
+    "기타비유동금융자산": "other non-current financial assets",
+    "유동성투자금융자산": "current investment financial assets",
+    "비유동성투자금융자산": "non-current investment financial assets",
+    "만기보유금융자산": "held-to-maturity financial assets",
+    "비유동매도가능금융자산": "non-current available-for-sale financial assets",
+    "당기손익인식금융자산": "FVTPL financial assets",
+    "유동당기손익인식금융자산": "current FVTPL financial assets",
+    "비유동당기손익인식금융자산": "non-current FVTPL financial assets",
+    "비유동당기손익인식금융자산합계": "non-current FVTPL financial assets, total",
+    "비유동당기손익인식금융자산,의무적으로측정된공정가치": "non-current financial assets mandatorily at FVTPL",
+    "비유동기타포괄손익인식금융자산": "non-current FVOCI financial assets",
+    "유동당기손익인식지정금융자산": "current financial assets designated at FVTPL",
+    "최초인식시점또는그이후에지정된유동당기손익인식금융자산": "current financial assets designated at FVTPL",
+    "최초인식시점또는그이후에지정된비유동당기손익인식금융자산": "non-current financial assets designated at FVTPL",
+    "유동상각후원가측정금융자산": "current financial assets at amortised cost",
+    "비유동상각후원가측정금융자산": "non-current financial assets at amortised cost",
+    "금융기관예치금": "deposits with financial institutions",
+    "장기금융기관예치금": "long-term deposits with financial institutions",
+    "단기예금": "short-term deposits",
+    "장기예금": "long-term deposits",
+    "장기성예금": "long-term deposits",
+    "단기투자자산": "short-term investments",
+    "유가증권": "securities",
+    "지분증권": "equity securities",
+    "채무증권": "debt securities",
+    "현금성자산으로분류되지않는단기예금": "short-term deposits not classified as cash equivalents",
     "투자부동산": "investment property",
     "단기차입금": "short-term borrowings",
     "장기차입금": "long-term borrowings",
@@ -168,12 +200,14 @@ ACCT_MOD = {
 def acct(s: str) -> str | None:
     """An account name (spaces ignored) -> English, lower case; None when unknown."""
     lead = ""
-    m = re.match(r"^(\d+\.)\s*(.*)$", s.strip())
+    m = re.match(r"^(\d+\.|\(\d+\))\s*(.*)$", s.strip())
     if m:
         lead, s = m.group(1) + " ", m.group(2)
-    k = re.sub(r"\s+", "", s)
+    k = re.sub(r"\(주석?[\d,]+\)$", "", re.sub(r"\s+", "", s))  # a closing note reference 「(주5,6)」 is not part of the name
     if k in ACCOUNTS:
         return lead + ACCOUNTS[k]
+    if re.fullmatch(r"(?:별도재무제표에보고되는)?(?:(?:종속|관계|공동)기업[,및과]?){3}에?(?:대한)?투자(?:자산)?", k):
+        return lead + "investments in subsidiaries, associates and joint ventures"  # KVI2 R6-2c4a3: one name with commas
     for core, core_en in ACCT_CORE.items():
         if k.endswith(core):
             mod = k[: -len(core)]
@@ -189,9 +223,10 @@ def acct(s: str) -> str | None:
 # KVI2 R3-10 (final English scan): src/valuation/peer_p3.NON_OP picks non-current accounts by keyword, so the names vary
 # by company - the keyword decides the English (most specific first)
 _NONOP_KEYS = [
-    (("관계기업", "공동기업"), "investments in associates and joint ventures"),
+    (("관계", "공동기업"), "investments in associates and joint ventures"),
     (("관계기업",), "investments in associates"),
     (("공동기업",), "investments in joint ventures"),
+    (("지분법적용투자",), "equity-method investments"),  # KVI2 R6-2c4a3 F12
     (("투자부동산",), "investment property"),
     (("장기금융상품",), "long-term financial instruments"),
     (("장기기타금융자산",), "other long-term financial assets"),
@@ -459,6 +494,7 @@ EXACT = {
     "재무상태표 항목": "Balance-sheet items",
     "재무상태표 항목 확인": "Check balance-sheet items",
     "재무상태표 항목 확인 필요": "Balance-sheet item check needed",
+    "차입금 확인 필요": "Borrowings check needed",  # KVI2 R6-2c4a3
     "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요": "Balance sheet / working capital far from history — check needed",
     "첫 추정 기간 FCFF가 다음 해 · 과거 FCFF보다 크게 큼": "first forecast period FCFF far above the next year and past FCFF",
     "원문 재무상태표로 확인": "Check against the filed balance sheet",
@@ -680,6 +716,13 @@ F("{a:w} 0(과거 {n:n}년 평균 {d:n}일)",
   lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} 0 ({v['n']}-year average {v['d']} days)")
 F("{a:w} {b:n}일(과거 {c:n}~{d:n}일)",
   lambda v: None if v["a"] not in BS_ITEM_EN else f"{BS_ITEM_EN[v['a']]} {v['b']} days (history {v['c']}–{v['d']} days)")
+# KVI2 R6-2c4a3: the hold 「차입금 확인 필요」 and its detail
+BOND_EN = {"전환사채": "convertible bonds", "교환사채": "exchangeable bonds", "상환전환우선주부채": "RCPS liabilities"}
+F("금융부채 줄 안에 {w:r} {a:amt}이 들어 있음(주석)",
+  lambda v: None if any(x not in BOND_EN for x in v["w"].split(" · "))
+  else f"{v['a']} of {' and '.join(BOND_EN[x] for x in v['w'].split(' · '))} sits inside the financial-liability rows (notes)")
+F("이자의 지급 {a:amt}은 차입금 {b:amt} 이상에 해당하는데 읽은 차입금 · 리스부채는 {c:amt}",
+  "interest paid of {a} implies borrowings of at least {b}, but the borrowings and leases read are {c}")
 F("{y:y} D&A 합계 {a:amt}", "{y} D&A total {a}")  # KVI2 R6-1a: D&A drop / spike details
 F("다른 해 중앙값 {a:amt}의 {b:n}%", "{b}% of the other years' median ({a})")
 F("다른 해 중앙값 {a:amt}의 {b:n}배", "{b}x the other years' median ({a})")

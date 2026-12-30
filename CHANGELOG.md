@@ -2,14 +2,19 @@
 
 버전 규칙: `주.부.수` — 주는 도구 세대(KVI 2.0 → 2), 부는 공개하는 큰 기능 묶음, 수는 같은 묶음 안의 보강입니다. 공개 배포마다 `v주.부.수` 태그를 붙입니다. 각 항목의 「값 변화」에는 계산 결과(1주당 가치·검증 수치)가 바뀌었는지를 적습니다.
 
-## 2.17.0 — 2026-12-30 · 신규투자수익률 · 타인자본비용 기본 규칙
+## 2.17.0 — 2026-12-30 · 재무상태표 읽기 바로잡기 · 신규투자수익률과 타인자본비용 기본 규칙
 
+- 재무상태표의 차입금과 금융자산 일부가 읽히지 않던 문제를 바로잡았습니다. 차입금을 여러 줄로 나누어 적거나 다른 표준 코드로 공시한 회사는 한 줄만 읽거나 0으로 계산했습니다. 이제 차입금 · 사채 줄을 모두 더하고, 유동 금융자산은 현금성 자산으로, 비유동 금융자산과 관계기업 · 공동기업 투자는 비영업자산으로 읽습니다. 2026년 6월 말 기준으로 158곳 가운데 차입금 39곳, 현금성 자산 27곳, 비영업자산 44곳의 금액이 바뀌었습니다. 예를 들어 국도화학의 차입금은 638억원에서 8,188억원이 됐습니다.
+- 현금흐름표의 「이자의 지급」 줄이나 차입금을 읽지 못해 타인자본비용을 무등급 금리(회사채 BBB- 3년 10.506%)로 두던 13곳도 이제 그 회사의 이자와 차입금으로 계산합니다. 코오롱인더와 솔루엠의 값이 오른 것은 주로 이 때문입니다.
+- 유형자산 · 무형자산의 취득 줄도 모두 더해 CAPEX를 계산합니다(36곳, 추정에 쓰는 3년 평균이 바뀐 곳은 31곳). 「기타금융부채」 같은 줄 안에 든 리스부채는 주석에서 금액을 확인한 13곳에 넣었고, 매출총이익 코드로 공시된 영업수익은 매출로 읽습니다(3곳).
+- 차입금을 「금융부채」 줄로만 공시한 회사는 주석에서 확인한 금액을 더합니다. 그동안 하나도 읽히지 않던 지역난방공사의 차입금은 3조 6,976억원이고, 이를 빼면 주식가치가 0 이하이므로 보류로 표시합니다. 주석에서 차입금의 몫을 확정하지 못한 덕산네오룩스와 인텍플러스는 「차입금 확인 필요」로 보류합니다.
+- Borrowings and financial assets that were left out of the balance sheet reading are now included: every borrowings row is added up, current financial assets count as cash-like, and non-current financial assets and investments in associates and joint ventures count as non-operating assets. CAPEX now adds up every purchase row, lease liabilities filed inside other rows are included for 13 companies, and operating revenue filed under the gross-profit code is read as revenue (3 companies). 13 companies that had used the unrated BBB- rate because their interest payments or borrowings were not read now use their own interest and borrowings. Borrowings filed only as "financial liabilities" are taken from the notes: Korea District Heating is on hold because its equity value falls below zero, and Duk San Neolux and Intekplus are on hold until their borrowings are confirmed.
 - 자동 초안은 영구 구간의 신규투자수익률(RONIC)을 가중평균자본비용(WACC)과 같게 둡니다. 성장이 가치를 더하지도 덜지도 않는다는 가정입니다. 그동안은 과거 3년 투하자본수익률(ROIC)과 재투자 규모에 따라 WACC와 과거 수익률 사이에서 값이 정해졌습니다. 과거 3년 ROIC가 0보다 크고 WACC와 다른 회사는 판단 목록의 「영구 구간 RONIC(기본 WACC)」 한 항목에 과거 수익률이 후보로 나오고(118곳), 고르면 적힌 영향만큼 값이 바뀝니다. 그동안 셋으로 나뉘어 있던 RONIC 항목은 이 하나로 합쳤습니다.
-- 신용등급을 찾지 못한 자동 초안(133곳)의 세전 타인자본비용은 「이자비용 ÷ 평균 차입금」을 회사채 AA- 3년 금리(4.703%)와 BBB- 3년 금리(10.506%) 사이로 맞춥니다. 90곳이 하한, 8곳이 상한에 걸립니다. 그동안은 하한이 무위험수익률이었고 상한이 없었습니다. 등급 규칙을 쓰는 초안과 사람이 확정한 값은 그대로입니다.
+- 신용등급을 찾지 못했지만 이자와 차입금이 읽힌 자동 초안(146곳)의 세전 타인자본비용은 「이자비용 ÷ 평균 차입금」을 회사채 AA- 3년 금리(4.703%)와 BBB- 3년 금리(10.506%) 사이로 맞춥니다. 116곳이 하한, 2곳이 상한에 걸립니다. 그동안은 하한이 무위험수익률이었고 상한이 없었습니다. 이자나 차입금이 없어 비율을 낼 수 없는 12곳은 무등급 금리(BBB- 3년)를 그대로 쓰고, 사람이 확정한 값도 그대로입니다.
 - 엑셀 WACC · DCF · 시나리오 시트의 수식과 보고서 초안의 문장, 평가 방법 문서가 같은 규칙을 따릅니다. 이미 저장한 세션은 새 규칙으로 다시 계산하고, 확정한 값은 그대로 둡니다.
 - 영어 화면에서 변경 이력의 판정 근거 줄(평가 구조를 고른 기준)이 영어로 보입니다.
-- Automatic drafts now set the terminal return on new investment (RONIC) equal to the WACC, with the past 3-year ROIC offered as a candidate, and keep the pre-tax cost of debt of drafts without a credit rating between the AA- and BBB- 3-year corporate bond yields. The eligibility note in the change history is now shown in English.
-- 값 변화: 있음. 공개 화면에 1주당 가치가 나오는 127곳 가운데 80곳의 값이 바뀌었습니다. 값이 표시되는 회사 93곳 가운데 60곳이 바뀌었고, 이전 값이 0보다 큰 57곳은 중앙값 −0.4%(오른 곳 6 · 내린 곳 51)이며 ±5%를 넘는 곳이 10곳입니다(조선내화 40,623 → 32,787원, 종근당 138,902 → 126,838원, 클리오 29,655 → 28,111원 등). 판정은 통과 107 → 111 · 보류 51 → 47 · 제외 32이고, 세방전지 · 조선내화 · 지역난방공사 · 동성케미컬이 보류에서 표시로 바뀌었습니다. 지역난방공사(24,759 → 150,752원)는 차입금을 「금융부채」 줄로 공시해 차입금이 읽히지 않은 상태라, 표시되는 값이 실제보다 크게 나옵니다(판단 목록의 「타인자본비용 근거」 항목에 이자비용 ÷ 평균 차입금 109%로 보입니다 — 차입금 읽기는 다음 재무 읽기 단계에서 고칩니다). 예시 회사 유니셈은 6,705원 그대로이고 국보디자인은 132,099 → 134,045원입니다. 검증 수치는 그대로입니다.
+- Automatic drafts now set the terminal return on new investment (RONIC) equal to the WACC, with the past 3-year ROIC offered as a candidate, and keep the pre-tax cost of debt of unrated drafts with interest and borrowings between the AA- and BBB- 3-year corporate bond yields. The eligibility note in the change history is now shown in English.
+- 값 변화: 있음. 공개 화면에 1주당 가치가 나오는 127곳 가운데 120곳의 값이 바뀌었습니다. 이 가운데 보류가 아니어서 값이 표시되는 88곳만 보면 83곳이 바뀌었고, 이전 값이 0보다 큰 79곳은 중앙값 −0.3%(오른 곳 30 · 내린 곳 49)입니다. ±10%를 넘는 곳이 19곳, ±30%를 넘는 곳이 11곳입니다(국도화학 171,251 → 111,924원, 코오롱인더 64,686 → 90,297원, 아이디스 26,559 → 36,929원, 솔루엠 11,057 → 15,387원, 아이쓰리시스템 11,808 → 17,306원 등). 판정은 통과 107 → 108 · 보류 51 → 50 · 제외 32입니다. 아이에스동서 · 대창 · 인선이엔티 · 동성케미컬 · 아이쓰리시스템 · 엑스게이트 · 조선내화는 보류에서 표시로, 금호건설 · SBS · 인텍플러스 · 드림시큐리티 · 덕산네오룩스 · KCC글라스는 표시에서 보류로 바뀌었습니다. 예시 회사 유니셈은 6,705 → 6,625원입니다. 검증 수치는 그대로입니다.
 
 ## 2.16.1 — 2026-12-29 · 판단 목록 글자 정리
 

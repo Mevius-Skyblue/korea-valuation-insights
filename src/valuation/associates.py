@@ -101,15 +101,11 @@ def assoc_bridge(lines: pd.DataFrame, rows: list[dict], discount: float, basis: 
     lines: the balance-sheet lines the bridge classifies (peer_p3.classify input, '종속' lines already out for SOTP).
     L = associate lines counted as non-operating; the book replaced = min(L, Σ carrying); when L is 0 and the associates
     sit in the SOTP replaced line, min(remainder, Σ carrying)."""
-    from src.valuation.peer_p3 import DERIV, NON_OP
+    from src.valuation.peer_p3 import asset_kind
 
     nm = lines.account_nm.astype(str).str.replace(" ", "") if len(lines) else pd.Series(dtype=str)
     m = (
-        (lines.section == "NCA")
-        & nm.str.contains(NON_OP)
-        & ~nm.str.contains(DERIV)
-        & ~nm.str.contains("매출채권")
-        & nm.map(is_assoc_line)
+        (pd.Series(asset_kind(lines), index=lines.index) == "non_operating") & nm.map(is_assoc_line)
         if len(lines)
         else pd.Series(dtype=bool)
     )

@@ -1592,7 +1592,8 @@ def guard_reasons(
 # (verdict, reason, first judgement); no value changes. Rule c = the cause (an item that is normally material is 0),
 # rule d = the symptom (the balance sheet / first-period FCFF against the company's own history).
 
-INPUT_KEYS = ("bs_item_zero", "bs_off_history")  # the hold kind 「입력 데이터 이상」 (screens / products tell it by these keys)
+# the hold kind 「입력 데이터 이상」 (screens / products tell it by these keys); debt_unread: KVI2 R6-2c4a3
+INPUT_KEYS = ("bs_item_zero", "bs_off_history", "debt_unread")
 BS_ITEMS = (("receivables", "매출채권", "revenue", "dso"), ("inventories", "재고자산", "cogs", "dio"),
             ("trade_payables", "매입채무", "cogs", "dpo"))  # fmt: skip
 
@@ -1778,8 +1779,35 @@ def _ok(x) -> bool:
     return x is not None and np.isfinite(x)
 
 
-def input_guard(bs: dict, days_now: dict, days3: dict, days_hist: dict, fcff: dict, ev: float | None, p: dict, rcept: str = "") -> dict:
-    """Pure rule (config/r6_0.yaml guards). Amounts 억원, days in days.
+def note_case(interest: float, read: float, fin: float, cap: float, low: float = 0.01) -> bool:
+    """KVI2 R6-2c4a3 rule 나, pure: must the 「금융부채」 rows of a company be read in its notes? Yes when the interest paid is above
+    the highest rate the draft allows on the borrowings read (or nothing was read), and adding those rows brings it to a normal
+    rate (1% ~ cap). read · fin: two-year averages. Asked by scripts/audit/r6_2c4a3_unread.py on every new quarter's data."""
+    return bool(interest > 0 and fin > 0 and (read <= 0 or interest / read > cap) and low <= interest / (max(read, 0) + fin) <= cap)
+
+
+def unread_debt(debt: dict | None) -> str | None:
+    """KVI2 R6-2c4a3 rule 다 (config/p7x2b.yaml params.debt_unread), pure: why the borrowings that were read look incomplete,
+    or None. debt (억원): {'interest': interest paid, 'read': average borrowings + leases, 'assets', 'cap': the BBB- 3-year
+    rate, 'over_assets': 0.05, 'note': the in_notes entry of the company or None}. Interest paid divided by the highest
+    rate the draft allows is the smallest debt that explains it: the shortfall is held when it is above 5% of assets."""
+    if not debt:
+        return None
+    if debt.get("note"):
+        n = debt["note"]
+        return f"금융부채 줄 안에 {n['what']} {n['eok']:,.0f}억원이 들어 있음(주석)"
+    need = debt["interest"] / debt["cap"]
+    if not debt["assets"] or debt["assets"] <= 0 or (need - debt["read"]) / debt["assets"] <= debt["over_assets"]:
+        return None
+    return (
+        f"이자의 지급 {debt['interest']:,.0f}억원은 차입금 {need:,.0f}억원 이상에 해당하는데 읽은 차입금 · 리스부채는 {debt['read']:,.0f}억원"
+    )
+
+
+def input_guard(
+    bs: dict, days_now: dict, days3: dict, days_hist: dict, fcff: dict, ev: float | None, p: dict, rcept: str = "", debt: dict | None = None
+) -> dict:
+    """Pure rule (config/r6_0.yaml guards; debt: unread_debt). Amounts 억원, days in days.
     bs: {item: value on the balance-sheet date}; days_now: {item: days on that date (None = LTM base <= 0)};
     days3: {item: 3-year average days the forecast uses}; days_hist: {item: [days of each history year]};
     fcff: {'first', 'next', 'hist': [...]}; ev: enterprise value of the default path.
@@ -1816,12 +1844,16 @@ def input_guard(bs: dict, days_now: dict, days3: dict, days_hist: dict, fcff: di
                 "value": {"days": facts["off"], "fcff": facts["fcff"] if (facts["fcff"] or {}).get("hit") else None},
             }
         )
+    short = unread_debt(debt)
+    if short:
+        reasons.append({"key": "debt_unread", "text": "차입금 확인 필요", "value": debt})
     item = None
     if reasons:
         parts = [f"{x['item']} 0(과거 3년 평균 {x['days_3y']:.0f}일)" for x in facts["zero"]]
         parts += [f"{x['item']} {x['days_now']:.0f}일(과거 {x['min']:.0f}~{x['max']:.0f}일)" for x in facts["off"]]
         if (facts["fcff"] or {}).get("hit"):
             parts.append("첫 추정 기간 FCFF가 다음 해 · 과거 FCFF보다 크게 큼")
+        parts += [short] if short else []
         item = {
             "category": "재무상태표 항목",
             "item": "재무상태표 항목 확인",
@@ -1873,6 +1905,24 @@ def input_guard_inputs(c, h: dict, v0: dict) -> dict:
     }
 
 
+def _debt_read(c) -> dict | None:
+    """The inputs of unread_debt from a loaded company; None without the rule cell (config/p7x2b.yaml params.debt_unread) and
+    with the audit switch KVI_BS_OFF (the reading before R6-2c4a3 had no such check)."""
+    from src.clean.fs_map import whole_rows
+    from src.valuation.associates import params
+    from src.valuation.company_dcf import val
+
+    r = params().get("debt_unread")
+    if not r or not whole_rows():
+        return None
+    ends = [y for y in (c.FY - 1, c.FY) if (y, "FY") in set(c.w.index)]
+    read = float(np.mean([val(c, "total_debt", y) + val(c, "lease_liabilities", y) for y in ends])) if ends else 0.0
+    return {
+        "interest": abs(val(c, "interest_paid", c.FY)), "read": read, "assets": val(c, "total_assets", c.FY), "cap": c.rates[r["cap"]],
+        "over_assets": float(r["over_assets"]), "note": (r.get("in_notes") or {}).get(c.cfg["target"]["stock_code"]),
+    }  # fmt: skip
+
+
 def _bs_rcept(c) -> str:
     """Receipt number of the balance-sheet report (the first judgement's filing link). The same recorded read as the Excel
     model's FS_Hist source (model_data._mode_rcept seam: PC = DB, public = the snapshot); '' when it cannot be read."""
@@ -1895,8 +1945,8 @@ def input_guard_of(c, h: dict, v0: dict, p: dict | None = None) -> dict | None:
 
     if not is_draft(c.cfg):
         return None
-    x = input_guard_inputs(c, h, v0)
-    g = input_guard(x["bs"], x["days_now"], x["days3"], x["days_hist"], x["fcff"], x["ev"], p or r60_params(), x["rcept"])
+    x = {**input_guard_inputs(c, h, v0), "debt": _debt_read(c)}  # KVI2 R6-2c4a3: the borrowings against the interest paid
+    g = input_guard(x["bs"], x["days_now"], x["days3"], x["days_hist"], x["fcff"], x["ev"], p or r60_params(), x["rcept"], x["debt"])
     return {**g, "inputs": x}
 
 

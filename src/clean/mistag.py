@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from src.clean.fs_map import is_borrowing_row, whole_rows
 from src.collect.core import ROOT, RawStore
 
 BORROW = re.compile(r"(차입금|사채|차입부채|장기부채)$")
@@ -54,6 +55,9 @@ def reclass_rows(api_rows: list[dict], text_rows: list[tuple[str, float, int]]) 
             if r.get("amount") is not None and r["amount"] == r["amount"] and _same(float(r["amount"]), amt, unit)
         ]
         if not same or any(is_borrowing(r["account_nm"]) for r in same):
+            continue
+        # KVI2 R6-2c4a3: the borrowings total now reads every row whose name or standard id says so - not added a second time
+        if whole_rows() and any(is_borrowing_row(r["account_nm"], r.get("account_id")) for r in same):
             continue
         if len(same) == 1:
             r = same[0]
@@ -120,8 +124,12 @@ def debt_reclass(con, corp: str, fs_div: str, periods=None) -> list[dict]:
 
 
 def by_period(items: list[dict] | None) -> dict[tuple[int, str], float]:
+    """Amount to add per period. KVI2 R6-2c4a3: an item stored before that stage whose row the borrowings total now reads by
+    itself is left out (a session confirmed earlier must not count it twice)."""
     out: dict[tuple[int, str], float] = {}
     for x in items or []:
+        if whole_rows() and x.get("api_label") and is_borrowing_row(x["api_label"], x.get("api_id")):
+            continue
         k = (int(x["year"]), x["period"])
         out[k] = out.get(k, 0.0) + float(x["amount"])
     return out

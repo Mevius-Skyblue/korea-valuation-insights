@@ -847,7 +847,7 @@ def bridge_cons(c: Ctx):
         ("netdebt", "순차입금 = 이자부부채 + 리스부채 − 현금성자산", None, "mn", "NetDebt", ""),  # KVI2 W2b item 9: one form
         (
             "nonop",
-            "비영업자산(비유동 금융자산·관계기업 줄 합계)" + (" + SOTP 종속회사 가치" if d.get("sotp") else ""),
+            "비영업자산(비유동 금융자산·관계·공동기업)" + (" + SOTP 종속회사 가치" if d.get("sotp") else ""),
             (
                 '=SUMIFS(BsAmt,BsClass,"non_operating")+SotpRemainder+SotpListed*(1-SubDiscount)+SotpUnlisted'
                 if d.get("sotp")

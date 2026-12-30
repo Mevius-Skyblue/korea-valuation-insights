@@ -102,11 +102,12 @@ REASON = {
     # KVI2 R6-0 (config/r6_0.yaml guards): the hold kind 「입력 데이터 이상」
     "bs_item_zero": "재무상태표 항목 확인 필요",
     "bs_off_history": "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요",
+    "debt_unread": "차입금 확인 필요",  # KVI2 R6-2c4a3 (config/p7x2b.yaml params.debt_unread)
 }
 # KVI2 R6-0: a hold of the kind 「입력 데이터 이상」 (an input of the value is wrong, not just weakly supported): the headline
 # places show no calculated value, the detail tables keep their numbers under a band. Same keys as src/pipeline/diagnose.
-INPUT_KEYS = ("bs_item_zero", "bs_off_history")
-INPUT_TEXT_RE = re.compile(r"^재무상태표 (?:항목 확인 필요|· 운전자본이 과거와 크게 다름)")
+INPUT_KEYS = ("bs_item_zero", "bs_off_history", "debt_unread")
+INPUT_TEXT_RE = re.compile(r"^(?:재무상태표 (?:항목 확인 필요|· 운전자본이 과거와 크게 다름)|차입금 확인 필요)")
 INPUT_LABEL = "데이터 확인 필요"  # the headline cell
 INPUT_LABEL_LONG = "데이터 확인 필요(계산값 표시 안 함)"
 INPUT_BAND = "입력 데이터 이상 — 아래 숫자는 틀릴 수 있음"

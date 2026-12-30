@@ -385,6 +385,10 @@ def load_company(cfg_path: str) -> Company:
                 w.loc[(y, p), "total_debt"] = (0.0 if pd.isna(cur) else cur) + amt / EOK
     ly, lp = int(cfg["meta"]["ltm"]["year"]), cfg["meta"]["ltm"]["period"]
     lines = _bs_lines(con, corp, fs, ly, {"H1": "11012", "FY": "11011", "Q1": "11013", "Q3": "11014"}[lp])
+    if sotp_mode:
+        from src.valuation.peer_p3 import sotp_lines
+
+        lines = sotp_lines(lines)  # KVI2 R6-2c4a3 F12: joint ventures of a SOTP parent are valued with its other investments
     px = lambda s: _quote(mp, s, as_of, con)  # noqa: E731     (close, market cap, listed shares) via the provider
     close, mcap_common, listed = px(code)
     sh = cfg["shares"]

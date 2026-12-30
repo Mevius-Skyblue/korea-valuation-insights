@@ -7,15 +7,16 @@ KO: dict[str, str] = {
     # company list 「확인할 것」 (= display.REASON, the summary chips and the first judgement say the same)
     "home.why.bs_item_zero": "재무상태표 항목 확인 필요",
     "home.why.bs_off_history": "재무상태표 · 운전자본이 과거와 크게 다름 — 확인 필요",
+    "home.why.debt_unread": "차입금 확인 필요",  # KVI2 R6-2c4a3
     # the headline places (summary key figure, sticky bar, confirm card): no calculated value
     "input.label": "데이터 확인 필요",
     "input.label_long": "데이터 확인 필요(계산값 표시 안 함)",
-    "input.tip": "입력 데이터 이상으로 보류했습니다. 재무상태표 항목이 비었거나 회사 자기 과거와 크게 달라 계산값이 틀릴 수 "
-    "있으므로 기준값 자리에는 숫자를 보이지 않습니다. 다음: 1순위 판단 「재무상태표 항목 확인」에서 원문 재무상태표를 확인합니다.",
+    "input.tip": "입력 데이터 이상으로 보류했습니다. 재무상태표 항목이 비었거나, 회사 자기 과거와 크게 다르거나, 차입금이 다 읽히지 "
+    "않아 계산값이 틀릴 수 있으므로 기준값 자리에는 숫자를 보이지 않습니다. 다음: 1순위 판단 「재무상태표 항목 확인」에서 원문 재무상태표를 확인합니다.",
     "input.na_tip": "입력 데이터 이상 보류 중에는 이 값을 보이지 않습니다. 상세 값은 DCF 탭에 있습니다(틀릴 수 있음).",
     # the band above detail tables and the folded pre-hold values
     "input.band": "입력 데이터 이상 — 아래 숫자는 틀릴 수 있음",
-    "input.band_tip": "재무상태표 항목이 비었거나 과거와 크게 달라 이 화면의 숫자가 틀릴 수 있습니다. 어디가 이상한지 볼 수 있게 "
+    "input.band_tip": "재무상태표 항목이 비었거나, 과거와 크게 다르거나, 차입금이 다 읽히지 않아 이 화면의 숫자가 틀릴 수 있습니다. 어디가 이상한지 볼 수 있게 "
     "숫자는 그대로 둡니다.",
     "hold.sub_input": "입력 데이터 이상 — 원문 재무상태표를 확인하기 전에는 계산값을 기준값으로 보이지 않습니다",
     "ex.value_input": "입력 데이터 이상으로 계산값을 기준값으로 보이지 않습니다",
@@ -35,14 +36,16 @@ KO: dict[str, str] = {
 EN: dict[str, str] = {
     "home.why.bs_item_zero": "Balance-sheet item check needed",
     "home.why.bs_off_history": "Balance sheet / working capital far from history — check needed",
+    "home.why.debt_unread": "Borrowings check needed",
     "input.label": "Data check needed",
     "input.label_long": "Data check needed (value not shown)",
-    "input.tip": "Held for an input-data anomaly: a balance-sheet item is empty or far from the company's own history, so "
-    "the computed value may be wrong and no number is shown in headline places. Next: check the filed balance sheet in "
+    "input.tip": "Held for an input-data anomaly: a balance-sheet item is empty or far from the company's own history, or "
+    "some borrowings were not read, so the computed value may be wrong and no number is shown in headline places. Next: check the filed balance sheet in "
     "the first judgement 'Check balance-sheet items'.",
     "input.na_tip": "Not shown while the input-data hold is on. The detailed values are on the DCF tab (they may be wrong).",
     "input.band": "Input data anomaly — the numbers below may be wrong",
-    "input.band_tip": "A balance-sheet item is empty or far from history, so the numbers on this screen may be wrong. They "
+    "input.band_tip": "A balance-sheet item is empty or far from history, or some borrowings were not read, so the numbers on "
+    "this screen may be wrong. They "
     "are kept so you can see what looks off.",
     "hold.sub_input": "Input data anomaly — the value is not shown as the headline until the filed balance sheet is checked",
     "ex.value_input": "Input data anomaly: the computed value is not shown as the headline",

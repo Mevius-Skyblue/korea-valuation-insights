@@ -2,7 +2,7 @@
 scripts/build_public_bundle.py). They need nothing but the repository: no API key, no DB, no KRX data.
 
     1 snapshots: file hashes = app/public/index.json; no market-data key or column inside (structure scan)
-    2 replay: every evaluable company's public per share (example inputs) = the value the PC recorded (float equality)
+    2 replay: every evaluable company's public per share (example inputs) = the value the PC recorded (one part in 10^12)
     3 session file: download -> upload round trip; an edited file is rejected
     4 workspaces: two browser sessions never see each other's sessions or files
     5 screens: the work screen pages render without an exception, with the notice, and without internal code strings
@@ -148,25 +148,22 @@ def _user(cfg: dict) -> dict:
             "pref": {p: {"close": 5000.0, "listed": max(n_pref // max(len(prefs), 1), 1)} for p in prefs}}
 
 
-# KVI2 R6-2c4a2: companies whose replay differs from the recorded value in the last binary digits on Linux (the snapshots are
-# built on Windows; the two maths libraries may round the last digit differently). One line per company with its reason; on
-# Windows, and for every other company, the comparison stays exact.
-LAST_DIGIT = {
-    "011070": "v2.17.0: ubuntu ...5914, recorded ...5916 at the 10th decimal (2e-16 of the value)",
-}
+def _same(got, want) -> bool:
+    """KVI2 R6-2c4a3: the same value within one part in 10^12 (text, counts and empty values exactly). The snapshots are built on
+    Windows; the maths libraries of two systems may round the last binary digits differently, and no reader sees that digit."""
+    if isinstance(want, dict):
+        return isinstance(got, dict) and got.keys() == want.keys() and all(_same(got[k], v) for k, v in want.items())
+    if isinstance(want, float) and isinstance(got, (int, float)):
+        return abs(got - want) <= 1e-12 * abs(want)
+    return got == want
 
 
-def _same_replay(code, got, want, windows=os.name == "nt") -> bool:
-    if got == want:
-        return True
-    return not windows and code in LAST_DIGIT and got is not None and abs(got - want) <= 1e-12 * abs(want)
-
-
-def test_last_digit_allowance_is_narrow():
+def test_same_value_is_one_part_in_a_trillion():
     v = 1234.5678901234  # any number
-    assert _same_replay("011070", v - 2e-10, v, windows=False) and not _same_replay("011070", v + 0.01, v, windows=False)
-    assert not _same_replay("000650", v - 2e-10, v, windows=False) and not _same_replay("011070", None, v, windows=False)
-    assert not _same_replay("011070", v - 2e-10, v, windows=True) and _same_replay("011070", v, v, windows=True)
+    assert _same(v, v) and _same(v - 2e-10, v) and _same({"a": v, "n": 3, "m": "x"}, {"a": v + 2e-10, "n": 3, "m": "x"})
+    for got in (v + 0.01, v * (1 + 3e-12), None, "x"):
+        assert not _same(got, v), got
+    assert not _same({"a": v}, {"a": v, "b": 1}) and not _same({"n": 4}, {"n": 3}) and not _same(1e-15, 0.0)
 
 
 def test_replay_equals_recorded_per_share():
@@ -181,14 +178,14 @@ def test_replay_equals_recorded_per_share():
         cfgp = ensure(x["code"])
         cfg = yaml.safe_load(Path(cfgp).read_text(encoding="utf-8"))
         r = R.recalc(cfgp, {}, R.public_context(cfgp, _user(cfg)))
-        if not _same_replay(x["code"], r.get("per_share"), x["check_ps"]):
+        if not _same(r.get("per_share"), float(x["check_ps"])):
             bad.append((x["code"], r.get("per_share"), x["check_ps"]))
     assert not bad, bad[:5]
 
 
 def test_premium_replay_equals_recorded():
     """P7-C3b: the control-premium range replayed from the snapshot (fixed as-of percentile, 0.1 point) = the PC value at
-    the same percentile (index check_prem, predict on the DB), float equality."""
+    the same percentile (index check_prem, predict on the DB)."""
     import yaml
 
     from src.workbench.public_deploy import ensure, premium_range, public_percentile
@@ -205,7 +202,7 @@ def test_premium_replay_equals_recorded():
         got = {"q25": r.q25, "q50": r.q50, "q75": r.q75, "method": r.method, "n_neighbour": r.neighbour["n"],
                "band": r.band["band"], "band_n": r.band["n"]}
         n += 1
-        if pct != cp["pct"] or got != cp["rounded"]:
+        if not _same({"pct": pct, **got}, {"pct": cp["pct"], **cp["rounded"]}):
             bad.append((x["code"], pct, got, cp))
     assert n and not bad, bad[:3]
 

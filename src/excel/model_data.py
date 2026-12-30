@@ -502,7 +502,6 @@ def _peer_words(cfg: dict, cfg_path: str, beta_rows: list, peers: list, replay: 
 
 def mechanical_data(cfg_path: str) -> dict:
     """Inputs of src/valuation/company_dcf (P3-C3 rules) for one company config. Consolidated statements only."""
-    import re
     from datetime import date, timedelta
 
     from src.market.beta_table import companies
@@ -511,7 +510,7 @@ def mechanical_data(cfg_path: str) -> dict:
     from src.valuation.common_rules import load_common
     from src.valuation.company_dcf import explicit_end, fade_years, fs_div, load_company, val
     from src.valuation.company_dcf import recent_rules as _recent
-    from src.valuation.peer_p3 import CASH_LIKE, DERIV, NON_OP, _bs
+    from src.valuation.peer_p3 import _bs, asset_kind
     from src.valuation.structure import load_rules
 
     c = load_company(cfg_path)
@@ -601,16 +600,10 @@ def mechanical_data(cfg_path: str) -> dict:
             from src.valuation.company_dcf import sotp_book_all, sub_line_mask
 
             sub_mask = sub_line_mask(c.bs_lines, sotp_book_all(c.sotp["rows"])).tolist()
+        kinds = asset_kind(c.bs_lines)  # KVI2 R6-2c4a3: the engine's own reading (was a copy of its patterns)
         for i, r in enumerate(c.bs_lines.itertuples()):
             nm = r.account_nm.replace(" ", "")
-            deriv = bool(re.search(DERIV, nm))
-            cls = ""
-            if c.sotp and sub_mask[i]:  # P7-B3: replaced by the SOTP subsidiary values
-                cls = "sub_inv"
-            elif r.section == "CA" and re.search(CASH_LIKE, nm) and not deriv and "매출채권" not in nm:
-                cls = "cash_like"
-            elif r.section == "NCA" and re.search(NON_OP, nm) and not deriv and "매출채권" not in nm:
-                cls = "non_operating"
+            cls = "sub_inv" if c.sotp and sub_mask[i] else kinds[i]  # P7-B3: replaced by the SOTP subsidiary values
             if cls == "non_operating" and c.assoc and not (c.sotp and sub_mask[i]):
                 from src.valuation.associates import is_assoc_line
 
